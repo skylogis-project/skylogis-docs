@@ -84,6 +84,7 @@ flowchart LR
 | `07-feedback/` | `feedback-0N-*.md` | 멘토·강사 피드백 원문 (수정하지 않음) | — |
 | | `feedback-tracker.md` | 피드백 항목별 반영 현황·검토 필요 항목 | 전원 |
 | `assets/` | `infra/`, `attack-off/`, `verify-on/` | 문서 삽입용 경량 캡처 | — |
+| `tools/` | `diagram-gallery.mjs` | 모든 Mermaid 다이어그램을 한 페이지로 모으는 갤러리 생성기 | 전원 |
 
 ## 역할 (R&R)
 
@@ -173,7 +174,24 @@ flowchart LR
 - 충돌이 나면 소유 문서의 최신 값을 기준으로 합치고, 판단이 어려우면 해당 담당과 확인한 뒤 push한다.
 - `main` 이력을 다시 쓰지 않는다(`push --force`, 공유된 커밋 rebase 금지). 문서에 적힌 커밋 해시(`d4d1f55`)가 깨진다.
 
-### 6. AI 코딩 도구(Claude Code·Cursor)로 작업할 때
+### 6. 다이어그램 한눈에 보기 (갤러리)
+
+문서 곳곳의 Mermaid 다이어그램을 한 페이지에서 목차와 함께 볼 수 있다. 회의·리뷰 때 팀원끼리 같이 보거나, 그림을 고친 뒤 깨진 게 없는지 확인할 때 쓴다.
+
+```powershell
+node tools/diagram-gallery.mjs
+```
+
+```powershell
+start diagram-gallery.html
+```
+
+- 레포 루트에 `diagram-gallery.html`이 만들어진다. 브라우저로 열면 문서·절별 목차, 이름 검색, 그림별 원본 위치(`파일:줄`)와 Mermaid 원문이 보인다.
+- 문법 오류가 있는 그림은 빨간 테두리와 오류 메시지로 표시되고, 상단 상태가 "오류 N개"로 바뀐다. **다이어그램을 고쳤으면 push 전에 한 번 돌려 본다.**
+- 필요한 것: Node 18 이상, 인터넷(페이지가 jsDelivr에서 Mermaid 11을 불러온다). 추가 설치 패키지는 없다.
+- 생성 파일은 `.gitignore` 대상이라 커밋되지 않는다. 문서가 바뀌면 다시 생성한다.
+
+### 7. AI 코딩 도구(Claude Code·Cursor)로 작업할 때
 
 - 이 레포의 `AGENTS.md`가 작업 규칙이다. AI에게 문서 수정을 맡기기 전에 `git pull --rebase`를 먼저 한다.
 - 요청할 때 소유 문서와 담당 범위를 같이 알려 주면 정확하다. 예: "`hosts-and-network.md`의 `SKY-API01` 포트를 바꾸고, 그 포트를 쓰는 문서를 찾아 링크만 남겨 줘."

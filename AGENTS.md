@@ -27,3 +27,4 @@
 - 실제 AWS Access Key, SSH·WireGuard 개인키, 팀원 개인 공인 IP, 개인 이메일, 개인 GitHub 계정명은 평문으로 기록하지 않고 `<PLACEHOLDER>`로 마스킹한다. 실습용 비밀번호는 `accounts-registry.md`에만 기록한다.
 - 탐지·차단 룰과 패치는 `05-remediation/`에만 둔다. `01-infra/` 문서는 룰 OFF 기준선만 다룬다.
 - 시각은 UTC로 기록한다.
+- Mermaid 다이어그램은 값을 소유한 문서의 해당 절 안에 둔다. 다이어그램을 추가·수정하면 `node tools/diagram-gallery.mjs`로 갤러리를 생성해 오류 0개인지 확인한다.

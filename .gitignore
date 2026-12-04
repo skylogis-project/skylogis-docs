@@ -29,3 +29,5 @@ terraform.tfvars
 ~$*.xlsx
 ~$*.pptx
 .DS_Store
+# 다이어그램 갤러리 (node tools/diagram-gallery.mjs로 생성)
+diagram-gallery.html
