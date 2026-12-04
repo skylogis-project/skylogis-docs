@@ -18,6 +18,7 @@
 - 공격 재현 및 포렌식 작업 → `02-attack/`, `03-dfir/`
 - 탐지 룰·패치·재검증 작업 → `05-remediation/`
 - 산출물 작업 → `06-compliance/deliverables-checklist.md`
+- 멘토·강사 피드백 → 원문은 `07-feedback/feedback-0N-*.md`(수정 금지), 반영 상태는 `07-feedback/feedback-tracker.md`
 
 ## 3. 작성 및 보안 규칙
 - 코드나 설정을 수정하면 대응하는 `.md` 문서의 설정값·명령어·검증 결과를 함께 갱신한다.

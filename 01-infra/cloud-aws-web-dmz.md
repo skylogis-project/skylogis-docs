@@ -116,6 +116,31 @@ logging.config=classpath:log4j2-spring.xml
 
 ## 5. 로깅·관제 연동
 
+요청 하나가 어떤 키로 로그끼리 이어지는지 보여 준다. ALB↔Nginx는 `trace_id`, Nginx↔Spring은 `request_id`가 연결 키다.
+
+```mermaid
+sequenceDiagram
+  participant U as 이용자
+  participant ALB as ALB
+  participant NG as Nginx
+  participant SP as Spring Boot
+  participant DB as SKY-DB01
+  participant S3 as S3 증거 버킷
+  participant WZ as Wazuh
+  U->>ALB: HTTPS GET /api/shipments
+  ALB->>NG: HTTP 80 + X-Forwarded-For + X-Amzn-Trace-Id
+  ALB-->>S3: alb-access 로그 · trace_id
+  NG->>NG: request_id 발급 · real_ip 복원
+  NG->>SP: X-Request-Id · X-Amzn-Trace-Id 전달
+  SP->>SP: app.log 기록 · req · trace
+  SP->>DB: SELECT · WireGuard 경유 · 출발지 10.30.20.10
+  DB-->>SP: 결과
+  SP-->>NG: JSON
+  NG-->>U: 응답
+  NG-->>WZ: skylogis_access.json · request_id
+  SP-->>WZ: app.log
+```
+
 | 로그 | 경로 | 상관 키 / 수집 |
 | --- | --- | --- |
 | Nginx 접근 (JSON) | `/var/log/nginx/skylogis_access.json` | `timestamp`, `request_id`, `trace_id`, `client_ip`(real IP), `xff`, `uri`, `status`, `bytes_sent`, `range`, `user_agent`, `api_version_hdr` → Wazuh `json` |
@@ -152,6 +177,22 @@ logging.config=classpath:log4j2-spring.xml
 `Etc/UTC` + chrony → `169.254.169.123` 단독, JVM `TZ=UTC -Duser.timezone=UTC`, Nginx `$time_iso8601`(요청 종료 시각), ALB는 `request_creation_time`을 요청 시각으로 쓴다. AI 타임라인은 매니저 수신 시각이 아니라 **원본 로그 시각**을 쓴다.
 
 ## 7. 배포·운영 런북 요약
+
+```mermaid
+flowchart LR
+  B0["사전 테스트 9항목 PASS"] --> B1[("baseline-v1 스냅샷<br/>+ SHA256SUMS")]
+  B1 --> L["termination_protection = true"]
+  L --> ATK["공격 수행 · 룰 OFF"]
+  ATK --> SY["sudo sync"]
+  SY --> SN[("증거 스냅샷")]
+  SN --> CHK{"State == completed?"}
+  CHK -->|아니오| CHK
+  CHK -->|예| COC["chain_of_custody.csv 업로드"]
+  COC --> RRV["Replace Root Volume"]
+  RRV --> REF["terraform apply -refresh-only<br/>Wazuh rids 점검"]
+  REF --> HARD["5단계 하드닝 적용"]
+  HARD --> VER["동일 공격 재수행 · 룰 ON"]
+```
 
 | 작업 | 절차 |
 | --- | --- |

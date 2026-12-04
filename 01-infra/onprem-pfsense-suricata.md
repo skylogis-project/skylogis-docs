@@ -43,6 +43,20 @@
 
 ### 3.2 탭별 룰 (위에서부터 평가)
 
+AWS 터널에서 들어온 패킷이 평가되는 순서다.
+
+```mermaid
+flowchart TB
+  IN["터널에서 복호화된 패킷<br/>출발지 10.30.20.10"] --> GRP{"WireGuard 그룹 탭<br/>비어 있어야 함"}
+  GRP -->|룰 없음| OPT{"OPT_WG 탭"}
+  OPT -->|"G1 3306"| DB["SKY-DB01"]
+  OPT -->|"G2 5000"| API["SKY-API01"]
+  OPT -->|"G3 1514-1515"| SIEM["SKY-SIEM01"]
+  OPT -->|"그 외 · G5 Block + Log"| LOG["filterlog → Wazuh"]
+  DB --> SUR["Suricata DC 인터페이스가<br/>복호화된 SQL 관측"]
+  API --> SUR
+```
+
 **`WORK` (업무망)** — Anti-Lockout은 그대로 둔다.
 
 | # | 동작 | 프로토콜 | 출발지 | 목적지 | 포트 | Log | 설명 |

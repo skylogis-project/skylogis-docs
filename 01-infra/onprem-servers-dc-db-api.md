@@ -3,6 +3,26 @@
 > **담당:** R-ONP · **코드:** `infra/onprem/servers/` (`sky-dc01/`, `sky-db01/`, `sky-api01/`) · **상태:** 구축 진행 중 (2026-12-05)
 > 서버망 `10.20.30.0/24`, GW `10.20.30.1`. 세 서버 간 통신은 pfSense를 거치지 않으므로 **호스트 방화벽·DB 권한·호스트 로그**가 통제와 증거의 중심이다.
 
+## 0. 서버망 구성과 통신
+
+서버망 내부 통신은 pfSense를 거치지 않는다. 밖에서 들어오는 연결만 Suricata가 본다.
+
+```mermaid
+flowchart LR
+  WEB["웹 EC2 · 터널"] -->|"webapp_user · 3306<br/>5000"| FW["SKY-FW01<br/>DC 인터페이스 10.20.30.1<br/>Suricata 관측"]
+  PC["업무망 PC"] -->|"AD · 메일"| FW
+  subgraph SRV["서버망 10.20.30.0/24"]
+    DC["SKY-DC01<br/>AD DS · DNS · Kerberos<br/>hMailServer"]
+    DB[("SKY-DB01<br/>MySQL skylogis_db")]
+    API["SKY-API01<br/>FastAPI 5000"]
+    API -->|"customer_api · 3306"| DB
+    DC -.->|"미정 O-02"| DB
+  end
+  FW --> DC
+  FW --> DB
+  FW --> API
+```
+
 ## 1. SKY-DC01 (Windows Server 2022, `10.20.30.10`)
 
 ### 1.1 역할

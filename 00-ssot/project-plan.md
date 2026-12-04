@@ -5,6 +5,52 @@
 
 ![하늘로지스 인프라 구성도](../assets/infra/architecture.png)
 
+같은 구조를 역할 중심으로 단순화한 그림이다. 주소·포트 같은 값은 [`hosts-and-network.md`](hosts-and-network.md)에 있다.
+
+```mermaid
+flowchart TB
+  subgraph EXT["외부"]
+    USER["거래처 · 고객"]
+    KALI["공격자 Kali"]
+  end
+  subgraph AWS["AWS 대외 DMZ"]
+    ALB["ALB · HTTPS"]
+    WEB["배송 포털 웹 EC2<br/>Java/Spring + Log4j"]
+    GW["게이트웨이 EC2<br/>WireGuard · NAT"]
+    ALB --> WEB
+    WEB --> GW
+  end
+  subgraph ONP["온프레미스"]
+    FW["pfSense + Suricata<br/>FW · IDS · VPN 종단"]
+    subgraph WORK["업무망"]
+      PC["업무 PC"]
+    end
+    subgraph SRV["서버망"]
+      DC["DC · AD · 메일"]
+      DB[("배송 · 거래처 DB")]
+      API["고객조회 API"]
+    end
+    subgraph SOC["관제망 · 물리 폐쇄"]
+      SIEM["Wazuh SIEM"]
+      AI["AI 서버 · 로컬 LLM"]
+    end
+  end
+  USER --> ALB
+  KALI --> ALB
+  GW <==>|WireGuard| FW
+  FW --- PC
+  FW --- DC
+  FW --- DB
+  FW --- API
+  WEB -.->|웹 로그| SIEM
+  FW -.->|FW · IDS 로그| SIEM
+  PC -.->|에이전트| SIEM
+  DC -.->|에이전트| SIEM
+  DB -.->|에이전트| SIEM
+  API -.->|에이전트| SIEM
+  SIEM -->|분석 데이터| AI
+```
+
 ## 1. 목적과 범위
 
 - **프로젝트명:** 하늘로지스 하이브리드 환경 침해사고 원인 분석 및 대응방안 도출
@@ -26,6 +72,33 @@
 | (기본 기능) | AWS IGW·ALB·Security Group | 서브넷 격리, HTTPS 허용 IP 제한 — 솔루션 수에 포함하지 않음 |
 
 **산정 기준:** Sysmon·auditd·Wazuh Agent는 수집 **에이전트**, Volatility 3·EZ Tools는 사후 **분석 도구**, 로컬 LLM은 **분석 보조 모듈**이므로 3종에 포함하지 않는다.
+
+```mermaid
+flowchart LR
+  subgraph AGT["수집 에이전트 · 솔루션 수 제외"]
+    SYS["Sysmon"]
+    AUD["auditd"]
+    WA["Wazuh Agent"]
+  end
+  subgraph SOL["보안 솔루션 3종"]
+    PF["pfSense<br/>경계 · 망분리"]
+    SU["Suricata<br/>네트워크 탐지"]
+    WZ["Wazuh<br/>통합 수집 · 상관분석"]
+  end
+  subgraph TOOL["분석 도구 · 모듈 · 솔루션 수 제외"]
+    VOL["Volatility 3"]
+    EZ["EZ Tools"]
+    LLM["로컬 LLM"]
+  end
+  SYS --> WA
+  AUD --> WA
+  WA --> WZ
+  PF -->|filterlog| WZ
+  SU -->|EVE| WZ
+  WZ --> LLM
+  VOL --> LLM
+  EZ --> LLM
+```
 
 ### 2.2 룰 OFF → 분석 → 룰 ON 재검증
 
@@ -62,6 +135,19 @@
 **용어:** 포털 파일 변조를 통한 2차 확산은 엄밀히 워터링홀이며, 거래처로 파급된다는 점에서 "워터링홀을 통한 공급망 확산"으로 표기한다. 전체 흐름·ATT&CK·미정 사항은 [`killchain-overview.md`](../02-attack/killchain-overview.md).
 
 ## 4. 수행 절차 (6단계)
+
+```mermaid
+flowchart LR
+  P1["1 기획"] --> P2["2 피해 환경 구축<br/>룰 OFF · 로그 연동 사전 테스트"]
+  P2 --> BASE[("기준선 스냅샷")]
+  BASE --> P3["3 공격 수행<br/>룰 OFF"]
+  P3 --> P4["4 사고 대응 · 분석<br/>AI 보조"]
+  P4 --> RULE["룰 · 패치 작성"]
+  RULE --> RESTORE["원복<br/>증거 보존 후"]
+  RESTORE --> P5["5 재발방지 검증<br/>룰 ON · 동일 공격 재수행"]
+  P5 -->|"미탐 · 과차단"| RULE
+  P5 --> P6["6 ISMS 지침 · 매뉴얼<br/>산출물"]
+```
 
 | 단계 | 내용 | 주 문서 |
 | --- | --- | --- |
@@ -114,8 +200,18 @@
 | 자산별 구성·설정 | `01-infra/` 각 문서 |
 | 공격 단계별 절차·증거 | `02-attack/` |
 | 탐지 룰 ID·패치·검증 시험 ID | `05-remediation/` |
+| 멘토·강사 피드백 원문과 반영 현황 | [`../07-feedback/feedback-tracker.md`](../07-feedback/feedback-tracker.md) |
 
 ## 8. 변경 이력
+
+```mermaid
+timeline
+  title 설계 이력
+  2026-12-02 : 1차 멘토 피드백 : 프로젝트 착수
+  2026-12-03 : 2차 강사 피드백 : 3차 멘토 피드백 - 공유기 관제망 직결
+  2026-12-04 : 계획서 v2.0 합의 - WireGuard 확정
+  2026-12-05 : docs SSOT 설계 : 계획서를 살아 있는 개요로 전환
+```
 
 계획의 원칙·범위·절차가 바뀔 때 기록한다. 값 변경은 소유 문서와 Git 이력으로 추적하고, 이유가 중요한 결정은 `decision-log.md`에 남긴다.
 

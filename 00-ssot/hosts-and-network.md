@@ -29,6 +29,44 @@
 
 ## 2. 자산별 호스트·IP·포트 명세
 
+```mermaid
+flowchart TB
+  subgraph AWS["AWS VPC 10.30.0.0/16 · ap-northeast-2"]
+    subgraph PUBA["pub-2a 10.30.10.0/24"]
+      GW["skylogis-gw-ec2<br/>10.30.10.10 + EIP<br/>wg0 10.99.0.1"]
+      ALBA["ALB 노드 A"]
+    end
+    subgraph PUBC["pub-2c 10.30.11.0/24"]
+      ALBC["ALB 노드 C"]
+    end
+    subgraph PRIV["priv-dmz-2a 10.30.20.0/24"]
+      WEB["skylogis-web-ec2<br/>10.30.20.10"]
+    end
+  end
+  subgraph ONP["온프레미스 10.20.0.0/16"]
+    FW["SKY-FW01<br/>WAN VMware NAT<br/>OPT_WG 10.99.0.2"]
+    subgraph WORKN["WORK 10.20.20.0/24"]
+      PC["SKY-PC01 .10"]
+    end
+    subgraph SRVN["DC 서버망 10.20.30.0/24"]
+      DC["SKY-DC01 .10"]
+      DB["SKY-DB01 .20"]
+      API["SKY-API01 .30"]
+    end
+    subgraph SOCN["SIEM 관제망 10.20.40.0/24"]
+      SIEM["SKY-SIEM01 .10"]
+      AI["SKY-AI01 .20"]
+    end
+  end
+  ALBA --> WEB
+  ALBC --> WEB
+  WEB --> GW
+  GW <==>|"WireGuard UDP 51820"| FW
+  FW ---|".1"| WORKN
+  FW ---|".1"| SRVN
+  FW ---|".1"| SOCN
+```
+
 | 구분 | 호스트명 | 영역 | 사설 IP | OS / 스펙 | 주요 포트 / 역할 |
 | --- | --- | --- | --- | --- | --- |
 | AWS | `skylogis-alb` | Public 2a/2c | AWS Managed | ALB | `443/TCP`, `80→443` 리다이렉트. SG는 팀·Kali·거래처 핫스팟 공인 IP `/32`만 허용 |
@@ -44,6 +82,27 @@
 | 외부 | `kali-attacker` | 교육장 Wi-Fi | `<실습 시 기입>` | Kali Linux | 공격 수행. 공인 IP는 실습마다 `allowed_cidrs`에 등록 |
 
 ## 3. 허용 통신 매트릭스 (룰 OFF 기준선)
+
+실선은 허용(F), 점선은 기본 차단(B) 경로다.
+
+```mermaid
+flowchart LR
+  EXT["외부 허용 IP"] -->|"F-01 443"| ALB["ALB"]
+  ALB -->|"F-02 80"| WEB["웹 EC2"]
+  WEB -->|"F-03 3306"| DB["SKY-DB01"]
+  WEB -->|"F-04 5000"| API["SKY-API01"]
+  WEB -->|"F-05 1514-1515"| SIEM["SKY-SIEM01"]
+  PC["SKY-PC01"] -->|"F-06 AD 포트"| DC["SKY-DC01"]
+  PC -->|"F-07 메일"| DC
+  PC -->|"F-08 1514"| SIEM
+  SRV["서버망 DC · DB · API"] -->|"F-08 1514"| SIEM
+  FW["SKY-FW01"] -->|"F-09 514"| SIEM
+  AI["SKY-AI01"] -->|"F-10 9200"| SIEM
+  PC -->|"F-12 인터넷"| NET(("인터넷"))
+  PC -.->|"B-01 차단"| DB
+  WEB -.->|"B-02 차단"| DC
+  PC -.->|"B-03 22 · 443 차단"| SIEM
+```
 
 > "룰 OFF"는 팀이 작성할 탐지·차단 룰을 적용하기 전 상태다. 아래 기본 방화벽·망분리 규칙은 실습 내내 유지한다. 세부 룰 순서는 `01-infra/onprem-pfsense-suricata.md` §3.
 
@@ -93,6 +152,41 @@
 | 개인키 보관 | SSM Parameter Store `SecureString` (`/skylogis/*`, 웹 Role 명시 Deny) | pfSense 설정 백업 (레포 미커밋) |
 
 ## 6. 물리 배치 (관제망 폐쇄망)
+
+```mermaid
+flowchart LR
+  subgraph A["노트북 A · 온프레미스 운영"]
+    AWIFI["Wi-Fi<br/>인터넷 · WireGuard 외곽"]
+    FW["SKY-FW01"]
+    PC["SKY-PC01"]
+    DC["SKY-DC01"]
+    DB["SKY-DB01"]
+    API["SKY-API01"]
+    ANIC["유선 NIC<br/>10.20.40.201"]
+  end
+  subgraph B["노트북 B · 관제"]
+    SIEM["SKY-SIEM01<br/>NIC2 10.20.40.10"]
+    BNIC["유선 NIC<br/>10.20.40.202"]
+    BWIFI["Wi-Fi"]
+  end
+  subgraph C["노트북 C · AI 분석"]
+    AI["SKY-AI01<br/>NIC2 10.20.40.20"]
+    CNIC["유선 NIC<br/>10.20.40.203"]
+  end
+  SW{{"L2 스위치<br/>업링크 없음"}}
+  FW -->|"WAN · VMnet8 NAT"| AWIFI
+  FW -->|"SIEM NIC · VMnet0 브리지"| ANIC
+  PC --- FW
+  DC --- FW
+  DB --- FW
+  API --- FW
+  ANIC === SW
+  BNIC === SW
+  CNIC === SW
+  SIEM --- BNIC
+  AI --- CNIC
+  SIEM -.->|"NIC1 NAT · 설치 · 업데이트"| BWIFI
+```
 
 | 장비 | 구동 VM | 관제망 연결 | 호스트 유선 IP |
 | --- | --- | --- | --- |

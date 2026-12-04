@@ -23,6 +23,20 @@ flowchart TB
 
 ## 2. 단계별 요약
 
+ATT&CK 전술 순서로 본 흐름이다.
+
+```mermaid
+flowchart LR
+  IA["초기 접근<br/>T1190 · T1566.001"] --> EX["실행<br/>T1059 · T1203 · T1204.002"]
+  EX --> CA["자격증명 접근<br/>T1552.001 · T1558.003 · T1003.001"]
+  CA --> DI["탐색<br/>T1087.002 · T1069.002"]
+  DI --> LM["횡적 이동<br/>T1550.002 · T1021.002"]
+  LM --> SP["확산<br/>T1189 · T1080 · T1565.001"]
+  LM --> CO["수집<br/>T1005 · T1560.001"]
+  CO --> EF["유출<br/>T1048 · T1041"]
+  EF --> IM["영향 · 방어 회피<br/>T1486 · T1070.001 · T1070.006"]
+```
+
 | 단계 | 계획 표기 | 공격 행위 | ATT&CK | 출발 → 목표 | 주요 증거 | 문서 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 웹 침투·내부 정보 수집 (①·①-2) | Log4Shell → 셸 → 설정파일 평문 DB 계정 → VPN 너머 DB에서 직원 이메일·부서 수집 | T1190, T1059.004, T1552.001, T1078, T1213, T1589.002 | Kali → 웹 EC2 → `SKY-DB01` | Nginx·app.log JNDI, auditd `web_app_exec`·`skylogis_cred_access`, `r53-query`, Suricata `DC` 3306, MySQL `general.log` | `stage1-log4shell-db.md` |
@@ -32,6 +46,15 @@ flowchart TB
 | 5 | 유출·영향 (③) | `shipment_recipients` 덤프·유출 + `.SKYLOCK` 확장자 변경 + `wevtutil cl` + `$MFT` 타임스톰핑 | T1005, T1560.001, T1048, T1041, T1486(모사), T1070.001, T1070.006 | DC → `SKY-DB01` → 외부 | `general.log` 대량 SELECT, Suricata·filterlog 대용량 전송, Sysmon 11, 1102, SI↔FN 불일치 | `stage5-exfil-skylock.md` |
 
 ## 3. 단계 간 의존 관계
+
+```mermaid
+flowchart LR
+  S1["1단계"] -->|"직원 이메일 · 부서"| S2["2단계"]
+  S1 -->|"웹 셸 skylogis"| S4["4단계"]
+  S2 -->|"도메인 사용자 세션 · 리버스셸"| S3["3단계"]
+  S3 -->|"Domain Admin"| S4
+  S3 -->|"Domain Admin"| S5["5단계"]
+```
 
 | 다음 단계가 쓰는 것 | 만드는 단계 |
 | --- | --- |

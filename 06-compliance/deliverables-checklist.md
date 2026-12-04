@@ -83,6 +83,45 @@
 
 ## 3. 레포 문서 ↔ 산출물 추적
 
+```mermaid
+flowchart LR
+  subgraph DOC["docs"]
+    P["company-profile"]
+    H["hosts-and-network"]
+    A["02-attack"]
+    D["03-dfir"]
+    I["04-ai"]
+    R["05-remediation"]
+    C["pipa-ismsp"]
+  end
+  subgraph OUT["산출물"]
+    O1["1 발표자료"]
+    O2["2 시연 영상"]
+    O3["3 자산 식별 대장"]
+    O4["4 인프라 구성도"]
+    O5["5 분석 보고서"]
+    O6["6 대응 지침"]
+    O7["7 대응 매뉴얼"]
+  end
+  P --> O1
+  P --> O6
+  H --> O3
+  H --> O4
+  A --> O1
+  A --> O5
+  A --> O7
+  D --> O5
+  D --> O7
+  I --> O1
+  I --> O5
+  R --> O1
+  R --> O2
+  R --> O5
+  R --> O7
+  C --> O5
+  C --> O6
+```
+
 | 레포 문서 | 반영 산출물 |
 | --- | --- |
 | `00-ssot/company-profile.md` | 1, 6 |

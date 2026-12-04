@@ -23,6 +23,27 @@
 
 ## 3. 수행 절차
 
+```mermaid
+sequenceDiagram
+  autonumber
+  participant A as 공격자 Domain Admin
+  participant H as 출발 호스트 미정 O-02
+  participant DB as SKY-DB01
+  participant FW as SKY-FW01
+  participant K as Kali 수신 서버
+  participant PC as SKY-PC01
+  A->>H: DB 접속 계정 확보
+  H->>DB: SELECT 전체 FROM shipment_recipients
+  DB-->>H: 5,000행
+  H->>H: zip 압축
+  H->>FW: 외부 전송 · 채널 미정 O-07
+  FW->>K: 유출 완료
+  A->>PC: .SKYLOCK 확장자 일괄 변경 + 랜섬노트
+  A->>PC: wevtutil cl Security · Sysmon
+  A->>PC: MFT 타임스톰핑
+  Note over PC: Wazuh에는 삭제 전 이벤트 사본이 남는다
+```
+
 | 행위 ID | 행위 | 경로 | 비고 |
 | --- | --- | --- | --- |
 | A5-01 | `[O-02]` 경로로 DB 접속 계정 확보 | DC / API / DB | 경로별 증거가 달라짐 |

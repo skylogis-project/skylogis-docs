@@ -31,6 +31,25 @@
 
 ## 4. 수행 절차
 
+```mermaid
+sequenceDiagram
+  autonumber
+  participant K as Kali
+  participant M as hMailServer SKY-DC01
+  participant U as 경영지원팀 사용자
+  participant PC as SKY-PC01
+  participant FW as SKY-FW01
+  K->>M: swaks 발송 From lee.jh · 경로 미정 O-01
+  M-->>U: 결산 누락분 긴급 요청 메일
+  U->>PC: 첨부 zip 저장 · MOTW
+  U->>PC: WinRAR 6.22로 열고 미끼 파일 더블클릭
+  PC->>PC: 임시 폴더 추출 → 숨은 스크립트 실행
+  PC->>PC: WinRAR.exe → cmd.exe → powershell.exe
+  PC->>FW: 아웃바운드 · WORK W6 허용
+  FW->>K: 리버스셸 연결
+  K->>PC: whoami · nltest · net group
+```
+
 | 행위 ID | 행위 | 경로 | 비고 |
 | --- | --- | --- | --- |
 | A2-01 | 모사 압축 생성, 해시 기록 | Kali | 공개 PoC 구조 참고, 페이로드는 위 원칙 |

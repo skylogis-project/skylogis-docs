@@ -15,6 +15,15 @@
 
 ### 1.1 설치 (폐쇄망 고려)
 
+```mermaid
+flowchart LR
+  A["NIC1 NAT 임시 연결"] --> B["OS · Python · Ollama 설치<br/>모델 pull"]
+  B --> C["버전 · 모델 해시 기록"]
+  C --> D["NIC1 해제"]
+  D --> E["관제망 NIC2만 사용<br/>Ollama 127.0.0.1:11434"]
+  E --> F["오프라인 추론 검수 AI-01"]
+```
+
 1. `SKY-AI01`에 임시 NIC1(VMware NAT)을 붙여 OS 업데이트, Python 3.12 venv, Ollama 설치, 모델 `pull`
 2. 모델·패키지 버전과 모델 파일 해시 기록 → NIC1 연결 해제 (이후 관제망 NIC2만 사용)
 3. Ollama는 `127.0.0.1:11434`에만 바인딩 (외부 노출 금지)
@@ -80,6 +89,22 @@ flowchart LR
 - 생성 파라미터(`temperature` 0~0.2), 모델명·버전, 프롬프트 해시, 입력 파일 해시를 실행 기록(`outputs/run-<UTC>.json`)에 남겨 재현성을 확보한다.
 
 ## 3. 사람 검증 (ONP-09)
+
+```mermaid
+stateDiagram-v2
+  state "AI 제안" as P
+  state "추정" as E
+  state "확정" as C
+  state "기각" as R
+  [*] --> P
+  P --> C: 원본 존재 · 내용 일치
+  P --> R: 원본 없음 · 불일치
+  P --> E: 원본은 있으나 해석 불확실
+  E --> C: 추가 증거 확보
+  E --> R: 반증
+  C --> [*]
+  R --> [*]
+```
 
 | 단계 | 작업 | 판정 |
 | --- | --- | --- |

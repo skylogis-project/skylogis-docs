@@ -3,6 +3,25 @@
 > **담당:** R-ONP 주관 (웹 EC2 디스크는 R-CLD) · **코드:** `dfir/memory-vol3/vol3-analysis.sh`, `dfir/disk-eztools/eztools-parse.ps1` · **기준:** `../00-ssot/project-plan.md` §5.1
 > 분석은 증거 **사본**에서만 한다. 원본 해시는 `triage-and-wazuh-logs.md` §3 대장과 대조한다.
 
+```mermaid
+flowchart LR
+  subgraph IN["증거 사본"]
+    MEM["vmem 메모리"]
+    DSK["vmdk · KAPE 수집"]
+    ZIP["피싱 zip · 변조 파일"]
+    LNX["웹 EC2 증거 볼륨"]
+  end
+  MEM -->|Volatility 3| M1["프로세스 트리 · 명령줄<br/>연결 · LSASS 핸들"]
+  DSK -->|EZ Tools| D1["MFT · UsnJrnl · Prefetch<br/>Amcache · EVTX · 레지스트리"]
+  ZIP -->|"정적 · 동적"| Z1["CVE-2023-38831 구조<br/>페이로드 IOC"]
+  LNX -->|"ro 마운트 · find · ausearch"| L1["ctime · 드롭 파일 · 실행 체인"]
+  M1 --> TL["Timeline Explorer<br/>단말 UTC 타임라인"]
+  D1 --> TL
+  TL --> MT["master-timeline-ioc.md"]
+  Z1 --> MT
+  L1 --> MT
+```
+
 ## 1. 분석 환경
 
 | 항목 | 값 |

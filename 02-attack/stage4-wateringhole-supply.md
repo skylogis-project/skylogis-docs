@@ -29,6 +29,18 @@
 
 ## 4. 수행 절차
 
+```mermaid
+flowchart LR
+  subgraph W["웹 EC2"]
+    SH["1단계 셸 · skylogis"] -->|"A4-02 덮어쓰기<br/>SGID 2775로 쓰기 가능"| F["downloads/<br/>skylogis_waybill_form.zip"]
+  end
+  F -->|"A4-04 다운로드"| P["거래처 단말<br/>핫스팟 IP"]
+  P --> P2(("거래처 2차 감염<br/>워터링홀"))
+  DA["3단계 Domain Admin"] -->|"A4-05 교체"| CF["결산 파일<br/>미정 O-05"]
+  CF -->|"A4-06 제출 모사"| SG(("모기업 2차 확산<br/>공급망"))
+  F -.->|"FIM whodata · Nginx 로그"| WZ["Wazuh"]
+```
+
 | 행위 ID | 행위 | 경로 | 비고 |
 | --- | --- | --- | --- |
 | A4-01 | 셸에서 `ls -la /var/www/skylogis/downloads/`, 원본 해시 확인 | 웹 EC2 | auditd `web_app_exec` |

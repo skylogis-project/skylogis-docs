@@ -24,6 +24,29 @@
 
 ## 3. 수행 절차
 
+```mermaid
+sequenceDiagram
+  autonumber
+  participant K as Kali
+  participant ALB as ALB
+  participant W as 웹 EC2 Spring
+  participant L as 콜백 수신점 미정 O-06
+  participant FW as SKY-FW01
+  participant DB as SKY-DB01
+  K->>ALB: GET /api/shipments + JNDI 페이로드 헤더
+  ALB->>W: 전달 · Nginx 경유
+  W->>W: Log4j가 헤더 로깅 → JNDI lookup
+  W->>L: LDAP 질의 · 게이트웨이 EIP로 SNAT
+  L-->>W: 원격 클래스 참조
+  W->>L: 리버스셸 연결
+  L->>W: application.properties 열람
+  W->>FW: webapp_user 접속 · WireGuard
+  FW->>DB: 3306 · G1 허용
+  DB-->>W: employees 20명
+  W->>DB: SELECT shipment_recipients
+  DB-->>W: ERROR 1142
+```
+
 | 행위 ID | 행위 | 경로 | 비고 |
 | --- | --- | --- | --- |
 | A1-01 | 정상 배송 조회로 포털 응답·헤더 확인 | Kali → ALB 443 | 정찰 기준 요청 |

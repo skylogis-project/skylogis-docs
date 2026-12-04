@@ -29,6 +29,25 @@
 
 ## 3. 로깅 구성
 
+```mermaid
+flowchart LR
+  subgraph PC["SKY-PC01"]
+    SEC["Security<br/>4624 · 4688 · 1102"]
+    SYS["Sysmon/Operational<br/>1 · 3 · 10 · 11 · 15 · 22"]
+    PS["PowerShell/Operational<br/>4104"]
+    SYST["System<br/>104 · 7045"]
+    FIM["syscheck<br/>결산 폴더"]
+    AG["Wazuh Agent"]
+    SEC --> AG
+    SYS --> AG
+    PS --> AG
+    SYST --> AG
+    FIM --> AG
+  end
+  GPO["SKY-DC01 GPO<br/>SKY-Audit-Workstation"] -.->|감사 정책 배포| SEC
+  AG -->|"1514/TCP · WORK W1"| WZ["SKY-SIEM01"]
+```
+
 ### 3.1 Sysmon
 
 | 항목 | 값 |

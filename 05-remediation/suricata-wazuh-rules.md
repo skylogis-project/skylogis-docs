@@ -16,6 +16,56 @@
 
 ## 2. 룰 카탈로그
 
+공격 단계마다 어떤 센서가 보고 어떤 룰이 잡는지 정리한 그림이다.
+
+```mermaid
+flowchart LR
+  subgraph ST["공격 단계"]
+    S1["1 웹 침투 · DB 조회"]
+    S2["2 피싱 · 실행"]
+    S3["3 AD 장악"]
+    S4["4 워터링홀 · 공급망"]
+    S5["5 유출 · 영향"]
+  end
+  subgraph SE["센서"]
+    NGX["Nginx · app.log"]
+    AUD["auditd · FIM"]
+    HM["hMailServer"]
+    WIN["Windows · Sysmon"]
+    MY["MySQL general.log"]
+    SUR["Suricata"]
+  end
+  subgraph RU["팀 룰"]
+    W1["100100~100104"]
+    W2["100200~100202"]
+    W3["100300~100305"]
+    W4["100401~100402"]
+    W5["100500~100503 · 100901"]
+    SR["9000101~9000502"]
+  end
+  S1 --> NGX
+  S1 --> AUD
+  S1 --> SUR
+  S2 --> HM
+  S2 --> WIN
+  S2 --> SUR
+  S3 --> WIN
+  S3 --> SUR
+  S4 --> AUD
+  S5 --> MY
+  S5 --> WIN
+  S5 --> SUR
+  NGX --> W1
+  AUD --> W1
+  AUD --> W4
+  HM --> W2
+  WIN --> W2
+  WIN --> W3
+  WIN --> W5
+  MY --> W5
+  SUR --> SR
+```
+
 | 단계 | 룰 | 엔진 | 조건 요지 | 동작 | ATT&CK | 검증 시험 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `100100` | Wazuh | Nginx `uri`에 JNDI 패턴 (평문·URL 인코딩) | 경보 L12 | T1190 | V1-02 |

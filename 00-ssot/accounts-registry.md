@@ -39,6 +39,26 @@
 
 ### 1.4 직원 명부 → AD 계정 (D-12)
 
+```mermaid
+flowchart LR
+  subgraph OU["OU=SkyLogis-Lab"]
+    E1["EMP-001~006"] --> GL["GG_Logistics"]
+    E2["EMP-007~009"] --> GC["GG_CustomerSupport"]
+    E3["EMP-010~012"] --> GI["GG_ITOps"]
+    E4["EMP-013~017"] --> GF["GG_Finance"]
+    E5["EMP-018~020"] --> GS["GG_Security"]
+    GL --> DL["DL_Shipment_Read"]
+    GC --> DL
+    K["EMP-011 kim.jh2<br/>퇴사자 · SPN · RC4 · 약한 암호"]
+    SB["svc_backup<br/>SPN · RC4 · 약한 암호"]
+    SW["svc_wms<br/>SPN · AES · 강한 암호"]
+  end
+  E3 -.- K
+  SB ==> DA["Domain Admins"]
+  classDef weak fill:#fde2e2,stroke:#c0392b
+  class SB,K weak
+```
+
 `employees` 20명 전원을 AD에 만든다. 시나리오 계정(§1.2)만 활성화하고 나머지는 비활성으로 두어도 BloodHound 그래프에는 나타난다.
 
 | 부서 | 사번 | 인원 | 글로벌 보안 그룹 | 배송 조회 그룹 |
@@ -86,6 +106,15 @@
 | `finance@skygroup.co` | 외부 모기업 주소 (메일박스 없음, 시나리오 표기용) | — |
 
 ## 3. 데이터베이스 계정 (`SKY-DB01` · `skylogis_db`)
+
+```mermaid
+flowchart LR
+  WEB["웹 EC2<br/>webapp_user@%"] -->|SELECT| T1["shipments · shipment_events<br/>partners · partner_contacts<br/>logistics_centers · portal_downloads"]
+  WEB -->|"SELECT · 최소권한 위반"| T2["employees"]
+  WEB -.->|"ERROR 1142"| T3[("shipment_recipients<br/>고객 개인정보")]
+  API["SKY-API01<br/>customer_api@10.20.30.30"] -->|SELECT| T3
+  LOCAL["로컬 관리자<br/>sudo mysql"] --> ALL["skylogis_db 전체"]
+```
 
 | DB 계정@호스트 | 허용 (SELECT) | 차단 | 비밀번호 (실습용) | 사용처 / 비고 |
 | --- | --- | --- | --- | --- |

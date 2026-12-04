@@ -5,6 +5,22 @@
 
 ## 1. 확정 결정 (D-xx)
 
+D-01~D-25를 판정한 과정이다.
+
+```mermaid
+flowchart LR
+  REF["reference/ 참조 문서<br/>클라우드 V1.2 · DB 명세서<br/>AD 기록 · 기업 프로파일"] --> CMP{"계획서 v2.0과 비교"}
+  PLAN["계획서 v2.0 원문"] --> CMP
+  CMP -->|"원문에 명시"| D1["원문 값 채택"]
+  CMP -->|"원문에 없음"| D2["실제 구축 기록 우선"]
+  CMP -->|"근거 없음"| O["O-xx 미정<br/>담당 지정"]
+  D1 --> DX["D-xx 기록"]
+  D2 --> DX
+  DX --> SSOT["00-ssot 소유 문서 반영"]
+  SSOT --> PART["01~06 파트 문서"]
+  DX --> REV["§3 참조 문서 개정 목록"]
+```
+
 | ID | 항목 | 확정값 | 버린 값 (출처) | 근거 |
 | --- | --- | --- | --- | --- |
 | D-01 | 대외 도메인 | `skylogis.co` / 모기업 `skygroup.co` (`finance@skygroup.co`) | `skylogis.com`, `skygroup.com` (기업 프로파일, 구 공격 시나리오) | 계획서 v2.0 2장 |
@@ -35,6 +51,18 @@
 | D-26 | 문서 체계 | `project-plan.md`는 목적·원칙·범위·절차만 담는 **살아 있는 개요**. 각 값은 소유 문서 한 곳에만 정의(`project-plan.md` §7). 계획서 v2.0 원문은 커밋 `d4d1f55`와 `reference/` 원본으로만 보존. 파일명에 버전을 붙이지 않음(`architecture.png` 포함) | 계획서 원문 사본을 수정 금지 정본으로 두고 docs와 이중 유지 | 사용자 확정(2026-12-05). 계획 변경 시 한 곳만 고치기 위함 |
 
 ## 2. 미정 사항 (O-xx) — 담당자 확정 필요
+
+```mermaid
+stateDiagram-v2
+  state "O-xx 미정" as Open
+  state "D-xx 확정" as Decided
+  state "소유 문서 반영" as Applied
+  [*] --> Open: 값을 정할 근거 없음
+  Open --> Decided: 담당자 확정
+  Decided --> Applied: 값 기입 · 미정 표시 제거
+  Applied --> [*]
+  Applied --> Decided: 재결정 시 새 D 항목
+```
 
 | ID | 항목 | 담당 | 후보안 | 영향 문서 |
 | --- | --- | --- | --- | --- |

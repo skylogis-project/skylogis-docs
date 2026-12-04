@@ -19,6 +19,41 @@
 
 ## 2. 수집 대상 (에이전트·원격 로그)
 
+```mermaid
+flowchart LR
+  subgraph SRC["출처"]
+    W["001 웹 EC2<br/>Nginx · app · auditd · FIM"]
+    P["002 SKY-PC01<br/>Security · Sysmon · PS"]
+    D["003 SKY-DC01<br/>4769 · 4662 · hMail"]
+    B["004 SKY-DB01<br/>general.log"]
+    A["005 SKY-API01<br/>api.log · auditd"]
+    F["SKY-FW01<br/>filterlog · Suricata EVE"]
+  end
+  subgraph MGR["SKY-SIEM01 Wazuh 4.14.11"]
+    RM["remoted 1514/TCP"]
+    SL["syslog 514/UDP"]
+    AN["analysisd<br/>디코더 · 룰"]
+    AR[("archives.json<br/>전체 이벤트")]
+    AL[("alerts.json<br/>level 3 이상")]
+    IX[("Indexer<br/>wazuh-archives · wazuh-alerts")]
+    DS["Dashboard 443"]
+  end
+  W -->|WireGuard 경유| RM
+  P --> RM
+  D --> RM
+  B --> RM
+  A --> RM
+  F --> SL
+  RM --> AN
+  SL --> AN
+  AN --> AR
+  AN --> AL
+  AR --> IX
+  AL --> IX
+  IX --> DS
+  IX -->|"ai_reader 9200"| AI["SKY-AI01"]
+```
+
 | ID | 출처 | 방식 | 수집 로그 |
 | --- | --- | --- | --- |
 | 001 | `skylogis-web-ec2` | Agent (WireGuard 경유) | Nginx JSON·error, `app.log`, `audit.log`, FIM(whodata) |
@@ -122,6 +157,24 @@ skylogis_api_cred:read
 ```
 
 ### 5.3 룰 ID 할당 규칙
+
+```mermaid
+flowchart TB
+  NG["Nginx JSON 이벤트"] --> R90["100090 가시화 부모<br/>L3 · 상시 ON"]
+  APP["app.log 이벤트"] --> R91["100091 가시화 부모<br/>L3 · 상시 ON"]
+  R90 --> R100["100100 URI JNDI"]
+  R90 --> R101["100101 User-Agent JNDI"]
+  R90 --> R102["100102 X-Api-Version JNDI"]
+  SYSM["Sysmon 이벤트"] --> R201["100201 WinRAR 실행 체인"]
+  WIN["Windows Security"] --> R3["100300~100305 AD"]
+  FIMV["FIM 550 · 553 · 554"] --> R401["100401 다운로드 폴더 변경"]
+  classDef on fill:#e3f2e1,stroke:#2e7d32
+  classDef off fill:#fff4e0,stroke:#e67e22
+  class R90,R91 on
+  class R100,R101,R102,R201,R3,R401 off
+```
+
+초록은 구축 단계부터 상시 켜는 가시화 룰, 주황은 룰 ON 단계에서 켜는 탐지 룰이다.
 
 | 범위 | 용도 | 상태 |
 | --- | --- | --- |

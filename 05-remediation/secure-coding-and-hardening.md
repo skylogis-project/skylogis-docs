@@ -3,6 +3,35 @@
 > **담당:** R-CLD (웹·AWS), R-ONP (온프레미스) · **코드:** `remediation/patches/portal-secure-patch/`, `remediation/patches/onprem-hardening.ps1`
 > 근본 원인별 조치. 적용은 **증거 보존·원복 이후**(`verification-off-vs-on.md` §1)이며, 적용 전/후 상태와 검증 증적을 함께 남긴다.
 
+```mermaid
+flowchart LR
+  subgraph RC["근본 원인"]
+    R1["Log4j 2.14.1"]
+    R2["평문 DB 비밀번호"]
+    R3["과도한 DB 권한"]
+    R4["WinRAR 6.22 · 위조 메일 허용"]
+    R5["퇴사자 계정 · 약한 서비스 계정 · RC4"]
+    R6["다운로드 폴더 쓰기 권한"]
+    R7["로컬 로그 삭제 가능"]
+  end
+  subgraph FX["조치"]
+    F1["2.17.2 · 입력 검증<br/>trustURLCodebase=false"]
+    F2["LoadCredential · Egress 잠금"]
+    F3["webapp_user 최소권한<br/>출발지 고정"]
+    F4["WinRAR 업그레이드<br/>SMTP 인증"]
+    F5["계정 정리 · gMSA<br/>AES · Protected Users"]
+    F6["0755 root · ProtectSystem<br/>해시 공개"]
+    F7["중앙 보관 · 1102 경보"]
+  end
+  R1 -->|"§1"| F1
+  R2 -->|"§1"| F2
+  R3 -->|"§3"| F3
+  R4 -->|"§4"| F4
+  R5 -->|"§5"| F5
+  R6 -->|"§2"| F6
+  R7 -->|"§6"| F7
+```
+
 ## 1. 배송 포털 (1단계 원인)
 
 | 원인 | 조치 | 검증 |

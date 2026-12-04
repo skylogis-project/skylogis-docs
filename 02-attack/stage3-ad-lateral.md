@@ -25,6 +25,20 @@
 
 ## 3. 수행 절차 (권장 순서)
 
+```mermaid
+flowchart LR
+  U["피싱 수신자 세션<br/>Domain Users"] -->|"A3-01 SharpHound"| BH["BloodHound 그래프"]
+  BH -->|"Kerberoastable 식별"| KR["A3-03 TGS 요청 · RC4"]
+  KR --> HC["A3-04 hashcat 오프라인 크랙"]
+  HC --> K11["EMP-011 암호"]
+  HC --> SB["svc_backup 암호<br/>Domain Admins"]
+  K11 -->|"미정 O-04 · 로컬 관리자"| LS["A3-05 LSASS 덤프"]
+  LS --> NT["NT 해시"]
+  NT -->|"A3-06 Pass-the-Hash"| DC["SKY-DC01"]
+  SB -->|"A3-06 PtH 또는 로그온"| DC
+  DC --> DA(("도메인 장악"))
+```
+
 | 행위 ID | 행위 | 도구 | 경로 |
 | --- | --- | --- | --- |
 | A3-01 | 도메인 정찰 (`All` 수집) | SharpHound | `SKY-PC01` → `SKY-DC01` LDAP 389 / SMB 445 |

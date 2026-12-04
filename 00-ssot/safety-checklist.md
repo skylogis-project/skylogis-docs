@@ -20,6 +20,27 @@
 
 ## 2. 세션 시작 점검
 
+```mermaid
+sequenceDiagram
+  autonumber
+  participant T as 팀원
+  participant TF as Terraform · CI
+  participant GW as 게이트웨이 EC2
+  participant WEB as 웹 EC2
+  participant FW as SKY-FW01
+  participant WZ as SKY-SIEM01
+  T->>T: 교육장 공인 IP 확인
+  T->>TF: allowed_cidrs 갱신 · TFVARS 동기화
+  T->>GW: 기동
+  GW-->>T: 상태 OK · SSM Online
+  FW->>GW: WireGuard 핸드셰이크 · Keepalive 25
+  GW-->>FW: 핸드셰이크 성공 · 180초 이내
+  T->>WEB: 기동
+  WEB->>WZ: 에이전트 재연결
+  T->>WZ: 에이전트 Active · 시각 오프셋 확인
+  Note over T,WZ: 세션 종료는 역순 - 웹 중지 후 게이트웨이 중지
+```
+
 | # | 항목 | 확인 방법 | 결과 |
 | --- | --- | --- | --- |
 | 1 | 오늘 교육장 공인 IP 확인 후 `allowed_cidrs` 갱신 | `checkip.amazonaws.com` → `terraform.tfvars` + CI Secret `TFVARS` 갱신 | ☐ |

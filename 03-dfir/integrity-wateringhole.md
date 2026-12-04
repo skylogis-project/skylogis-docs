@@ -28,6 +28,17 @@ UPDATE skylogis_db.portal_downloads
 
 ## 3. 변조 분석 절차
 
+```mermaid
+flowchart TB
+  G[("승인 원본 SHA-256<br/>portal_downloads.sha256")] --> CMP{"현재 파일 해시 일치?"}
+  CUR["증거 사본의 현재 파일"] --> CMP
+  CMP -->|일치| OK["변조 없음"]
+  CMP -->|불일치| T1["stat ctime · FIM whodata<br/>변경 시각 · 프로세스 · uid"]
+  T1 --> T2["auditd 실행 체인<br/>1단계 셸과 연결"]
+  T2 --> T3["피해 다운로드 산정<br/>Nginx ↔ ALB 로그 교차"]
+  T3 --> R["원복 → 재다운로드 해시 검증<br/>ONP-11"]
+```
+
 | # | 작업 | 근거 |
 | --- | --- | --- |
 | 1 | 증거 스냅샷(또는 사본)에서 현재 파일 SHA-256 계산 → 승인 원본과 비교 | `sha256sum` |
