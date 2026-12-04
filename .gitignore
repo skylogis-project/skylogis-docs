@@ -20,6 +20,8 @@ terraform.tfvars
 *.evtx
 *.zip
 *.7z
+*.rar
+*.SKYLOCK
 
 # 영상 및 오피스 임시 파일
 *.mp4

@@ -103,7 +103,8 @@ server.forward-headers-strategy=NATIVE
 spring.application.name=skylogis-delivery-portal
 spring.datasource.url=jdbc:mysql://10.20.30.20:3306/skylogis_db?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useSSL=false&allowPublicKeyRetrieval=true
 spring.datasource.username=webapp_user
-spring.datasource.password=W3bApp2025!
+# 아래 줄의 평문 기재 자체가 의도된 취약점이다. 실제 값은 accounts-registry.md §3
+spring.datasource.password=<accounts-registry §3: webapp_user>
 spring.datasource.hikari.connection-timeout=5000
 spring.datasource.hikari.maximum-pool-size=5
 skylogis.customer-api.base-url=http://10.20.30.30:5000
@@ -228,7 +229,7 @@ flowchart LR
 
 | 원본 (V1.2) | 이 문서 (확정) | 근거 |
 | --- | --- | --- |
-| DB 계정 `sky_portal_app` / `SkyLogis!2026#DbProd`, `skylogis_db.*` 전체 SELECT | `webapp_user` / `W3bApp2025!`, `shipment_recipients` 제외 | D-06 |
+| DB 계정 `sky_portal_app` / `SkyLogis!2026#DbProd`, `skylogis_db.*` 전체 SELECT | `webapp_user` (비밀번호는 `accounts-registry.md` §3), `shipment_recipients` 제외 | D-06 |
 | 3테이블 스키마 SQL (`shipments.receiver_name` 등) | DB 명세서 8테이블 | D-07 |
 | 운송장 `SKY202612030001`, 정규식 `^SKY[0-9]{12}$` | `SL-202612-000003`, `^SL-[0-9]{6}-[0-9]{6}$` | D-08 |
 | 다운로드 `SkyLogis_Waybill_Template_2026.xlsx` | `skylogis_waybill_form.zip` | D-09 |

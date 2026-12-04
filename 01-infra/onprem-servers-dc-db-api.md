@@ -118,7 +118,7 @@ log_error           = /var/log/mysql/error.log
 ### 2.3 DB 계정·권한 (기준선)
 
 ```sql
-CREATE USER 'webapp_user'@'%' IDENTIFIED BY 'W3bApp2025!';
+CREATE USER 'webapp_user'@'%' IDENTIFIED BY '<accounts-registry §3: webapp_user>';
 GRANT SELECT ON skylogis_db.shipments         TO 'webapp_user'@'%';
 GRANT SELECT ON skylogis_db.shipment_events   TO 'webapp_user'@'%';
 GRANT SELECT ON skylogis_db.partners          TO 'webapp_user'@'%';
@@ -127,7 +127,7 @@ GRANT SELECT ON skylogis_db.logistics_centers TO 'webapp_user'@'%';
 GRANT SELECT ON skylogis_db.employees         TO 'webapp_user'@'%';   -- 최소권한 위반 (의도)
 GRANT SELECT ON skylogis_db.portal_downloads  TO 'webapp_user'@'%';
 
-CREATE USER 'customer_api'@'10.20.30.30' IDENTIFIED BY 'CustApi#2025';
+CREATE USER 'customer_api'@'10.20.30.30' IDENTIFIED BY '<accounts-registry §3: customer_api>';
 GRANT SELECT ON skylogis_db.shipment_recipients TO 'customer_api'@'10.20.30.30';
 FLUSH PRIVILEGES;
 ```

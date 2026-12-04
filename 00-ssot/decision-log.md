@@ -49,6 +49,8 @@ flowchart LR
 | D-24 | Wazuh 버전 | Manager `4.14.11`, 에이전트는 `<= 4.14.11` 고정(`apt-mark hold`) | — | 클라우드 세부계획서 §3.4 |
 | D-25 | `webapp_user` 접속 출발지 | 기준선 `'webapp_user'@'%'` (의도된 느슨함) → 5단계 `@'10.30.20.10'`으로 축소 | `@10.30.20.10` 처음부터 고정 | DB 명세서 기준선 유지, 재발방지 항목으로 이관 |
 | D-26 | 문서 체계 | `project-plan.md`는 목적·원칙·범위·절차만 담는 **살아 있는 개요**. 각 값은 소유 문서 한 곳에만 정의(`project-plan.md` §7). 계획서 v2.0 원문은 커밋 `d4d1f55`와 `reference/` 원본으로만 보존. 파일명에 버전을 붙이지 않음(`architecture.png` 포함) | 계획서 원문 사본을 수정 금지 정본으로 두고 docs와 이중 유지 | 사용자 확정(2026-12-05). 계획 변경 시 한 곳만 고치기 위함 |
+| D-27 | 안전 원칙 S-06 문구 | 공개 레드팀 도구는 랩 자산 대상으로만 허용, 야생 샘플·실제 암호화 랜섬웨어·자가 전파 코드 금지, 자체 페이로드는 무해한 동작만 | "실제 악성코드 금지, 에뮬레이션·모사 파일만" (모호해 Mimikatz 등 계획된 도구와 충돌) | 사용자 확정(2026-12-05) |
+| D-28 | AI 작업 규칙 체계 | `AGENTS.md`를 작업 규칙 정본으로 두고 `CLAUDE.md`는 `@AGENTS.md` import만. AI는 `skylogis-docs/`에서 실행, 커밋은 자유·push는 사람 요청 시에만. 링크 검사 `tools/check-links.mjs` 추가 | 규칙을 README와 AGENTS에 나눠 기술, AI 커밋 권한 미정 | 사용자 확정(2026-12-05). 하위 에이전트 검토 2회 반영 |
 
 ## 2. 미정 사항 (O-xx) — 담당자 확정 필요
 
@@ -64,18 +66,18 @@ stateDiagram-v2
   Applied --> Decided: 재결정 시 새 D 항목
 ```
 
-| ID | 항목 | 담당 | 후보안 | 영향 문서 |
-| --- | --- | --- | --- | --- |
-| O-01 | 2단계 피싱 메일 전달 경로 (외부 Kali → `SKY-DC01` hMailServer SMTP) | 공격 담당 | ① 장악한 웹 EC2 경유 + `OPT_WG` `10.30.20.10→10.20.30.10:25` 허용(포털 알림 메일 업무로 정당화) ② `SKY-FW01` WAN 25 포트포워딩(계획서 v2.0 10장 'WAN 직접 노출 금지'와 충돌) ③ 업무망 내부 발송 모사 | `02-attack/stage2`, `01-infra/onprem-pfsense-suricata` |
-| O-02 | 5단계 고객정보 덤프 경로 (DA 장악 후 `shipment_recipients` 접근) | 공격 담당 | ① DC의 `svc_backup` 백업 예약작업에 DB 백업 계정 평문 → 서버망에서 3306 직접 덤프 ② `SKY-API01`의 `customer_api` 자격증명 탈취 ③ `SKY-DB01` OS 접근 후 로컬 관리자 덤프 | `02-attack/stage5`, `01-infra/onprem-servers-dc-db-api` |
-| O-03 | 피싱 수신 직원 (`SKY-PC01` 사용자) | 공격 담당 | 경영지원팀 `EMP-013`~`EMP-017` 중 1명 | `accounts-registry`, `stage2` |
-| O-04 | 업무 PC에서 LSASS 덤프에 필요한 로컬 관리자 권한 확보 경로 | 공격 담당 + 온프레미스 담당 | ① `GG_ITOps`(→ `EMP-011`)가 PC 로컬 Administrators ② 수신 직원에게 로컬 관리자 부여(설정 미흡) ③ IT 관리자 도메인 세션 잔존 | `stage3`, `onprem-workstation-sky-pc01` |
-| O-05 | 모기업 제출 결산 파일 위치·제출 경로 | 공격 담당 | ① `\\SKY-DC01\Finance` 공유 폴더 ② `SKY-PC01` 로컬 ③ 메일 첨부 발송 모사 | `stage4`, `integrity-wateringhole` |
-| O-06 | 1단계 JNDI 콜백(LDAP 1389·HTTP·리버스셸) 수신 경로 — Kali가 교육장 NAT 뒤에 있음 | 공격 담당 + 클라우드 담당 | 교육장 공유기 포트포워딩 / 휴대폰 핫스팟 공인 IP / 기타. AWS 중계 EC2는 미사용 확정 | `stage1`, `cloud-aws-web-dmz` |
-| O-07 | 5단계 유출 채널 (`nc` / `curl` / DNS 터널링) 출발 호스트·도착지 | 공격 담당 | O-02 결정에 종속 | `stage5`, `suricata-wazuh-rules` |
-| O-08 | `SKY-PC01`·`SKY-DC01` Microsoft Defender 상태 | 온프레미스 담당 | 실시간 보호 끔(설정 미흡 재현) / 실습 폴더 예외 / 유지 후 우회 없음(재현 불가 위험) | `onprem-workstation-sky-pc01`, `stage2~3` |
-| O-09 | 노트북 C 사양 및 로컬 LLM 모델 | 관제·AI 담당 | 사양 확인 후 7B~14B 양자화 모델 선정 | `04-ai` |
-| O-10 | 팀원 3명 이름·역할 배정 | 팀 | README R&R 표 | `README.md`, `wbs-schedule` |
+| ID | 항목 | 담당 | 후보안 | 영향 문서 | 상태 |
+| --- | --- | --- | --- | --- | --- |
+| O-01 | 2단계 피싱 메일 전달 경로 (외부 Kali → `SKY-DC01` hMailServer SMTP) | 공격 담당 | ① 장악한 웹 EC2 경유 + `OPT_WG` `10.30.20.10→10.20.30.10:25` 허용(포털 알림 메일 업무로 정당화) ② `SKY-FW01` WAN 25 포트포워딩(계획서 v2.0 10장 'WAN 직접 노출 금지'와 충돌) ③ 업무망 내부 발송 모사 | `02-attack/stage2`, `01-infra/onprem-pfsense-suricata` | 미정 |
+| O-02 | 5단계 고객정보 덤프 경로 (DA 장악 후 `shipment_recipients` 접근) | 공격 담당 | ① DC의 `svc_backup` 백업 예약작업에 DB 백업 계정 평문 → 서버망에서 3306 직접 덤프 ② `SKY-API01`의 `customer_api` 자격증명 탈취 ③ `SKY-DB01` OS 접근 후 로컬 관리자 덤프 | `02-attack/stage5`, `01-infra/onprem-servers-dc-db-api` | 미정 |
+| O-03 | 피싱 수신 직원 (`SKY-PC01` 사용자) | 공격 담당 | 경영지원팀 `EMP-013`~`EMP-017` 중 1명 | `accounts-registry`, `stage2` | 미정 |
+| O-04 | 업무 PC에서 LSASS 덤프에 필요한 로컬 관리자 권한 확보 경로 | 공격 담당 + 온프레미스 담당 | ① `GG_ITOps`(→ `EMP-011`)가 PC 로컬 Administrators ② 수신 직원에게 로컬 관리자 부여(설정 미흡) ③ IT 관리자 도메인 세션 잔존 | `stage3`, `onprem-workstation-sky-pc01` | 미정 |
+| O-05 | 모기업 제출 결산 파일 위치·제출 경로 | 공격 담당 | ① `\\SKY-DC01\Finance` 공유 폴더 ② `SKY-PC01` 로컬 ③ 메일 첨부 발송 모사 | `stage4`, `integrity-wateringhole` | 미정 |
+| O-06 | 1단계 JNDI 콜백(LDAP 1389·HTTP·리버스셸) 수신 경로 — Kali가 교육장 NAT 뒤에 있음 | 공격 담당 + 클라우드 담당 | 교육장 공유기 포트포워딩 / 휴대폰 핫스팟 공인 IP / 기타. AWS 중계 EC2는 미사용 확정 | `stage1`, `cloud-aws-web-dmz` | 미정 |
+| O-07 | 5단계 유출 채널 (`nc` / `curl` / DNS 터널링) 출발 호스트·도착지 | 공격 담당 | O-02 결정에 종속 | `stage5`, `suricata-wazuh-rules` | 미정 |
+| O-08 | `SKY-PC01`·`SKY-DC01` Microsoft Defender 상태 | 온프레미스 담당 | 실시간 보호 끔(설정 미흡 재현) / 실습 폴더 예외 / 유지 후 우회 없음(재현 불가 위험) | `onprem-workstation-sky-pc01`, `stage2~3` | 미정 |
+| O-09 | 노트북 C 사양 및 로컬 LLM 모델 | 관제·AI 담당 | 사양 확인 후 7B~14B 양자화 모델 선정 | `04-ai` | 미정 |
+| O-10 | 팀원 3명 이름·역할 배정 | 팀 | `wbs-schedule.md` §1 담당자 열 | `wbs-schedule` | 미정 |
 
 ## 3. 참조 문서 개정 필요 목록
 
@@ -99,3 +101,4 @@ stateDiagram-v2
 | --- | --- | --- |
 | 2026-12-05 | 최초 작성: 계획서 v2.0 대비 참조 문서 정합성 판정, 미정 사항 10건 등록 | 문서 담당 |
 | 2026-12-05 | D-26 문서 체계 전환: 우선순위 규칙을 "값의 소유 문서" 방식으로 변경 | 문서 담당 |
+| 2026-12-05 | D-27 S-06 문구 명확화, D-28 AGENTS 정본화·CLAUDE.md·AI 커밋 권한, O 표에 상태 열 추가 | 문서 담당 |

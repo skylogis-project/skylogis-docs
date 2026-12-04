@@ -6,7 +6,7 @@
 //
 // 사용 (레포 루트에서):
 //   node tools/diagram-gallery.mjs          → diagram-gallery.html 생성
-//   node tools/diagram-gallery.mjs --check  → 생성 후 블록 수만 출력 (렌더 검증은 브라우저에서)
+//   node tools/diagram-gallery.mjs --list   → 생성 후 다이어그램 위치 목록 출력 (검증 아님, 렌더 검증은 브라우저에서)
 //
 // 의존 패키지 없음 (Node 18+). 렌더링은 페이지가 jsDelivr CDN의 Mermaid 11을 불러와서 한다.
 // 생성 파일은 .gitignore 대상이다. 문서가 바뀌면 다시 생성한다.
@@ -168,4 +168,4 @@ document.getElementById('q').addEventListener('input', (e) => {
 
 fs.writeFileSync(outFile, html);
 console.log(`diagram-gallery.html 생성: 다이어그램 ${items.length}개 / 문서 ${new Set(items.map((i) => i.file)).size}개`);
-if (process.argv.includes('--check')) for (const it of items) console.log(`${it.file}:${it.line}  ${it.heading}`);
+if (process.argv.includes('--list')) for (const it of items) console.log(`${it.file}:${it.line}  ${it.heading}`);

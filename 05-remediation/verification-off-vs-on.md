@@ -1,6 +1,6 @@
 # 재발방지 검증 — 룰 OFF vs 룰 ON 대조
 
-> **담당:** R-ALL · **코드:** `remediation/verification/off-vs-on-test-matrix.md` · **기준:** `../00-ssot/project-plan.md` §2.2·§4(5단계)·§6(산출물 2 시연 영상)
+> **담당:** R-ALL · **코드:** `remediation/verification/off-vs-on-test-matrix.md` · **근거:** `../00-ssot/project-plan.md` §2.2·§4(5단계)·§6(산출물 2 시연 영상)
 > 같은 공격을 룰 OFF(조치 전)와 룰 ON(조치 후)에서 수행해 **경보와 실제 차단을 각각 판정**하고, 정상 업무가 유지되는지 확인한다.
 
 ## 1. 회차 정의

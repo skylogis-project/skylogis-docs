@@ -123,7 +123,7 @@ flowchart LR
 | `'customer_api'@'10.20.30.30'` | `shipment_recipients` | 그 외 | `CustApi#2025` | `SKY-API01` 전용 (`api.env`) |
 | `[미정 O-02]` 백업 계정 | — | — | — | 5단계 덤프 경로가 ①안이면 추가 |
 
-> 웹서버 설계서 V1.2의 `sky_portal_app` / `SkyLogis!2026#DbProd`는 폐기(D-06). 문서·코드에서 발견하면 `webapp_user`로 교체한다.
+> 웹서버 설계서 V1.2의 `sky_portal_app` / `SkyLogis!2026#DbProd`는 폐기(D-06). 문서·코드에서 발견하면 고치기 전에 보고한다(`AGENTS.md` §3).
 
 ## 4. 인프라 · 보안 솔루션 관리 계정
 

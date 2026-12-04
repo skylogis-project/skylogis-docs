@@ -1,10 +1,11 @@
 # skylogis-docs
 
-하늘로지스(Sky Logis) 하이브리드 환경 침해사고 원인 분석 및 대응방안 도출 프로젝트의 **공통 설계 문서** 레포다. 코드 레포(`infra/`, `attack/`, `dfir/`, `ai/`, `remediation/`)와 1:1로 대칭되며, 각 팀원의 로컬 프로젝트 폴더 안에 중첩 클론해 쓴다.
+하늘로지스(Sky Logis) 하이브리드 환경 침해사고 원인 분석 및 대응방안 도출 프로젝트의 **공통 설계 문서** 레포다. 코드 레포(`infra/`, `attack/`, `dfir/`, `ai/`, `remediation/`, `deliverables/`, 생성 예정)와 1:1로 대응한다.
 
 - 기간: 2026-12-02 ~ 2026-12-28 (4주) · 팀: 3명
 - 계획 개요: [`00-ssot/project-plan.md`](00-ssot/project-plan.md) (계획서 v2.0에서 출발한 살아 있는 문서, 원문은 커밋 `d4d1f55`)
 - 구성도: [`assets/infra/architecture.png`](assets/infra/architecture.png)
+- **작업 규칙의 정본은 [`AGENTS.md`](AGENTS.md)다.** 이 README는 사람용 안내이며, 두 문서가 다르면 `AGENTS.md`가 맞다.
 
 ## 레포 구조 한눈에 보기
 
@@ -12,7 +13,7 @@
 
 ```mermaid
 flowchart LR
-  subgraph CODE["코드 레포 skylogis-project/ (상위 Git)"]
+  subgraph CODE["코드 레포 skylogis-project/ (생성 예정)"]
     direction TB
     C1["infra/<br/>피해 환경 구축 · 룰 OFF"]
     C2["attack/<br/>5단계 킬체인"]
@@ -21,7 +22,7 @@ flowchart LR
     C5["remediation/<br/>룰 ON · 패치 · 검증"]
     C6["deliverables/<br/>산출물 7종"]
   end
-  subgraph DOCS["문서 레포 skylogis-docs/ (중첩 클론 · 독립 Git)"]
+  subgraph DOCS["문서 레포 skylogis-docs/ (독립 Git)"]
     direction TB
     D0["00-ssot/<br/>계획 · 결정 · 값의 소유 문서"]
     D1["01-infra/"]
@@ -49,22 +50,27 @@ flowchart LR
 
 ## 읽는 순서
 
-1. `00-ssot/project-plan.md` — 목적·원칙·범위·절차, **값의 소유 문서 목록(§7)**
-2. `00-ssot/decision-log.md` — 결정의 이유, **미정 사항(O-xx)**
-3. `00-ssot/hosts-and-network.md`, `00-ssot/accounts-registry.md` — 모든 IP·계정 값
-4. 담당 파트 문서 (아래 목록)
+1. `AGENTS.md` — 작업 규칙 (AI뿐 아니라 사람도 같은 규칙을 따른다)
+2. `00-ssot/project-plan.md` — 목적·원칙·범위·절차, **값의 소유 문서 목록(§7)**
+3. `00-ssot/decision-log.md` — 결정의 이유, **미정 사항(O-xx)**
+4. `00-ssot/hosts-and-network.md`, `00-ssot/accounts-registry.md` — 모든 IP·계정 값
+5. 담당 파트 문서 (아래 목록)
 
 ## 문서 목록
 
-| 폴더 | 문서 | 내용 | 담당 |
+주 담당은 역할 코드(아래 범례)로 적었다. 공동 담당 등 상세는 각 문서 머리말을 본다.
+
+| 폴더 | 문서 | 내용 | 주 담당 |
 | --- | --- | --- | --- |
+| (루트) | `AGENTS.md` | 문서 작성·Git·AI 작업 규칙 (정본) | 전원 |
+| | `CLAUDE.md` | Claude Code가 `AGENTS.md`를 읽게 하는 진입 파일 (규칙 추가 금지) | — |
 | `00-ssot/` | `project-plan.md` | 목적·원칙·범위·절차, 값의 소유 문서 목록, 계획 변경 이력 | 전원 |
 | | `decision-log.md` | 결정의 이유(D-xx)·미정 사항(O-xx)·참조 문서 개정 목록 | 전원 |
 | | `company-profile.md` | 가상기업 프로파일·조직·R&R·의도적 취약점 | 전원 |
 | | `hosts-and-network.md` | 호스트·IP·포트·허용 통신 매트릭스·라우팅·물리 배치·시각 기준 | 전원 |
 | | `accounts-registry.md` | AD·메일·DB·관리 계정과 실습 비밀번호 | 전원 |
 | | `safety-checklist.md` | 실습 안전 원칙·세션 점검·비용·해체 | 전원 |
-| | `wbs-schedule.md` | 역할·마일스톤·WBS·일정 위험 | 전원 |
+| | `wbs-schedule.md` | 팀 역할·마일스톤·WBS·일정 위험 | 전원 |
 | `01-infra/` | `cloud-aws-web-dmz.md` | AWS VPC·SG·게이트웨이·배송 포털·로깅·사전 테스트 | R-CLD |
 | | `onprem-pfsense-suricata.md` | `SKY-FW01` 망분리 룰·WireGuard·Suricata·로그 송신 | R-ONP |
 | | `onprem-workstation-sky-pc01.md` | 업무 PC 취약 구성·Sysmon·감사 정책 | R-ONP |
@@ -72,8 +78,8 @@ flowchart LR
 | | `onprem-wazuh-siem.md` | Wazuh 수집·보관·가시화·룰 ID 체계 | R-SOC |
 | `02-attack/` | `killchain-overview.md` + `stage1~5` | 5단계 킬체인 절차·증거·OFF/ON 기대 결과 | R-ATK |
 | `03-dfir/` | `triage-and-wazuh-logs.md` | 초동대응·증거 수집·상관분석 쿼리 | R-ALL |
-| | `memory-vol3-and-disk-eztools.md` | 메모리·디스크·악성 파일 분석 | R-ONP |
-| | `integrity-wateringhole.md` | 승인 원본 해시·피해 다운로드 산정·복구 검증 | R-CLD |
+| | `memory-vol3-and-disk-eztools.md` | 메모리·디스크·악성 파일 분석 | R-ONP (웹 디스크 R-CLD) |
+| | `integrity-wateringhole.md` | 승인 원본 해시·피해 다운로드 산정·복구 검증 | R-CLD (결산 파일 R-ONP) |
 | | `master-timeline-ioc.md` | UTC 타임라인·IOC·근본 원인 | R-ALL |
 | `04-ai/` | `ai-anomaly-timeline-module.md` | 로컬 LLM 이상징후·IOC·타임라인 보조 | R-SOC |
 | `05-remediation/` | `suricata-wazuh-rules.md` | 탐지·차단 룰 카탈로그·초안 | R-SOC, R-ONP |
@@ -84,26 +90,21 @@ flowchart LR
 | `07-feedback/` | `feedback-0N-*.md` | 멘토·강사 피드백 원문 (수정하지 않음) | — |
 | | `feedback-tracker.md` | 피드백 항목별 반영 현황·검토 필요 항목 | 전원 |
 | `assets/` | `infra/`, `attack-off/`, `verify-on/` | 문서 삽입용 경량 캡처 | — |
-| `tools/` | `diagram-gallery.mjs` | 모든 Mermaid 다이어그램을 한 페이지로 모으는 갤러리 생성기 | 전원 |
+| `tools/` | `check-links.mjs` | 문서 간 상대 링크 검사 | 전원 |
+| | `diagram-gallery.mjs` | 모든 Mermaid 다이어그램을 한 페이지로 모으는 갤러리 생성기 | 전원 |
 
-## 역할 (R&R)
-
-| 역할 | 범위 | 담당자 |
-| --- | --- | --- |
-| R-CLD | AWS·배송 포털 | `<이름>` |
-| R-ONP | 노트북 A — pfSense·업무 PC·DC·DB·API | `<이름>` |
-| R-SOC | 노트북 B·C — Wazuh·AI | `<이름>` |
-| R-ATK | 공격 수행 (겸임) | `<이름>` |
+**역할 코드:** R-CLD 클라우드·웹 · R-ONP 온프레미스(노트북 A) · R-SOC 관제·AI(노트북 B·C) · R-ATK 공격 수행(겸임) · R-ALL 전원. 담당자 이름은 [`00-ssot/wbs-schedule.md`](00-ssot/wbs-schedule.md) §1에서 관리한다.
 
 ## docs 사용 가이드라인
 
 ### 1. 처음 한 번 — 로컬 연결
 
-코드 레포 루트(`skylogis-project/`)에서 docs를 중첩 클론하고, 상위 레포가 docs를 추적하지 않게 제외한다.
-
 ```powershell
 git clone https://github.com/skylogis-project/skylogis-docs.git skylogis-docs
 ```
+
+- AI 도구(Claude Code·Cursor)와 편집기는 **`skylogis-docs/` 폴더를 작업 폴더로 열어서** 쓴다. 상위 폴더에서 열면 docs 규칙(`AGENTS.md`)이 늦게 로드되거나 빠질 수 있다.
+- 코드 레포가 Git 레포로 만들어지면, 상위 레포가 docs를 추적하지 않게 해야 한다. 가장 좋은 방법은 코드 레포의 `.gitignore`에 `/skylogis-docs/`를 한 번 넣어 두는 것이다. 개인 설정으로 하려면 코드 레포 루트에서 **상위에서 `git add`를 하기 전에** 아래를 실행한다. 코드 레포가 아직 Git이 아니면 이 단계는 건너뛴다.
 
 ```powershell
 Add-Content -Path .git/info/exclude -Value "skylogis-docs/" -Encoding utf8
@@ -119,22 +120,25 @@ flowchart LR
   B -->|"원칙·범위·절차"| E["project-plan.md<br/>+ §8 변경 이력"]
   B -->|"정할 수 없음"| F["[미정 O-xx] 표시<br/>+ decision-log §2"]
   B -->|"피드백 수령"| G["07-feedback 원문<br/>+ tracker"]
-  C --> H["git grep으로<br/>옛 값 복사본 확인"]
+  C --> H["셀프 점검<br/>옛 값 grep · 링크 검사"]
   D --> H
   E --> H
   F --> H
   G --> H
   H --> I["커밋<br/>docs: / chore: / fix:"]
-  I --> J["git push origin main"]
+  I --> P["git pull --rebase"]
+  P --> J["git push origin main"]
+  P -->|충돌| K["해결 후 rebase --continue"]
+  K --> J
 ```
 
 | 순서 | 할 일 | 방법 |
 | --- | --- | --- |
-| 1 | 최신화 | `skylogis-docs`에서 `git pull --rebase` — 작업 시작 전에 반드시 |
-| 2 | 고칠 문서 찾기 | 값이면 `00-ssot/project-plan.md` §7 **소유 문서 표**, 작업이면 위 문서 목록의 담당 파트 문서 |
-| 3 | 수정 | 아래 §3 "상황별로 어디를 고치나"와 §4 작성 규칙을 따른다 |
-| 4 | 자기 점검 | 바꾼 값이 다른 문서에 복사돼 있지 않은지 검색(`git grep "<옛 값>"`), 링크가 맞는지 확인 |
-| 5 | 커밋·push | §5 커밋 규칙 |
+| 1 | 최신화 | `skylogis-docs`에서 `git pull --rebase` — 작업 시작 전에 |
+| 2 | 고칠 문서 찾기 | 값이면 `00-ssot/project-plan.md` §7 **소유 문서 표**, 상황별 위치는 아래 §3 표 |
+| 3 | 수정 | `AGENTS.md` §1~§5 규칙을 따른다 |
+| 4 | 셀프 점검 | `AGENTS.md` §7 — 옛 값 검색, `node tools/check-links.mjs`, 다이어그램을 고쳤으면 갤러리 확인 |
+| 5 | 커밋·push | 아래 §4 |
 
 ### 3. 상황별로 어디를 고치나
 
@@ -144,8 +148,8 @@ flowchart LR
 | 계정·권한·실습 비밀번호가 바뀜 | `00-ssot/accounts-registry.md` | 동일 |
 | 목적·원칙·범위·절차가 바뀜 | `00-ssot/project-plan.md` | §8 변경 이력에 한 줄 |
 | 아직 못 정한 값이 생김 | 문서에 `[미정 O-xx]` 표시 | `decision-log.md` §2에 O 항목 등록 (담당·후보안) |
-| 미정 사항을 정함 | 해당 소유 문서에 값 기입, `[미정]` 표시 제거 | O 항목을 D 항목으로 옮김 |
-| 구축·설정을 끝냄 | 해당 `01-infra/` 문서의 설정값·검수표(현황 열) | 코드 레포 `infra/`와 내용 일치 |
+| 미정 사항을 정함 | 해당 소유 문서에 값 기입, `[미정]` 표시 제거 | O 행은 남기고 "종결 → D-xx"로 표시, 새 D 행 추가, `git grep "O-xx"`로 참조 일괄 교체 |
+| 구축·설정을 끝냄 | 해당 `01-infra/` 문서의 설정값·검수표(현황 열) | 코드 레포 `infra/`와 내용 일치, ✅는 실제 확인 근거가 있을 때만 |
 | 공격을 수행함 | `02-attack/` 해당 단계 문서, `killchain-overview.md` §5 수행 기록 | 캡처는 `assets/attack-off/` |
 | 분석 결과가 나옴 | `03-dfir/master-timeline-ioc.md` (근거 증거 ID 필수) | 원본 증거는 레포 밖, 해시만 기록 |
 | 룰·패치를 적용·검증함 | `05-remediation/` 해당 문서, `verification-off-vs-on.md` 대조표 | 캡처는 `assets/verify-on/` |
@@ -153,28 +157,19 @@ flowchart LR
 | 멘토·강사 피드백을 받음 | `07-feedback/feedback-0N-<주체>.md` 원문 추가 | `feedback-tracker.md`에 항목별 상태 기록, 반영하면 상태 갱신 |
 | 산출물 진행 | `06-compliance/deliverables-checklist.md` | — |
 
-### 4. 작성 규칙
+### 4. 커밋·push (사람용 요약)
 
-- **값은 소유 문서 한 곳에만** 정의하고 다른 문서는 링크한다(`00-ssot/project-plan.md` §7). 두 문서가 다르면 소유 문서가 맞다.
-- 정해지지 않은 값을 추측해 채우지 않는다. `[미정 O-xx]`로 두고 `decision-log.md` §2에 등록한다.
-- 파일명에 버전·날짜를 붙이지 않는다(`-v2`, `_최종` 금지). 이력은 Git으로 본다. 계획서 v2.0 원문은 `git show d4d1f55:00-ssot/project-plan.md`.
-- 시각은 UTC로 적는다.
-- 문서 머리말(담당·코드 경로·상태·기준일)을 갱신한다.
-- 현황 기호: ✅ 완료 · 🔄 진행 · ⏳ 대기 · ⚠️ 지연/차단. 피드백 표는 ℹ️ 참고를 추가로 쓴다.
-- 캡처 파일명: `assets/<폴더>/<시험·단계 ID>-<내용>.png` (예: `assets/attack-off/V1-01-off.png`). 공인 IP·비밀번호는 가린다.
-- 실제 AWS 키·개인키·팀원 개인 공인 IP·개인 이메일·개인 GitHub 계정은 기록하지 않는다(`<PLACEHOLDER>`). 실습용 비밀번호는 `accounts-registry.md`에만 기록한다(Private 레포 유지).
-- 대용량 증거(`.vmem`, `.pcap`, `.evtx`, `.zip`, 영상)는 커밋하지 않는다(`.gitignore`). 레포에는 해시와 위치만 남긴다.
-- 피드백 원문(`07-feedback/feedback-0N-*.md`)은 고치지 않는다. 해석·반영은 `feedback-tracker.md`에만 쓴다.
+규칙 전문은 `AGENTS.md` §6. 핵심만 정리한다.
 
-### 5. 커밋 규칙
+- 브랜치 없이 **`main`에 직접** 커밋하고 push한다. 한 커밋에는 한 주제, 접두어 `docs:` / `chore:` / `fix:`.
+- push 전에 `git pull --rebase`로 팀원 변경을 먼저 받는다.
+  - 이 명령은 **아직 push하지 않은 내 커밋만** 팀원 커밋 뒤로 다시 쌓으므로 안전하다. 금지하는 것은 **이미 push한 커밋**의 rebase·amend·reset이다.
+  - 수정 중(미커밋)이면 pull이 거부된다. 먼저 커밋하거나 `git stash` 한 뒤 pull 하고, stash를 썼다면 `git stash pop`.
+- 충돌이 나면: `git status`로 충돌 파일 확인 → 파일 수정 → `git add <파일>` → `git rebase --continue`. 막히면 `git rebase --abort`로 되돌리고 담당자와 확인한다.
+- push가 거부되면(`rejected`) 다시 `git pull --rebase` 후 push한다. `--force`는 쓰지 않는다. 문서에 적힌 커밋 해시(`d4d1f55`)가 깨진다.
+- AI는 커밋까지는 스스로 할 수 있고, **push는 사람이 요청할 때만** 한다.
 
-- 브랜치 없이 **`main`에 직접** 커밋하고 push한다. push 전에 `git pull --rebase`로 팀원 변경을 먼저 받는다.
-- 한 커밋에는 한 주제만 담는다(예: "DB 계정 권한 변경"과 "WBS 일정 수정"은 따로).
-- 메시지 접두어: `docs:` 문서 내용 · `chore:` 설정·구조(`.gitattributes` 등) · `fix:` 잘못된 값 정정. 본문에 바꾼 이유와 관련 D/O/FB 번호를 적는다.
-- 충돌이 나면 소유 문서의 최신 값을 기준으로 합치고, 판단이 어려우면 해당 담당과 확인한 뒤 push한다.
-- `main` 이력을 다시 쓰지 않는다(`push --force`, 공유된 커밋 rebase 금지). 문서에 적힌 커밋 해시(`d4d1f55`)가 깨진다.
-
-### 6. 다이어그램 한눈에 보기 (갤러리)
+### 5. 다이어그램 한눈에 보기 (갤러리)
 
 문서 곳곳의 Mermaid 다이어그램을 한 페이지에서 목차와 함께 볼 수 있다. 회의·리뷰 때 팀원끼리 같이 보거나, 그림을 고친 뒤 깨진 게 없는지 확인할 때 쓴다.
 
@@ -187,13 +182,16 @@ start diagram-gallery.html
 ```
 
 - 레포 루트에 `diagram-gallery.html`이 만들어진다. 브라우저로 열면 문서·절별 목차, 이름 검색, 그림별 원본 위치(`파일:줄`)와 Mermaid 원문이 보인다.
-- 문법 오류가 있는 그림은 빨간 테두리와 오류 메시지로 표시되고, 상단 상태가 "오류 N개"로 바뀐다. **다이어그램을 고쳤으면 push 전에 한 번 돌려 본다.**
+- 문법 오류가 있는 그림은 빨간 테두리와 오류 메시지로 표시되고, 상단 상태가 "오류 N개"로 바뀐다. **렌더 결과는 브라우저에서만 확인된다.** 명령 실행만으로는 오류를 알 수 없다.
+- `node tools/diagram-gallery.mjs --list`는 다이어그램 위치 목록만 출력한다(검증 아님).
 - 필요한 것: Node 18 이상, 인터넷(페이지가 jsDelivr에서 Mermaid 11을 불러온다). 추가 설치 패키지는 없다.
 - 생성 파일은 `.gitignore` 대상이라 커밋되지 않는다. 문서가 바뀌면 다시 생성한다.
+- 평소에는 GitHub에서 `.md`를 열면 Mermaid가 바로 그려지므로 최신 그림은 GitHub에서 보면 된다.
 
-### 7. AI 코딩 도구(Claude Code·Cursor)로 작업할 때
+### 6. AI 코딩 도구(Claude Code·Cursor)로 작업할 때
 
-- 이 레포의 `AGENTS.md`가 작업 규칙이다. AI에게 문서 수정을 맡기기 전에 `git pull --rebase`를 먼저 한다.
+- `skylogis-docs/` 폴더에서 실행한다. Cursor는 `AGENTS.md`를, Claude Code는 `CLAUDE.md`를 통해 같은 `AGENTS.md`를 읽는다. 규칙은 `AGENTS.md`에만 쓰고 `CLAUDE.md`에는 추가하지 않는다.
+- AI에게 맡기기 전에 `git pull --rebase`를 먼저 한다.
 - 요청할 때 소유 문서와 담당 범위를 같이 알려 주면 정확하다. 예: "`hosts-and-network.md`의 `SKY-API01` 포트를 바꾸고, 그 포트를 쓰는 문서를 찾아 링크만 남겨 줘."
-- AI가 만든 값·결론은 그대로 확정하지 않는다. 미정이면 `[미정]`으로 남기게 하고, 분석 결과는 근거 증거 ID를 확인한 뒤 반영한다.
-- 산출물(보고서·발표)용 문장은 팀원이 직접 다듬는다(피드백 FB2-10).
+- 결정은 사람이 한다. AI가 스스로 하지 않도록 정한 일(원칙 변경, 미정 사항 확정, 비밀번호 생성, 근거 없는 ✅ 등)은 `AGENTS.md` §2에 있다. 결정할 일이 생기면 AI는 묻거나 `[미정]`으로 남긴다.
+- AI가 "점검 완료"라고 보고하면 무엇을 실행했는지 확인한다. 실행하지 않은 점검은 "미실행"으로 보고하는 것이 규칙이다(`AGENTS.md` §7).

@@ -192,15 +192,21 @@ flowchart LR
 | --- | --- |
 | 목적·원칙·범위·절차 | 이 문서 |
 | 결정의 이유, 미정 사항(O-xx), 참조 문서 개정 목록 | [`decision-log.md`](decision-log.md) |
-| 회사·조직·R&R·의도적 취약점 | [`company-profile.md`](company-profile.md) |
+| 가상기업 조직·R&R·의도적 취약점 | [`company-profile.md`](company-profile.md) |
 | 도메인·대역·호스트·IP·포트·허용 통신·라우팅·물리 배치·시각 기준 | [`hosts-and-network.md`](hosts-and-network.md) |
 | 계정·권한·실습 비밀번호 | [`accounts-registry.md`](accounts-registry.md) |
 | 안전 원칙 점검·비용·해체 | [`safety-checklist.md`](safety-checklist.md) |
-| 역할·마일스톤·일정 | [`wbs-schedule.md`](wbs-schedule.md) |
+| 팀 역할(R-xx)·담당자·마일스톤·일정 | [`wbs-schedule.md`](wbs-schedule.md) |
 | 자산별 구성·설정 | `01-infra/` 각 문서 |
 | 공격 단계별 절차·증거 | `02-attack/` |
+| 증거 ID 형식·증거 해시 대장 | [`../03-dfir/triage-and-wazuh-logs.md`](../03-dfir/triage-and-wazuh-logs.md) §3 |
+| 마스터 타임라인·IOC | [`../03-dfir/master-timeline-ioc.md`](../03-dfir/master-timeline-ioc.md) |
 | 탐지 룰 ID·패치·검증 시험 ID | `05-remediation/` |
-| 멘토·강사 피드백 원문과 반영 현황 | [`../07-feedback/feedback-tracker.md`](../07-feedback/feedback-tracker.md) |
+| 산출물 7종 현황 | [`../06-compliance/deliverables-checklist.md`](../06-compliance/deliverables-checklist.md) |
+| 멘토·강사 피드백 원문 | `../07-feedback/feedback-0N-*.md` (수정 금지) |
+| 피드백 반영 현황 | [`../07-feedback/feedback-tracker.md`](../07-feedback/feedback-tracker.md) |
+| 코드 경로 ↔ 문서 대응 | 각 문서 머리말의 `**코드:**` |
+| 문서 작성·Git·AI 작업 규칙 | [`../AGENTS.md`](../AGENTS.md) |
 
 ## 8. 변경 이력
 

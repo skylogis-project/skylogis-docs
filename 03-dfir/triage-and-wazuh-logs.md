@@ -1,6 +1,6 @@
 # 초동대응 · 증거 수집 · Wazuh 로그 상관분석
 
-> **담당:** R-ALL (로그 상관분석 주관 R-SOC) · **코드:** `dfir/triage/` (`collect-evidence.ps1`, `evidence-hashes.sha256`), `dfir/wazuh-logs/` (`correlation-queries.md`, `sample-alerts/`) · **기준:** `../00-ssot/project-plan.md` §4(4단계)·§5.1
+> **담당:** R-ALL (로그 상관분석 주관 R-SOC) · **코드:** `dfir/triage/` (`collect-evidence.ps1`, `evidence-hashes.sha256`), `dfir/wazuh-logs/` (`correlation-queries.md`, `sample-alerts/`) · **근거:** `../00-ssot/project-plan.md` §4(4단계)·§5.1
 > 분석팀은 공격 기록(`02-attack/` 실행 로그)을 보지 않고 증거만으로 침입 경로를 재구성한다. 공격 기록은 분석 완료 후 대조용이다.
 
 ## 1. 초동대응 절차
