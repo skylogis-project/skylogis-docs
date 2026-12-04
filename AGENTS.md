@@ -1,6 +1,7 @@
 # skylogis-docs AI 작업 규칙
 
-> 이 파일이 **문서 작성·Git·AI 작업 규칙의 정본**이다. `README.md`는 사람용 안내이며, 두 문서가 다르면 이 파일이 맞다. Claude Code는 `CLAUDE.md`를 통해 이 파일을 읽는다.
+> 이 파일이 **문서 작성·Git·AI 작업 규칙의 정본**이다. `README.md`는 사람용 안내이며, 두 문서가 다르면 이 파일이 맞다.
+> Claude Code·Gemini CLI·Codex 모두 이 파일 하나를 읽는다. Codex는 직접 읽고, Claude Code는 `CLAUDE.md`, Gemini CLI는 `GEMINI.md`의 import로 읽는다. `CLAUDE.md`·`GEMINI.md`에는 규칙을 추가하지 않는다.
 
 ## 0. 작업 환경
 
@@ -9,6 +10,7 @@
 - 작업을 시작하기 전에 `git pull --rebase`로 최신 상태를 받는다.
 - 본문은 한국어로 쓴다. 식별자·명령·경로·로그·설정값은 원문 그대로 백틱으로 감싼다.
 - 상황별로 어느 문서를 고치는지는 `README.md` §3 표를 따른다.
+- 이 파일은 30KB 이하로 유지한다(Codex는 기본 32KiB까지만 읽는다). 길어지면 세부 내용을 소유 문서로 옮기고 여기에는 규칙만 남긴다.
 
 ## 1. 기준 문서 (값의 소유 문서)
 

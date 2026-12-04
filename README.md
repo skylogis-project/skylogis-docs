@@ -64,6 +64,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | (루트) | `AGENTS.md` | 문서 작성·Git·AI 작업 규칙 (정본) | 전원 |
 | | `CLAUDE.md` | Claude Code가 `AGENTS.md`를 읽게 하는 진입 파일 (규칙 추가 금지) | — |
+| | `GEMINI.md` | Gemini CLI가 `AGENTS.md`를 읽게 하는 진입 파일 (규칙 추가 금지) | — |
 | `00-ssot/` | `project-plan.md` | 목적·원칙·범위·절차, 값의 소유 문서 목록, 계획 변경 이력 | 전원 |
 | | `decision-log.md` | 결정의 이유(D-xx)·미정 사항(O-xx)·참조 문서 개정 목록 | 전원 |
 | | `company-profile.md` | 가상기업 프로파일·조직·R&R·의도적 취약점 | 전원 |
@@ -103,7 +104,7 @@ flowchart LR
 git clone https://github.com/skylogis-project/skylogis-docs.git skylogis-docs
 ```
 
-- AI 도구(Claude Code·Cursor)와 편집기는 **`skylogis-docs/` 폴더를 작업 폴더로 열어서** 쓴다. 상위 폴더에서 열면 docs 규칙(`AGENTS.md`)이 늦게 로드되거나 빠질 수 있다.
+- AI 도구(Claude Code·Gemini CLI·Codex)와 편집기는 **`skylogis-docs/` 폴더를 작업 폴더로 열어서** 쓴다. 상위 폴더에서 열면 docs 규칙(`AGENTS.md`)이 늦게 로드되거나 빠질 수 있다.
 - 코드 레포가 Git 레포로 만들어지면, 상위 레포가 docs를 추적하지 않게 해야 한다. 가장 좋은 방법은 코드 레포의 `.gitignore`에 `/skylogis-docs/`를 한 번 넣어 두는 것이다. 개인 설정으로 하려면 코드 레포 루트에서 **상위에서 `git add`를 하기 전에** 아래를 실행한다. 코드 레포가 아직 Git이 아니면 이 단계는 건너뛴다.
 
 ```powershell
@@ -188,9 +189,19 @@ start diagram-gallery.html
 - 생성 파일은 `.gitignore` 대상이라 커밋되지 않는다. 문서가 바뀌면 다시 생성한다.
 - 평소에는 GitHub에서 `.md`를 열면 Mermaid가 바로 그려지므로 최신 그림은 GitHub에서 보면 된다.
 
-### 6. AI 코딩 도구(Claude Code·Cursor)로 작업할 때
+### 6. AI 코딩 도구로 작업할 때 (Claude Code · Gemini CLI · Codex)
 
-- `skylogis-docs/` 폴더에서 실행한다. Cursor는 `AGENTS.md`를, Claude Code는 `CLAUDE.md`를 통해 같은 `AGENTS.md`를 읽는다. 규칙은 `AGENTS.md`에만 쓰고 `CLAUDE.md`에는 추가하지 않는다.
+세 도구 모두 같은 `AGENTS.md`를 읽도록 맞춰 두었다. 규칙은 `AGENTS.md`에만 쓰고, 진입 파일(`CLAUDE.md`, `GEMINI.md`)에는 추가하지 않는다.
+
+| 도구 | 실행 위치 | 규칙을 읽는 방법 | 읽혔는지 확인 |
+| --- | --- | --- | --- |
+| Claude Code | `skylogis-docs/` | `CLAUDE.md`의 `@AGENTS.md` import | `/memory` 에 `AGENTS.md` 표시 |
+| Gemini CLI | `skylogis-docs/` | `GEMINI.md`의 `@./AGENTS.md` import | `/memory show` 에 `AGENTS.md` 내용 표시 |
+| Codex | `skylogis-docs/` 또는 그 하위 폴더 | Git 루트의 `AGENTS.md`를 직접 읽음 | 확인 명령이 없다. "현재 적용된 지침을 요약해 줘"라고 물어 §2 내용이 나오는지 본다 |
+
+- 다른 폴더에서 실행하면 도구에 따라 규칙이 빠질 수 있다. 특히 Codex는 Git 루트부터 실행 위치까지 내려오며 읽으므로, 상위 폴더에서 실행하면 docs의 `AGENTS.md`를 읽지 않는다.
+- 각자 PC의 전역 지침 파일(`~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md`, `~/.codex/AGENTS.md`)도 함께 적용된다. 이 레포 규칙과 충돌하는 내용을 전역에 두지 않는다.
+- 웹·앱 채팅(ChatGPT, Gemini 웹 등)은 레포를 읽지 못한다. 그런 채팅으로 문서를 고칠 때는 `AGENTS.md`를 먼저 첨부하고, 결과는 사람이 검토한 뒤 반영하며 `node tools/check-links.mjs`를 돌린다.
 - AI에게 맡기기 전에 `git pull --rebase`를 먼저 한다.
 - 요청할 때 소유 문서와 담당 범위를 같이 알려 주면 정확하다. 예: "`hosts-and-network.md`의 `SKY-API01` 포트를 바꾸고, 그 포트를 쓰는 문서를 찾아 링크만 남겨 줘."
 - 결정은 사람이 한다. AI가 스스로 하지 않도록 정한 일(원칙 변경, 미정 사항 확정, 비밀번호 생성, 근거 없는 ✅ 등)은 `AGENTS.md` §2에 있다. 결정할 일이 생기면 AI는 묻거나 `[미정]`으로 남긴다.
