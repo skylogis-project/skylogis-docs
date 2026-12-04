@@ -1,0 +1,31 @@
+# 자격증명 및 환경변수
+.env
+.env.local
+*.pem
+*.key
+terraform.tfvars
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# 포렌식 대용량 증거 및 모사 바이너리
+*.raw
+*.vmem
+*.dmp
+*.mem
+*.e01
+*.dd
+*.pcap
+*.pcapng
+*.evtx
+*.zip
+*.7z
+
+# 영상 및 오피스 임시 파일
+*.mp4
+*.mov
+*.mkv
+~$*.docx
+~$*.xlsx
+~$*.pptx
+.DS_Store
