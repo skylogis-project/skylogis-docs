@@ -1,0 +1,185 @@
+# 온프레미스 서버망 — SKY-DC01 · SKY-DB01 · SKY-API01
+
+> **담당:** R-ONP · **코드:** `infra/onprem/servers/` (`sky-dc01/`, `sky-db01/`, `sky-api01/`) · **상태:** 구축 진행 중 (2026-12-05)
+> 서버망 `10.20.30.0/24`, GW `10.20.30.1`. 세 서버 간 통신은 pfSense를 거치지 않으므로 **호스트 방화벽·DB 권한·호스트 로그**가 통제와 증거의 중심이다.
+
+## 1. SKY-DC01 (Windows Server 2022, `10.20.30.10`)
+
+### 1.1 역할
+
+| 기능 | 설정 |
+| --- | --- |
+| AD DS | 포리스트·도메인 `skylogis.local`, NetBIOS `SKYLOGIS`, 기능 수준 2016 |
+| DNS | AD 통합 영역, 전달자 → `10.20.30.1` |
+| 시각 | `w32tm /config /manualpeerlist:10.20.30.1 /syncfromflags:manual /reliable:yes`, VM 시간 동기화 끔 |
+| 메일 | hMailServer — 도메인 `skylogis.co`, SMTP 25/587, IMAP 143 |
+| 파일 공유 | `[미정 O-05]` `\\SKY-DC01\Finance` (경영지원팀 `GG_Finance` 읽기·쓰기) — 4단계 결산 파일 후보 |
+| 자원 | 2 vCPU / 4GiB / 64GB |
+
+### 1.2 계정·그룹 구성
+
+`00-ssot/accounts-registry.md` §1을 따른다. 구성 순서:
+
+1. OU `OU=SkyLogis-Lab,DC=skylogis,DC=local` 생성
+2. 글로벌 보안 그룹 `GG_Logistics`, `GG_CustomerSupport`, `GG_ITOps`, **`GG_Finance`**, `GG_Security` + 도메인 로컬 그룹 `DL_Shipment_Read`(구성원 `GG_Logistics`, `GG_CustomerSupport`)
+3. `SKY-DB01`에서 내보낸 `employees.csv`(20행, UTF-8)로 직원 계정 생성 — `sAMAccountName`·`employeeID` = 사번, `mail` = `work_email`
+4. 시나리오 계정 활성화·암호 설정: 피싱 수신자, `EMP-001`, `EMP-011`
+5. 서비스 계정 `svc_backup`(Domain Admins), `svc_wms` 생성 + SPN·암호화 유형(`accounts-registry.md` §1.3)
+
+```powershell
+# 4~5단계 요지 (값은 accounts-registry.md에서 가져옴)
+Set-ADUser -Identity 'EMP-011' -ServicePrincipalNames @{Add='HTTP/sky-test01.skylogis.local'}
+Set-ADUser -Identity 'EMP-011' -Replace @{'msDS-SupportedEncryptionTypes'=4}
+New-ADUser -Name 'svc_backup' -SamAccountName 'svc_backup' -Path 'OU=SkyLogis-Lab,DC=skylogis,DC=local' `
+  -AccountPassword (Read-Host -AsSecureString 'svc_backup password') -Enabled $true -PasswordNeverExpires $true
+Add-ADGroupMember -Identity 'Domain Admins' -Members 'svc_backup'
+Set-ADUser -Identity 'svc_backup' -ServicePrincipalNames @{Add='backup/SKY-DC01.skylogis.local'}
+Set-ADUser -Identity 'svc_backup' -Replace @{'msDS-SupportedEncryptionTypes'=4}
+```
+
+> 기존 'AD 계정·그룹 구성 기록'의 1차 적용분(구 명부 8·5·4·3명)은 명부가 다르므로 정리 후 재적용한다(D-12). 그룹 검수 기대값: 직접 사용자 수 6·3·3·5·3, `DL_Shipment_Read` 재귀 사용자 9명.
+
+### 1.3 감사 정책 (GPO `SKY-Audit-DC`, Default Domain Controllers Policy에 연결)
+
+| 하위 범주 | 설정 | 이벤트 / 시나리오 |
+| --- | --- | --- |
+| Kerberos Service Ticket Operations | 성공·실패 | **4769** (암호화 유형 `0x17` = RC4 → Kerberoasting) |
+| Kerberos Authentication Service | 성공·실패 | 4768 |
+| Credential Validation | 성공·실패 | 4776 (NTLM → PtH) |
+| Logon | 성공·실패 | **4624 Type 3** (PtH·횡적 이동), 4625 |
+| Directory Service Access | 성공 + 도메인 개체 SACL(Everyone, Read Property) | **4662** (SharpHound LDAP 질의) |
+| Process Creation (+ 명령줄) | 성공 | 4688 |
+| Security Group Management / User Account Management | 성공 | 4728/4732/4756, 4720/4738 |
+| Audit Policy Change / 로그 삭제 | 성공 | 4719, **1102** |
+| PowerShell | Script Block Logging | 4104 |
+
+DC에도 Sysmon(`SKY-PC01`과 같은 설정)과 Wazuh Agent(`SKY-DC01`, Security·Sysmon·PowerShell·System·Directory Service 채널)를 설치한다.
+
+### 1.4 hMailServer (의도적 미흡 설정)
+
+| 설정 | 기준선 값 | 의도 |
+| --- | --- | --- |
+| 로컬→로컬 SMTP 인증 요구 | **끔** | 내부 주소(`lee.jh@skylogis.co`) 발신 위조 허용 (2단계) |
+| 첨부 차단 | 없음 | `.zip` 수신 허용 |
+| IP 범위 | 업무망·서버망 내부 SMTP 허용, `[미정 O-01]`에 따라 `10.30.20.10` 추가 | 전달 경로 |
+| 로그 | SMTP·IMAP 로그 켬 (`C:\Program Files (x86)\hMailServer\Logs\`) → Wazuh `localfile` | 수신 시각·발신 IP 증거 |
+
+## 2. SKY-DB01 (Ubuntu 24.04 + MySQL 8.x, `10.20.30.20`)
+
+### 2.1 MySQL 설정 (`/etc/mysql/mysql.conf.d/mysqld.cnf`)
+
+```ini
+[mysqld]
+bind-address        = 10.20.30.20
+default-time-zone   = '+00:00'
+general_log         = 1
+general_log_file    = /var/log/mysql/general.log
+log_error           = /var/log/mysql/error.log
+```
+
+- `general_log`는 모든 쿼리를 남긴다 → ①-2 조회(`employees`)와 5단계 대량 `SELECT shipment_recipients`의 1차 증거. 실습 기간 디스크 사용량을 매일 확인한다.
+- 전송 암호화: AWS 구간은 WireGuard로 갈음, MySQL TLS는 끈다(Suricata 평문 가시성). 5단계 검토 항목.
+
+### 2.2 스키마 (`skylogis_db`, 8테이블 36,773행)
+
+| 테이블 | 행 수 | 주요 컬럼 | 비고 |
+| --- | --- | --- | --- |
+| `partners` | 200 | `partner_id`, `partner_code`, `partner_name`, `partner_type`, `contract_status`, `contracted_at` | |
+| `partner_contacts` | 300 | `contact_id`, `partner_id`, `contact_name`, `department`, `email`(@example.com), `phone`(TEST-C-), `is_primary` | 거래처 담당자 개인정보 |
+| `logistics_centers` | 2 | `center_id`, `center_code`(ICN01/EUM02), `center_name`, `region` | |
+| `shipments` | 5,000 | `shipment_id`, `tracking_no`(`SL-202612-000001`~), `partner_id`, `origin_center_id`, `service_type`, `current_status`, `accepted_at`, `delivered_at` | |
+| `shipment_recipients` | 5,000 | `shipment_id`(PK·FK), `recipient_name`, `recipient_phone`(TEST-R-), `postal_code`, `address_line1/2`, `delivery_note` | **고객 개인정보 — 유출 표적** |
+| `shipment_events` | 26,250 | `event_id`, `shipment_id`, `event_seq`, `event_status`, `event_at`, `center_id` | 접수→집하완료→센터입고→센터출고→배송중→배송완료 |
+| `portal_downloads` | 1 | `download_id`, `file_name`(`skylogis_waybill_form.zip`), `version`(1.0), `relative_path`, `sha256`, `published_at`, `is_current` | 승인 원본 해시 기록처 (초기 `NULL`) |
+| `employees` | 20 | `employee_no`, `employee_name`, `department`, `work_email`, `extension_no` | 1단계 수집 대상 |
+
+생성·시드·검수 스크립트(①~⑤)는 `infra/onprem/servers/sky-db01/`에 둔다(`skylogis_db-schema.sql`, `seed.sh`, `verify.sql`). 검수 기대값: 행 수 일치, `inconsistent_shipments = 0`, 부서별 6·5·3·3·3.
+
+### 2.3 DB 계정·권한 (기준선)
+
+```sql
+CREATE USER 'webapp_user'@'%' IDENTIFIED BY 'W3bApp2025!';
+GRANT SELECT ON skylogis_db.shipments         TO 'webapp_user'@'%';
+GRANT SELECT ON skylogis_db.shipment_events   TO 'webapp_user'@'%';
+GRANT SELECT ON skylogis_db.partners          TO 'webapp_user'@'%';
+GRANT SELECT ON skylogis_db.partner_contacts  TO 'webapp_user'@'%';
+GRANT SELECT ON skylogis_db.logistics_centers TO 'webapp_user'@'%';
+GRANT SELECT ON skylogis_db.employees         TO 'webapp_user'@'%';   -- 최소권한 위반 (의도)
+GRANT SELECT ON skylogis_db.portal_downloads  TO 'webapp_user'@'%';
+
+CREATE USER 'customer_api'@'10.20.30.30' IDENTIFIED BY 'CustApi#2025';
+GRANT SELECT ON skylogis_db.shipment_recipients TO 'customer_api'@'10.20.30.30';
+FLUSH PRIVILEGES;
+```
+
+검증: `webapp_user`로 `SELECT COUNT(*) FROM shipment_recipients;` → `ERROR 1142`.
+
+### 2.4 호스트 방화벽 (`ufw`) 기준선
+
+| 규칙 | 근거 |
+| --- | --- |
+| `allow from 10.30.20.10 to any port 3306 proto tcp` | 웹 배송 조회 |
+| `allow from 10.20.30.30 to any port 3306 proto tcp` | API 서버 |
+| `allow from <관리 호스트> to any port 22 proto tcp` | 관리 |
+| `[미정 O-02]` 서버망 내부(DC 등) → 3306 | 5단계 덤프 경로 확정 후 결정 |
+| `default deny incoming` | |
+
+### 2.5 수집 (Wazuh Agent `SKY-DB01`)
+
+| 로그 | 형식 |
+| --- | --- |
+| `/var/log/mysql/general.log` | `syslog` (multi-line 주의) |
+| `/var/log/mysql/error.log` | `syslog` |
+| `/var/log/auth.log`, `/var/log/syslog` | `syslog` |
+| `/var/log/audit/audit.log` | `audit` (auditd: `execve` `auid>=1000`, `-w /etc/mysql -p wa`) |
+
+## 3. SKY-API01 (Ubuntu Server 24.04, `10.20.30.30`)
+
+### 3.1 서비스
+
+| 항목 | 값 |
+| --- | --- |
+| 실행 | FastAPI + Uvicorn `customer_api:app`, `--host 10.20.30.30 --port 5000 --access-log` (systemd 서비스화 예정) |
+| 경로 | `/home/skyapi/skylogis-api/` (`customer_api.py`, `api.env`, `logs/api.log`) |
+| DB 연결 | `api.env` → `customer_api` @ `10.20.30.20:3306/skylogis_db` |
+| 호출 주체 | 웹 EC2 `10.30.20.10` (WireGuard → `OPT_WG` G2) |
+| 자원 | 1 vCPU / 2GB / 10GB |
+
+### 3.2 API 명세
+
+| 항목 | 값 |
+| --- | --- |
+| 메서드 / 경로 | `GET /api/customer/{id}` |
+| `{id}` | 현재 정수. 실데이터 연동 시 `shipment_id`(또는 운송장 번호)로 확정 필요 |
+| 현재 응답 | `501` `{"server":"SKY-API01","code":"CUSTOMER_DB_NOT_CONNECTED"}` (DB 연동 전 임시) |
+| 연동 후 | 수취인 이름·마스킹된 전화번호·주소 JSON. 요청자 인가(예: 내부 API 키 헤더) 추가 |
+| 접근 통제 | 네트워크: 웹 EC2만 / 애플리케이션 인증: 미구현 (기준선 미흡) |
+
+### 3.3 로깅·감사
+
+| 대상 | 경로 | 비고 |
+| --- | --- | --- |
+| API 요청 | `/home/skyapi/skylogis-api/logs/api.log` | 시각·경로·상태 코드 |
+| 소스 변경 | `/var/log/audit/audit.log`, 키 `skylogis_api_change` | 규칙: `-w /home/skyapi/skylogis-api/customer_api.py -p wa -k skylogis_api_change` (첫 옵션 `-w` 수정 후 재적용 필요) |
+| 자격증명 열람 | 키 `skylogis_api_cred` | 추가 규칙: `-w /home/skyapi/skylogis-api/api.env -p r -k skylogis_api_cred` |
+| Wazuh Agent | `SKY-API01` | `api.log`(syslog), `audit.log`(audit), `auth.log` |
+
+### 3.4 호스트 방화벽
+
+`ufw allow from 10.30.20.10 to any port 5000 proto tcp`, 관리용 22, `default deny incoming`.
+
+## 4. 구축 검수
+
+| ID | 시험 | 합격 기준 | 현황 (12/05) |
+| --- | --- | --- | --- |
+| SRV-01 | DC: `nltest /dsgetdc:skylogis.local`, SRV 레코드 조회 | 성공 | ⏳ |
+| SRV-02 | DC: 정상 서비스 티켓 요청 (예: `svc_wms` SPN 접근) | 4769(`0x12` AES) DC·Wazuh 수신 | ⏳ |
+| SRV-03 | DC: `EMP-011` SPN 티켓 요청 | 4769 암호화 유형 `0x17` 확인 (RC4 설정 검증) | ⏳ |
+| SRV-04 | DC: 메일 발송·수신 (`lee.jh` → 수신자) | Thunderbird 수신 + hMailServer 로그 | ⏳ |
+| SRV-05 | DB: 시드 검수 ⑤ | 36,773행, `inconsistent_shipments = 0` | 🔄 |
+| SRV-06 | DB: `webapp_user`로 `shipment_recipients` 조회 | `ERROR 1142` | ⏳ |
+| SRV-07 | DB: `general_log`에 웹 EC2 쿼리 | 클라이언트 `10.30.20.10`, 계정 `webapp_user` | ⏳ |
+| SRV-08 | API: 로컬·웹 EC2에서 `curl -i http://10.20.30.30:5000/api/customer/1` | `501` + `api.log` 기록 | 🔄 (로컬 실행 옵션 수정 후 재시험) |
+| SRV-09 | API: auditd 규칙 등록 | `auditctl -l`에 `skylogis_api_change` | ⚠️ (첫 옵션 `w` 오타) |
+| SRV-10 | 세 서버 Wazuh 에이전트 | `Active` + 시험 이벤트 수신 | 🔄 |
+| SRV-11 | 기준선 보존 | VM 스냅샷 3개 ID, `mysqldump` 백업 + SHA-256 | ⏳ |

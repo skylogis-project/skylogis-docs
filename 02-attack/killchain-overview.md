@@ -1,0 +1,66 @@
+# 5단계 킬체인 개요
+
+> **담당:** R-ATK · **코드:** `attack/` · **기준:** `../00-ssot/project-plan.md` §3 · **상태:** 설계 확정, 세부 경로 일부 미정 (2026-12-05)
+> 실제 악성코드 대신 에뮬레이션(Atomic Red Team 등)과 무해한 모사 파일로 재현한다. 공격은 **룰 OFF** 상태에서 수행하고, 분석 후 **룰 ON**에서 같은 공격을 다시 수행해 검증한다(`05-remediation/verification-off-vs-on.md`).
+
+## 1. 전체 흐름
+
+```mermaid
+flowchart TB
+  K["Kali (교육장 Wi-Fi)"] -->|"① Log4Shell<br/>HTTPS 443 → ALB"| W["skylogis-web-ec2<br/>10.30.20.10"]
+  W -->|"application.properties<br/>webapp_user 평문"| W
+  W -->|"①-2 WireGuard → SKY-FW01<br/>3306 employees 조회"| DB["SKY-DB01"]
+  DB -.->|"직원 이메일·부서"| K
+  K -->|"② lee.jh 사칭 결산 피싱<br/>[미정 O-01] 전달 경로"| PC["SKY-PC01 (경영지원팀)<br/>WinRAR 6.22 CVE-2023-38831"]
+  PC -->|"리버스셸 (C2)"| K
+  PC -->|"③ SharpHound · Kerberoasting<br/>Mimikatz · PtH"| DC["SKY-DC01<br/>Domain Admin 장악"]
+  W -->|"4 포털 양식 교체 (워터링홀)"| W
+  DC -->|"4 모기업 결산 파일 오염"| FIN["결산 파일 [미정 O-05]"]
+  DC -->|"5 [미정 O-02] 경로"| DB
+  DB -->|"shipment_recipients 덤프·유출"| K
+  DC -->|"5 .SKYLOCK · wevtutil cl · 타임스톰핑"| PC
+```
+
+## 2. 단계별 요약
+
+| 단계 | 계획 표기 | 공격 행위 | ATT&CK | 출발 → 목표 | 주요 증거 | 문서 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 웹 침투·내부 정보 수집 (①·①-2) | Log4Shell → 셸 → 설정파일 평문 DB 계정 → VPN 너머 DB에서 직원 이메일·부서 수집 | T1190, T1059.004, T1552.001, T1078, T1213, T1589.002 | Kali → 웹 EC2 → `SKY-DB01` | Nginx·app.log JNDI, auditd `web_app_exec`·`skylogis_cred_access`, `r53-query`, Suricata `DC` 3306, MySQL `general.log` | `stage1-log4shell-db.md` |
+| 2 | 표적 피싱·거점 확보 (②) | `lee.jh@skylogis.co` 사칭 결산 피싱 → WinRAR 확장자 스푸핑 실행 → 리버스셸·자격증명 | T1566.001, T1204.002, T1203, T1036.007, T1059.001/.003, T1071.001 | Kali → `SKY-PC01` | hMailServer 로그, MOTW, Sysmon 1(WinRAR→cmd/PS)·3·11, 4104, Prefetch, Suricata `WORK` C2 | `stage2-phishing-winrar.md` |
+| 3 | 내부 이동·AD 장악 (③) | SharpHound 정찰 → Kerberoasting(`EMP-011`, `svc_backup`) → Mimikatz LSASS → PtH → DC | T1087.002, T1069.002, T1558.003, T1003.001, T1550.002, T1021.002, T1078.002 | `SKY-PC01` → `SKY-DC01` | 4662, 4769(`0x17`), Sysmon 10, 4624 Type 3·4776, Suricata Kerberos·SMB | `stage3-ad-lateral.md` |
+| 4 | 워터링홀·공급망 | 포털 다운로드 파일 교체 → 거래처 2차 감염 / 모기업 제출 결산 파일 오염 | T1189, T1080, T1565.001 | 웹 EC2, 결산 파일 위치 | Wazuh FIM whodata, auditd, Nginx `/downloads/` 로그·ALB 로그, 해시 불일치 | `stage4-wateringhole-supply.md` |
+| 5 | 유출·영향 (③) | `shipment_recipients` 덤프·유출 + `.SKYLOCK` 확장자 변경 + `wevtutil cl` + `$MFT` 타임스톰핑 | T1005, T1560.001, T1048, T1041, T1486(모사), T1070.001, T1070.006 | DC → `SKY-DB01` → 외부 | `general.log` 대량 SELECT, Suricata·filterlog 대용량 전송, Sysmon 11, 1102, SI↔FN 불일치 | `stage5-exfil-skylock.md` |
+
+## 3. 단계 간 의존 관계
+
+| 다음 단계가 쓰는 것 | 만드는 단계 |
+| --- | --- |
+| 직원 이메일·부서 (`employees`) → 피싱 수신자·사칭 대상 선정 | 1 |
+| 웹 EC2 셸 (`skylogis` 계정) → 4단계 다운로드 파일 교체 | 1 |
+| 도메인 사용자 세션·리버스셸 → 3단계 정찰 | 2 |
+| Domain Admin 권한 → 결산 파일 접근, 5단계 DB 접근·로그 삭제 | 3 |
+
+## 4. 미정 사항 (공격 담당 확정 — `00-ssot/decision-log.md` §2)
+
+| ID | 내용 | 확정 기한 |
+| --- | --- | --- |
+| O-01 | 피싱 메일 전달 경로 | 12/10 |
+| O-02 | 5단계 고객정보 덤프 경로 | 12/10 |
+| O-03 | 피싱 수신 직원 | 12/08 (AD 구성 전) |
+| O-04 | LSASS 덤프용 로컬 관리자 확보 경로 | 12/10 |
+| O-05 | 모기업 결산 파일 위치 | 12/10 |
+| O-06 | 1단계 콜백 수신 경로 (Kali NAT) | 12/09 (사전 테스트 C-8 전) |
+| O-07 | 유출 채널 | 12/10 |
+
+확정되면 `decision-log.md`의 O 항목을 D 항목으로 옮기고, 각 단계 문서의 `[미정]` 표시를 실제 값으로 바꾼다.
+
+## 5. 공격 수행 기록 규칙
+
+- 각 행위의 **시작·종료 UTC**, 출발/도착 IP, 사용 계정, 명령(민감값 마스킹)을 `attack/` 실행 로그와 아래 표에 남긴다. 분석팀은 이 기록을 정답지로 쓰지 않고, 분석이 끝난 뒤 대조용으로만 연다.
+- 캡처는 `assets/attack-off/stage<N>-<순번>-<내용>.png`로 저장한다 (예: `stage1-03-employees-query.png`).
+- 공격 전 `00-ssot/safety-checklist.md` §2를 완료한다.
+
+| 단계 | 행위 ID | 시작 UTC | 종료 UTC | 출발 → 도착 | 계정 | 결과 | 캡처 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | A1-01 | | | | | | |
+| … | | | | | | | |

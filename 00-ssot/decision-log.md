@@ -1,0 +1,73 @@
+# 설계 결정 대장 (Decision Log)
+
+> **목적:** 중요한 설계 결정의 **이유**(D-xx), 아직 정하지 않은 것(O-xx), 원본 참조 문서의 개정 목록을 기록한다. **값 자체는 각 소유 문서에 있다**(`project-plan.md` §7). 값이 바뀌면 소유 문서를 고치고, 이유를 남길 만한 결정일 때만 여기에 D 항목을 추가한다.
+> **근거 열의 "계획서 v2.0"**은 2026-12-04 합의한 계획서 원문(Git 태그 `plan-v2.0`)을 뜻한다. D-01~D-25는 그 원문과 `reference/` 참조 문서 사이의 불일치를 판정한 기록이다. 판정 당시 원칙: 원문에 명시된 값을 따르고, 원문에 없는 값은 실제 구축 기록(DB 명세서, 온프레미스 구축 계획 등)을 우선하며, 그래도 정해지지 않으면 `[미정]`으로 남겨 담당자를 지정한다.
+
+## 1. 확정 결정 (D-xx)
+
+| ID | 항목 | 확정값 | 버린 값 (출처) | 근거 |
+| --- | --- | --- | --- | --- |
+| D-01 | 대외 도메인 | `skylogis.co` / 모기업 `skygroup.co` (`finance@skygroup.co`) | `skylogis.com`, `skygroup.com` (기업 프로파일, 구 공격 시나리오) | 계획서 v2.0 2장 |
+| D-02 | AWS↔온프레미스 VPN | WireGuard `UDP 51820` (차단 시 `443`), 게이트웨이 EC2 ↔ `SKY-FW01` | Tailscale (기업 프로파일) | 계획서 v2.0 3장, 클라우드 세부계획서 V1.2 §1.2 |
+| D-03 | 2단계 피싱 기법 | 취약 WinRAR 6.22 **CVE-2023-38831** 압축파일, 발신 사칭 `lee.jh@skylogis.co`, 첨부 `2025년 12월 결산 제출 패키지.zip` | Office 매크로 `.xlsm`, `finance@skygroup.com` 직접 사칭 (구 공격 시나리오, 프로파일) | 계획서 v2.0 2·5장 |
+| D-04 | 피싱 표적 부서 | **경영지원팀** 업무 PC `SKY-PC01` | 물류운영팀 PC (온프레미스 구축 계획, 프로파일) | 계획서 v2.0 2·4장 |
+| D-05 | Kerberoasting 대상 | 퇴사자 SPN 계정 `kim.jh2`(= `EMP-011`) + 백업 서비스 계정 `svc_backup`(Domain Admins) | `svc_wms` 단독 크랙 (프로파일, 온프레미스 구축 계획) | 계획서 v2.0 5장. `svc_wms`는 **강한 암호의 정상 SPN 계정**으로만 유지(크랙 실패 대조군, 4769 기준선) |
+| D-06 | 웹 앱 DB 계정 | `webapp_user` — `shipment_recipients` **접근 불가** | `sky_portal_app` + `skylogis_db.*` 전체 SELECT (웹서버 설계서 V1.2 §4.4) | 계획서 v2.0 2·4장, DB 명세서 §2-1 |
+| D-07 | DB 스키마 | DB 명세서 기준 8테이블 36,773행 (`shipments`, `shipment_recipients`, `shipment_events`, `partners`, `partner_contacts`, `logistics_centers`, `portal_downloads`, `employees`) | 웹서버 설계서 V1.2의 3테이블 스키마, API 설계 초안의 `customers`·`delivery_orders` | 실제 입력 완료된 시드. 계획서 v2.0의 `shipment_recipients`·`employees`와 일치 |
+| D-08 | 운송장 번호 형식 | `SL-YYYYMM-NNNNNN` (예: `SL-202612-000003`), 입력 검증 정규식 `^SL-[0-9]{6}-[0-9]{6}$` | `SKY202612030001`·`^SKY[0-9]{12}$` (웹서버 설계서), `SK-2026-0001` (온프레미스 구축 계획) | DB 시드 실데이터 |
+| D-09 | 워터링홀 교체 파일 | `/var/www/skylogis/downloads/skylogis_waybill_form.zip` (URL `/downloads/skylogis_waybill_form.zip`) | `SkyLogis_Waybill_Template_2026.xlsx` (웹서버 설계서 §3.4·§4.2) | 사용자 확정(2026-12-05). DB `portal_downloads` 시드와 일치 |
+| D-10 | 온프레미스 호스트명 | `SKY-FW01`(pfSense+Suricata), `SKY-SIEM01`(Wazuh), `SKY-AI01`(AI 서버), `SKY-PC01`, `SKY-DC01`, `SKY-DB01`, `SKY-API01` | `sky-pfsense`, `sky-wazuh` (SSOT 초안), `SKY-VPN01`(별도 VPN 라우터 — WireGuard가 pfSense에 통합되어 폐기) | 사용자 확정(2026-12-05). 프로파일 명명 규칙(온프레미스 대문자 `SKY-`) |
+| D-11 | AD 계정명 | `sAMAccountName` = 사번 `EMP-###`, `mail` = `<이메일>@skylogis.co`, `employeeID` = 사번. 서비스 계정은 `svc_*` | 계획서 v2.0의 `lee.jh`·`kim.jh2`를 계정명으로 쓰는 해석 | 사용자 확정(2026-12-05). 계획서 v2.0의 `kim.jh2`·`lee.jh`는 **메일 주소 로컬파트**로 해석 |
+| D-12 | 직원 명부·부서 | DB 명세서 20명 (물류운영 6 / 고객지원 3 / IT운영 3 / 경영지원 5 / 정보보안 3) | AD 구성 기록의 8·5·4·3명(경영지원팀 없음, 구 명부 `최락영` 등) | 계획서 v2.0이 경영지원팀을 요구. AD는 `employees.csv`(DB 명세서)로 재적용 |
+| D-13 | 업무 PC 주소 | `SKY-PC01` = `10.20.20.10` | `10.20.20.100` (방화벽 설정 메모) | 계획서 v2.0 구성도 |
+| D-14 | AI 서버 | `SKY-AI01` `10.20.40.20`, 노트북 C, Ubuntu Server 24.04, **로컬 LLM(Ollama 등)** | 외부 LLM API | 계획서 v2.0 구성도 + 사용자 확정(2026-12-05). 관제망 폐쇄 유지 |
+| D-15 | 관제망 호스트 유선 주소 | 노트북 A `10.20.40.201`, B `10.20.40.202`, C `10.20.40.203` (게이트웨이 비움) | B `10.20.40.20`·A `10.20.40.2` (온프레미스 구축 계획) | `.20`은 D-14의 AI 서버와 충돌. 공유기 연결 가이드라인 값 채택, C는 연번 부여 |
+| D-16 | 관제망 L2 장비 | 인터넷 업링크 없는 L2 스위치. **WAN 포트를 비운 공유기의 LAN 포트**를 스위치로 써도 동일 | — | 계획서 v2.0 4장, 공유기 연결 가이드라인 |
+| D-17 | pfSense 인터페이스 이름 | `WAN`(VMware NAT) / `WORK`(10.20.20.1) / `DC`(서버망 10.20.30.1) / `SIEM`(관제망 10.20.40.1) / `OPT_WG`(`tun_wg0`, 10.99.0.2) | `SERVER`·`OPT` (온프레미스 구축 계획) | 실제 pfSense 설정 이름(2026-12-04 방화벽 메모). 문서에서는 `DC(서버망)`으로 병기 |
+| D-18 | 시간 기준 | 전 자산 **UTC**. AWS는 Time Sync `169.254.169.123`, 온프레미스는 `SKY-FW01` NTP(`10.20.x.1`) 단일 기준원 | 로컬 KST 혼용 (DB 시드 주석의 KST) | 클라우드 세부계획서 §5. 시드 데이터의 업무 시각 값은 합성값이므로 그대로 둔다 |
+| D-19 | 웹 EC2 관리 접속 | **SSM Session Manager 전용** (SSH 22 차단, `.pem` 미사용) | SSH(Gateway 경유) + `.pem` (SSOT 초안 계정 대장) | 클라우드 세부계획서 §1.1 |
+| D-20 | 실습 비밀번호 기록 | `accounts-registry.md`에 **직접 기록** (Private 레포). 실제 AWS 키·팀원 개인 공인 IP·개인 이메일·개인 GitHub 계정은 계속 금지 | `credentials.local.md` 분리안 | 사용자 확정(2026-12-05) |
+| D-21 | 웹 EC2 `auditd` 범위 | 웹 서비스 계정(`skylogis` uid 1500)·Nginx(`www-data` uid 33)의 `execve`/`execveat` 전체 + **`auid>=1000` 사용자 실행 전체 추가** | uid 1500/33만 (웹서버 설계서 §5.1) | 계획서 v2.0 "auditd 전체 execve" 충족. `wazuh-syscheckd` 제외 규칙은 유지 |
+| D-22 | Suricata 관측 인터페이스 | `WORK`, `DC(서버망)` 내부 인터페이스. `tun_wg0`에는 붙이지 않음 | — | 클라우드 세부계획서 §3.3. 복호화 후 서버망에서 `10.30.20.10` 원 IP 관측 |
+| D-23 | 웹 EC2 → SKY-API01 | `OPT_WG`에서 `10.30.20.10 → 10.20.30.30:5000/TCP` 허용 (고객 조회 API) | 미기재 (계획서 v2.0 네트워크 흐름) | 고객조회 API 명세. 계획서 v2.0 4장 '추가 자산' |
+| D-24 | Wazuh 버전 | Manager `4.14.11`, 에이전트는 `<= 4.14.11` 고정(`apt-mark hold`) | — | 클라우드 세부계획서 §3.4 |
+| D-25 | `webapp_user` 접속 출발지 | 기준선 `'webapp_user'@'%'` (의도된 느슨함) → 5단계 `@'10.30.20.10'`으로 축소 | `@10.30.20.10` 처음부터 고정 | DB 명세서 기준선 유지, 재발방지 항목으로 이관 |
+| D-26 | 문서 체계 | `project-plan.md`는 목적·원칙·범위·절차만 담는 **살아 있는 개요**. 각 값은 소유 문서 한 곳에만 정의(`project-plan.md` §7). 계획서 v2.0 원문은 Git 태그 `plan-v2.0`과 `reference/` 원본으로만 보존. 파일명에 버전을 붙이지 않음(`architecture.png` 포함) | 계획서 원문 사본을 수정 금지 정본으로 두고 docs와 이중 유지 | 사용자 확정(2026-12-05). 계획 변경 시 한 곳만 고치기 위함 |
+
+## 2. 미정 사항 (O-xx) — 담당자 확정 필요
+
+| ID | 항목 | 담당 | 후보안 | 영향 문서 |
+| --- | --- | --- | --- | --- |
+| O-01 | 2단계 피싱 메일 전달 경로 (외부 Kali → `SKY-DC01` hMailServer SMTP) | 공격 담당 | ① 장악한 웹 EC2 경유 + `OPT_WG` `10.30.20.10→10.20.30.10:25` 허용(포털 알림 메일 업무로 정당화) ② `SKY-FW01` WAN 25 포트포워딩(계획서 v2.0 10장 'WAN 직접 노출 금지'와 충돌) ③ 업무망 내부 발송 모사 | `02-attack/stage2`, `01-infra/onprem-pfsense-suricata` |
+| O-02 | 5단계 고객정보 덤프 경로 (DA 장악 후 `shipment_recipients` 접근) | 공격 담당 | ① DC의 `svc_backup` 백업 예약작업에 DB 백업 계정 평문 → 서버망에서 3306 직접 덤프 ② `SKY-API01`의 `customer_api` 자격증명 탈취 ③ `SKY-DB01` OS 접근 후 로컬 관리자 덤프 | `02-attack/stage5`, `01-infra/onprem-servers-dc-db-api` |
+| O-03 | 피싱 수신 직원 (`SKY-PC01` 사용자) | 공격 담당 | 경영지원팀 `EMP-013`~`EMP-017` 중 1명 | `accounts-registry`, `stage2` |
+| O-04 | 업무 PC에서 LSASS 덤프에 필요한 로컬 관리자 권한 확보 경로 | 공격 담당 + 온프레미스 담당 | ① `GG_ITOps`(→ `EMP-011`)가 PC 로컬 Administrators ② 수신 직원에게 로컬 관리자 부여(설정 미흡) ③ IT 관리자 도메인 세션 잔존 | `stage3`, `onprem-workstation-sky-pc01` |
+| O-05 | 모기업 제출 결산 파일 위치·제출 경로 | 공격 담당 | ① `\\SKY-DC01\Finance` 공유 폴더 ② `SKY-PC01` 로컬 ③ 메일 첨부 발송 모사 | `stage4`, `integrity-wateringhole` |
+| O-06 | 1단계 JNDI 콜백(LDAP 1389·HTTP·리버스셸) 수신 경로 — Kali가 교육장 NAT 뒤에 있음 | 공격 담당 + 클라우드 담당 | 교육장 공유기 포트포워딩 / 휴대폰 핫스팟 공인 IP / 기타. AWS 중계 EC2는 미사용 확정 | `stage1`, `cloud-aws-web-dmz` |
+| O-07 | 5단계 유출 채널 (`nc` / `curl` / DNS 터널링) 출발 호스트·도착지 | 공격 담당 | O-02 결정에 종속 | `stage5`, `suricata-wazuh-rules` |
+| O-08 | `SKY-PC01`·`SKY-DC01` Microsoft Defender 상태 | 온프레미스 담당 | 실시간 보호 끔(설정 미흡 재현) / 실습 폴더 예외 / 유지 후 우회 없음(재현 불가 위험) | `onprem-workstation-sky-pc01`, `stage2~3` |
+| O-09 | 노트북 C 사양 및 로컬 LLM 모델 | 관제·AI 담당 | 사양 확인 후 7B~14B 양자화 모델 선정 | `04-ai` |
+| O-10 | 팀원 3명 이름·역할 배정 | 팀 | README R&R 표 | `README.md`, `wbs-schedule` |
+
+## 3. 참조 문서 개정 필요 목록
+
+아래 원본 문서는 각 담당자가 위 결정에 맞춰 갱신한다. 갱신 전까지는 이 대장이 우선한다.
+
+| 참조 문서 | 개정할 내용 | 관련 결정 |
+| --- | --- | --- |
+| 웹서버 설계서 V1.2 | `sky_portal_app`→`webapp_user`, 스키마 SQL을 DB 명세서로 교체, 운송장 형식·정규식, 다운로드 파일명, §6.2 DB 최소권한 범위, `/api/customer` 연동 | D-06~D-09, D-23 |
+| 클라우드 세부계획서·테라폼 설계서 V1.2 | 관제망 SOC 표기 `Wazuh Server`→`SKY-SIEM01`, AI 서버(`10.20.40.20`) 리턴 경로 영향 없음 확인, `OPT_WG` 5000 허용 추가 | D-10, D-23 |
+| 온프레미스 환경 구축 계획 | `SKY-PC01` 부서(경영지원팀), `svc_wms` 역할, 기준 운송장 `SL-202612-000003`, B 호스트 주소 `.202`, API 서버·AI 서버 추가 | D-04, D-05, D-08, D-15 |
+| AD 계정·그룹 구성 기록 | 부서 인원 6·3·3·5·3, 경영지원팀 그룹 `GG_Finance` 추가, 시나리오 계정 활성화, 명부 재적용 | D-11, D-12 |
+| 기업 프로파일 | 도메인, VPN, 호스트명, 피싱 미끼, 서비스 계정 | D-01~D-05, D-10 |
+| 구 공격 시나리오 | 계획서 v2.0 5단계 킬체인으로 대체 (DB 서버 OS 전환 경로는 O-02 후보로만 유지) | D-03, D-05 |
+| API 서버 설계 | `customers`→`shipment_recipients`, 5000/TCP 허용 위치는 `OPT_WG` | D-07, D-23 |
+| Wazuh 로그 저장 형식 | 예시 계정 `ops`·`svc_wms`는 설명용임을 명시, 업무 PC IP `10.20.20.10` | D-05, D-13 |
+| 코드 레포 구조(전체 구조) | 폴더명 `infra/onprem/soc-wazuh/sky-wazuh/`는 경로명으로만 유지(호스트명은 `SKY-SIEM01`). `ai/` 하위에 `SKY-AI01` 배포 스크립트 위치 추가 검토 | D-10, D-14 |
+
+## 4. 변경 이력
+
+| 날짜 | 변경 | 작성 |
+| --- | --- | --- |
+| 2026-12-05 | 최초 작성: 계획서 v2.0 대비 참조 문서 정합성 판정, 미정 사항 10건 등록 | 문서 담당 |
+| 2026-12-05 | D-26 문서 체계 전환: 우선순위 규칙을 "값의 소유 문서" 방식으로 변경 | 문서 담당 |

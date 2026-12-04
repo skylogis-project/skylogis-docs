@@ -1,31 +1,128 @@
 # 하늘로지스 호스트 및 네트워크 기준표 (SSOT)
 
+> IP·호스트명·포트·라우팅·물리 배치의 단일 기준. 변경은 이 문서를 먼저 고치고 `decision-log.md`에 기록한다.
+> 원칙: `project-plan.md` §2.3 · 구성도(`../assets/infra/architecture.png`) · 기준일 2026-12-05
+
 ## 1. 도메인 및 대역 요약
-- **내부 AD 도메인:** `skylogis.local`
-- **대외 서비스 도메인:** `skylogis.co`
-- **모기업 도메인 (시나리오):** `skygroup.co` (`finance@skygroup.co`)
-- **AWS VPC:** `10.30.0.0/16`
-- **온프레미스 전체:** `10.20.0.0/16`
-  - 업무망: `10.20.20.0/24` (GW `10.20.20.1`)
-  - 서버망: `10.20.30.0/24` (GW `10.20.30.1`)
-  - 관제망: `10.20.40.0/24` (GW `10.20.40.1`, 물리 L2 폐쇄망)
+
+| 구분 | 값 |
+| --- | --- |
+| 내부 AD 도메인 | `skylogis.local` (NetBIOS `SKYLOGIS`, 도메인 기능 수준 2016) |
+| 대외 서비스 도메인 | `skylogis.co` (Route 53 + ACM, ALB 443 종단) |
+| 내부 메일 도메인 | `skylogis.co` (`SKY-DC01` hMailServer) |
+| 모기업 도메인 (시나리오) | `skygroup.co` (`finance@skygroup.co`) |
+| AWS VPC | `10.30.0.0/16` (`ap-northeast-2`) |
+| VPN 터널 | `wg0` `10.99.0.0/30` — `.1` AWS 게이트웨이 EC2 / `.2` `SKY-FW01` |
+| 온프레미스 전체 | `10.20.0.0/16` |
+| 표준 시각 | 전 자산 UTC (`Etc/UTC`) |
+
+### 1.1 서브넷
+
+| 영역 | 이름 | CIDR | 게이트웨이 | 비고 |
+| --- | --- | --- | --- | --- |
+| AWS Public A | `skylogis-pub-2a` | `10.30.10.0/24` | IGW | 게이트웨이 EC2, ALB 노드 |
+| AWS Public C | `skylogis-pub-2c` | `10.30.11.0/24` | IGW | ALB 노드 전용 (ALB 2AZ 요건) |
+| AWS Private (DMZ) | `skylogis-priv-dmz-2a` | `10.30.20.0/24` | 게이트웨이 EC2 ENI | 배송 포털 웹 EC2 |
+| 업무망 | pfSense `WORK` | `10.20.20.0/24` | `10.20.20.1` | 업무 PC |
+| 서버망 | pfSense `DC` | `10.20.30.0/24` | `10.20.30.1` | DC·DB·API |
+| 관제망 | pfSense `SIEM` | `10.20.40.0/24` | `10.20.40.1` | 물리 L2 폐쇄망, Wazuh·AI |
 
 ## 2. 자산별 호스트·IP·포트 명세
 
-| 구분 | 호스트명 | 영역 / 서브넷 | 사설 IP | OS / 스펙 | 주요 포트 / 역할 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **AWS** | `skylogis-alb` | Public Subnet | AWS Managed | ALB (프리티어) | `443/TCP` (팀·Kali 공인 IP 화이트리스트만 허용) |
-| **AWS** | `skylogis-gw-ec2` | Public Subnet | `<입력>` | Ubuntu / AL2023 (`t3.micro`) | `51820/UDP` WireGuard VPN 라우터 + Private NAT |
-| **AWS** | `skylogis-web-ec2` | Private Subnet (DMZ) | `10.30.20.10` | Ubuntu 24.04 (`t3.small`, 30GB) | Java/Spring + Log4j 2.14.1, auditd(execve), 공인 IP 없음 |
-| **경계** | `sky-pfsense` | 온프레미스 경계 | `10.20.40.1` (관제 NIC) | FreeBSD (pfSense+Suricata) | `51820/UDP` WireGuard 종단, 망분리·IDS(공격 시 룰 OFF) |
-| **업무망** | `SKY-PC01` | 업무망 (`10.20.20.0/24`) | `<입력>` | Windows 10 22H2 | Thunderbird, 취약 WinRAR 6.22(CVE-2023-38831), Sysmon |
-| **서버망** | `SKY-DC01` | 서버망 (`10.20.30.0/24`) | `10.20.30.10` | Windows Server 2022 | AD(`skylogis.local`), hMailServer(SMTP/IMAP), DNS/LDAP/Kerberos |
-| **서버망** | `SKY-DB01` | 서버망 (`10.20.30.0/24`) | `10.20.30.20` | Ubuntu 24.04 | MySQL `3306/TCP`, DB명 `skylogis_db` |
-| **서버망** | `SKY-API01` | 서버망 (`10.20.30.0/24`) | `10.20.30.30` | Ubuntu Server 24.04 LTS | 고객 개인정보(`shipment_recipients`) 내부 조회 전담 API |
-| **관제망** | `sky-wazuh` | 관제망 (`10.20.40.0/24`) | `10.20.40.10` | Ubuntu | Wazuh SIEM (AWS·온프레미스·pfSense/Suricata 통합 수집) |
-| **외부** | `kali-attacker` | 외부 영역 | `<실습 시 기입>` | Kali Linux | 공격 수행 (Log4Shell, swaks 피싱, C2 리스너) |
+| 구분 | 호스트명 | 영역 | 사설 IP | OS / 스펙 | 주요 포트 / 역할 |
+| --- | --- | --- | --- | --- | --- |
+| AWS | `skylogis-alb` | Public 2a/2c | AWS Managed | ALB | `443/TCP`, `80→443` 리다이렉트. SG는 팀·Kali·거래처 핫스팟 공인 IP `/32`만 허용 |
+| AWS | `skylogis-gw-ec2` | Public 2a | `10.30.10.10` + 고정 EIP | Ubuntu 24.04 `t3.micro` | `51820/UDP` WireGuard 서버(`10.99.0.1`), Private 아웃바운드 SNAT. Wazuh 미설치(GW ENI Flow Logs로 대체) |
+| AWS | `skylogis-web-ec2` | Private 2a (DMZ) | `10.30.20.10` | Ubuntu 24.04 `t3.small`, EBS 30GB | Nginx `80` ← ALB, Spring Boot `127.0.0.1:8080`, Log4j 2.14.1. 공인 IP·SSH 없음(SSM 전용) |
+| 경계 | `SKY-FW01` | 온프레미스 경계 | `10.20.20.1` / `10.20.30.1` / `10.20.40.1` / `10.99.0.2` | pfSense (FreeBSD) + Suricata | WireGuard 종단, 망분리 FW, IDS, NTP 기준원, `filterlog`→Wazuh |
+| 업무망 | `SKY-PC01` | `WORK` | `10.20.20.10` | Windows 10 22H2 | 경영지원팀 업무 PC. Thunderbird, WinRAR 6.22, Sysmon, Wazuh Agent |
+| 서버망 | `SKY-DC01` | `DC` | `10.20.30.10` | Windows Server 2022 | AD DS·DNS(53)·Kerberos(88)·LDAP(389/636/3268)·SMB(445), hMailServer SMTP(25/587)·IMAP(143) |
+| 서버망 | `SKY-DB01` | `DC` | `10.20.30.20` | Ubuntu 24.04, MySQL 8.x | `3306/TCP`, DB `skylogis_db` |
+| 서버망 | `SKY-API01` | `DC` | `10.20.30.30` | Ubuntu Server 24.04 LTS (1 vCPU/2GB/10GB) | `5000/TCP` FastAPI 고객조회 API (`shipment_recipients` 전담) |
+| 관제망 | `SKY-SIEM01` | `SIEM` | NIC2 `10.20.40.10` (NIC1 VMware NAT) | Ubuntu 24.04, Wazuh 4.14.11 일체형 | `1514/TCP` 에이전트, `1515/TCP` 등록, `514/UDP` syslog, `443/TCP` 대시보드, `9200/TCP` 인덱서(관제망 내부 전용) |
+| 관제망 | `SKY-AI01` | `SIEM` | NIC2 `10.20.40.20` | Ubuntu Server 24.04 | 로컬 LLM(Ollama 등) 이상징후·IOC·타임라인 분석 보조 |
+| 외부 | `kali-attacker` | 교육장 Wi-Fi | `<실습 시 기입>` | Kali Linux | 공격 수행. 공인 IP는 실습마다 `allowed_cidrs`에 등록 |
 
-## 3. 물리 장비 배치 (관제망 폐쇄망 구성)
-- **노트북 A (온프레미스 운영):** `pfSense(FW/IDS)`, `SKY-PC01`, `SKY-DC01`, `SKY-DB01`, `SKY-API01` 구동 / 관제 NIC(`10.20.40.1`) 유선 물리 NIC 브리지
-- **L2 유선 스위치 (폐쇄망):** 인터넷 업링크 없이 노트북 A ↔ 노트북 B 관제망(`10.20.40.0/24`) 직결
-- **노트북 B (관제):** `sky-wazuh` VM (`VM NIC2: 10.20.40.10`) 구동 / 유선 물리 NIC 브리지
+## 3. 허용 통신 매트릭스 (룰 OFF 기준선)
+
+> "룰 OFF"는 팀이 작성할 탐지·차단 룰을 적용하기 전 상태다. 아래 기본 방화벽·망분리 규칙은 실습 내내 유지한다. 세부 룰 순서는 `01-infra/onprem-pfsense-suricata.md` §3.
+
+| # | 출발지 | 목적지 | 포트 | 적용 위치 | 업무 근거 |
+| --- | --- | --- | --- | --- | --- |
+| F-01 | 외부 허용 IP | `skylogis-alb` | `443`, `80` | `skylogis-alb-sg` | 배송 조회·자료실 |
+| F-02 | `skylogis-alb` | `10.30.20.10` | `80` | `skylogis-web-sg` | ALB→Nginx |
+| F-03 | `10.30.20.10` | `10.20.30.20` | `3306/TCP` | `OPT_WG` | 정상 배송 조회 (`webapp_user`) |
+| F-04 | `10.30.20.10` | `10.20.30.30` | `5000/TCP` | `OPT_WG` | 고객조회 API |
+| F-05 | `10.30.20.10` | `10.20.40.10` | `1514-1515/TCP` | `OPT_WG` | 웹 Wazuh 에이전트 |
+| F-06 | `10.20.20.0/24` | `10.20.30.10` | AD: `53`, `88`, `123/UDP`, `135`, `389`, `445`, `464`, `636`, `3268`, `49152-65535/TCP` | `WORK` | 도메인 로그온·GPO (= 3단계 내부 이동 경로) |
+| F-07 | `10.20.20.0/24` | `10.20.30.10` | 메일: `25`, `587`, `143` | `WORK` | Thunderbird ↔ hMailServer |
+| F-08 | `10.20.20.0/24`, `10.20.30.0/24` | `10.20.40.10` | `1514/TCP` (상시), `1515/TCP` (등록 기간) | `WORK`, `DC` | 온프레미스 에이전트 |
+| F-09 | `10.20.40.1` | `10.20.40.10` | `514/UDP` (filterlog), `514/TCP`(EVE 전달 채택 시) | `SKY-FW01` 로컬 송신 | 경계 로그 |
+| F-10 | `10.20.40.20` | `10.20.40.10` | `9200/TCP` (읽기 전용 계정) | 관제망 L2 직접 | AI 분석 데이터 조회 |
+| F-11 | 관리자 호스트 `10.20.40.201~203` | `10.20.40.1:443`, `10.20.40.10:443` | `443/TCP` | `SIEM` / Wazuh 호스트 방화벽 | pfSense·Wazuh 관리 |
+| F-12 | 각 내부망 | 인터넷 | any | 각 탭 마지막 | 업데이트 (`SIEM`은 차단 권장, NIC1로 별도) |
+| B-01 | 내부망 간 그 외 전부 | `10.20.0.0/16` | any | 각 탭 (Log 체크) | 세그먼트 간 기본 차단 |
+| B-02 | `OPT_WG` 그 외 전부 | any | any | `OPT_WG` 기본 차단 (Log) | 클라우드→내부 확산 차단 |
+| B-03 | 업무망·서버망 | `10.20.40.0/24` | `22`, `443` | `WORK`, `DC` (Log) | 관제망 관리 포트 보호 |
+
+- 같은 서버망 내부 통신(`SKY-API01`↔`SKY-DB01`, `SKY-DC01`↔`SKY-DB01`)은 pfSense를 거치지 않는다 → 호스트 방화벽(`ufw`)과 MySQL 권한으로 통제하고, 증거는 호스트·DB 로그로 확보한다.
+- 관제망 내부 통신(호스트↔Wazuh, `SKY-AI01`↔`SKY-SIEM01`)도 L2 직접 전달 → Wazuh·AI 서버 호스트 방화벽으로 출발지를 제한한다.
+- `[미정 O-01]` 피싱 메일 전달 경로가 웹 EC2 경유로 확정되면 `OPT_WG`에 `10.30.20.10 → 10.20.30.10:25` 규칙을 추가한다.
+
+## 4. 라우팅
+
+| 위치 | 목적지 | 다음 홉 | 비고 |
+| --- | --- | --- | --- |
+| AWS Public RT | `0.0.0.0/0` | IGW | `pub-2a`, `pub-2c` |
+| AWS Private RT | `10.20.0.0/16`, `0.0.0.0/0` | 게이트웨이 EC2 ENI | `source_dest_check=false`, 독립 ENI라 `-replace` 후에도 유지 |
+| 게이트웨이 EC2 | `10.20.0.0/16` | `wg0` (무 NAT) | 외부 NIC만 `MASQUERADE` |
+| `SKY-FW01` | `10.30.0.0/16` | `10.99.0.1` (`OPT_WG`) | Upstream gateway `None`, 게이트웨이 모니터링 액션 해제, Outbound NAT Hybrid + `10.20.0.0/16 → OPT_WG` Do not NAT |
+| `SKY-SIEM01` | `10.20.0.0/16`, `10.30.0.0/16`, `10.99.0.0/30` | `10.20.40.1` via NIC2 | 기본 경로는 NIC1(NAT) 하나만 |
+| `SKY-AI01` | `10.20.40.0/24` | 직접 연결 NIC2 | 다른 대역 경로 불필요. 모델 설치 후 NIC1 해제 |
+| 노트북 A·B·C 호스트 | `10.20.40.0/24` | 유선 NIC 직접 | 기본 게이트웨이 비움, 인터넷은 Wi-Fi 유지 |
+
+## 5. WireGuard 파라미터
+
+| 항목 | 게이트웨이 EC2 | `SKY-FW01` |
+| --- | --- | --- |
+| 터널 주소 | `10.99.0.1/30` | `10.99.0.2/30` |
+| 포트 / 엔드포인트 | `ListenPort 51820` (차단 시 `443`) | `<게이트웨이_EIP>:51820` |
+| AllowedIPs | `10.99.0.2/32, 10.20.0.0/16` | `10.99.0.1/32, 10.30.0.0/16` |
+| Keepalive | 미설정 | `25` (교육장 NAT 세션 유지, 필수) |
+| MTU / MSS | `1380` + `--clamp-mss-to-pmtu` | MTU `1380` / MSS `1340` |
+| 개인키 보관 | SSM Parameter Store `SecureString` (`/skylogis/*`, 웹 Role 명시 Deny) | pfSense 설정 백업 (레포 미커밋) |
+
+## 6. 물리 배치 (관제망 폐쇄망)
+
+| 장비 | 구동 VM | 관제망 연결 | 호스트 유선 IP |
+| --- | --- | --- | --- |
+| 노트북 A (온프레미스 운영, 32GB) | `SKY-FW01`, `SKY-PC01`, `SKY-DC01`, `SKY-DB01`, `SKY-API01` | `SKY-FW01` `SIEM` NIC(`10.20.40.1`) → VMnet0 브리지(유선 NIC 수동 지정) | `10.20.40.201` |
+| 노트북 B (관제, 16GB) | `SKY-SIEM01` (4 vCPU / 8GiB / 80GB) | NIC2 `10.20.40.10` → VMnet0 브리지 | `10.20.40.202` |
+| 노트북 C (AI 분석) | `SKY-AI01` | NIC2 `10.20.40.20` → VMnet0 브리지 | `10.20.40.203` |
+| L2 스위치 | — | 인터넷 업링크 없음. A·B·C 유선 직결 (WAN 비운 공유기 LAN 포트 대체 가능) | — |
+
+- 각 노트북의 Wi-Fi는 인터넷·WireGuard 외곽 연결용으로만 쓴다. 유선 NIC와 Wi-Fi 사이의 인터넷 연결 공유·브리지는 끈다.
+- 노트북 A 내부: `WAN`은 VMnet8(NAT), `WORK`·`DC`는 서로 다른 LAN Segment(VMware DHCP 끔).
+
+### 6.1 VM 자원 배정 (노트북 A)
+
+| VM | vCPU / RAM / 디스크 |
+| --- | --- |
+| `SKY-FW01` | 2 / 3GiB / 24GB |
+| `SKY-PC01` | 2 / 6GiB / 80GB |
+| `SKY-DC01` | 2 / 4GiB / 64GB |
+| `SKY-DB01` | 2 / 2GiB / 32GB |
+| `SKY-API01` | 1 / 2GiB / 10GB |
+
+## 7. 시각 동기화 기준
+
+| 자산 | 설정 | 확인 |
+| --- | --- | --- |
+| AWS EC2 | `Etc/UTC` + chrony → `169.254.169.123` | `chronyc tracking` 오프셋 `< 1s` |
+| `SKY-FW01` | `Etc/UTC` + NTP 서비스(인터넷 풀 동기화) → 온프레미스 기준원 | `Status > NTP` |
+| `SKY-DC01` | VM 시간 동기화 끔, `w32tm /config /manualpeerlist:10.20.30.1 /syncfromflags:manual /reliable:yes` | `w32tm /stripchart /computer:10.20.30.1 /samples:3` |
+| `SKY-PC01` | 도메인 계층(DC) 추적 | `w32tm /query /status` |
+| `SKY-DB01`, `SKY-API01` | UTC + chrony `server 10.20.30.1`, MySQL `default-time-zone='+00:00'` | `chronyc tracking`, `SELECT @@global.time_zone, NOW();` |
+| `SKY-SIEM01`, `SKY-AI01` | UTC + chrony `server 10.20.40.1`, 대시보드 `dateFormat:tz=UTC` | `chronyc tracking` |
+
+공격 직전 전 자산의 오프셋(`< 1s`)을 `03-dfir/master-timeline-ioc.md`의 시각 기준 표에 기록한다.

@@ -1,31 +1,125 @@
 # 하늘로지스 계정 및 자격증명 대장 (SSOT)
 
-> **보안 원칙:** 이 레포는 반드시 **Private**을 유지한다. 랩 실습 전용 계정만 기록하며, 실제 AWS Access Key·팀원 개인 계정·개인 공인 IP는 절대 기록하지 않는다.
+> **보안 원칙:** 이 레포는 반드시 **Private**을 유지한다. 랩 실습 전용 계정과 실습용 비밀번호만 직접 기록한다(`decision-log.md` D-20). 실제 AWS Access Key, SSH 개인키, WireGuard 개인키, 팀원 개인 계정·개인 이메일·개인 공인 IP는 기록하지 않고 `<PLACEHOLDER>`로 둔다.
+> **표기:** `<미정: 담당>` = 아직 정해지지 않음. 값을 정하면 이 문서를 먼저 갱신한다. 기준일 2026-12-05.
 
-## 1. AD 및 내부 메일 계정 (`skylogis.local` / `skylogis.co`)
+## 1. AD 도메인 계정 (`skylogis.local`)
 
-| 구분 | 아이디 / 이메일 | 소속 / 권한 | 비밀번호 (실습용) | 시나리오 용도 |
-| :--- | :--- | :--- | :--- | :--- |
-| **도메인 관리자** | `Administrator` | Domain Admins | `<입력>` | AD 초기 구축 및 관리 |
-| **물류운영팀** | `lee.jh` (`lee.jh@skylogis.co`) | Domain Users | `<입력>` | 2단계 피싱 발신자 사칭 대상 |
-| **경영지원팀** | `<입력>` (`<입력>@skylogis.co`) | Domain Users | `<입력>` | 2단계 결산 피싱 수신 표적 (`SKY-PC01` 로그인) |
-| **퇴사자 계정** | `kim.jh2` | SPN 등록 (미삭제) | `<입력>` | 3단계 Kerberoasting 크랙 대상 |
-| **백업 서비스** | `svc_backup` | SPN 등록 + Domain Admins | `<입력>` | 3단계 Kerberoasting → DC 장악 대상 |
+### 1.1 명명 규칙 (D-11)
 
-## 2. 데이터베이스 계정 (`SKY-DB01` · `skylogis_db`)
+| 속성 | 규칙 | 예 |
+| --- | --- | --- |
+| `sAMAccountName` | 사번 `EMP-###` | `EMP-001` |
+| `UserPrincipalName` | `<사번>@skylogis.local` | `EMP-001@skylogis.local` |
+| `mail` | `employees.work_email` (`@skylogis.co`) | `lee.jh@skylogis.co` |
+| `employeeID` / `Name` / `Department` | `employees`의 사번 / 이름 / 부서 | `EMP-001` / 이준호 / 물류운영팀 |
+| 서비스 계정 | `svc_<용도>` | `svc_backup` |
+| 배치 | `OU=SkyLogis-Lab,DC=skylogis,DC=local` | — |
 
-| DB 아이디 | 허용 접근 테이블 | 차단 테이블 | 비밀번호 (실습용) | 사용처 / 비고 |
-| :--- | :--- | :--- | :--- | :--- |
-| `root` | 전체 | 없음 | `<입력>` | DB 초기 구축 및 관리 |
-| `webapp_user` | `employees`, `shipments` 등 | `shipment_recipients` 차단 | `<입력>` | 웹 EC2 `application.properties` 평문 저장 (①-2 조회 표적) |
-| `customer_api` | `shipment_recipients` 포함 조회 | - | `<입력>` | `SKY-API01` 내부 API 전용 |
+> 계획서 v2.0 원문에 나오는 `lee.jh`, `kim.jh2`는 메일 주소 로컬파트다. 문서에서는 `EMP-011 (kim.jh2)`처럼 병기한다.
 
-## 3. 인프라 · 보안 솔루션 관리 계정
+### 1.2 시나리오 핵심 계정
 
-| 자산 | 접속 방식 / URL | 아이디 | 비밀번호 (실습용) | 비고 |
-| :--- | :--- | :--- | :--- | :--- |
-| `sky-pfsense` | Web UI (`https://10.20.40.1`) | `admin` | `<입력>` | FW/IDS·WireGuard 관리 |
-| `sky-wazuh` | Dashboard (`https://10.20.40.10`) | `admin` | `<입력>` | SIEM 통합 관제 |
-| `skylogis-web-ec2` | SSH (Gateway 경유) | `ubuntu` | 키 파일(`.pem`) | 키 파일은 팀원 로컬 별도 보관 |
-| `SKY-DB01` / `SKY-API01` | SSH | `<입력>` | `<입력>` | Ubuntu 24.04 관리자 |
-| `kali-attacker` | 로컬 / SSH | `kali` | `<입력>` | 공격자 머신 |
+| 계정 | 이름 / 메일 | 소속·권한 | 상태 | 비밀번호 (실습용) | 시나리오 용도 |
+| --- | --- | --- | --- | --- | --- |
+| `Administrator` | — | Domain Admins | 활성 | `<미정: 온프레미스 담당>` | AD 구축·관리. 3단계 PtH 최종 목표 |
+| `EMP-001` | 이준호 / `lee.jh@skylogis.co` | 물류운영팀, `GG_Logistics` | 활성 | `<미정: 온프레미스 담당>` | 2단계 **발신자 사칭 대상** (주소만 위조, 계정 자체는 미사용) |
+| `[미정 O-03]` | 경영지원팀 `EMP-013`~`EMP-017` 중 1명 | 경영지원팀, `GG_Finance` | 활성 | `<미정: 온프레미스 담당>` | 2단계 **피싱 수신자**, `SKY-PC01` 로그온 사용자 |
+| `EMP-011` | 김정훈 / `kim.jh2@skylogis.co` | IT운영팀, `GG_ITOps` (퇴사 처리 누락) | **활성 유지** (미삭제·미비활성) | `<미정>` — **rockyou.txt에 있는 약한 암호 필수** | 3단계 Kerberoasting 크랙 대상 (퇴사자 SPN) |
+| `svc_backup` | 백업 서비스 | **Domain Admins** (과도 권한), SPN 등록 | 활성, 암호 만료 없음 | `<미정>` — **rockyou.txt에 있는 약한 암호 필수** | 3단계 Kerberoasting → DC 장악. `[미정 O-02]` 백업 작업 연계 |
+| `svc_wms` | WMS 연동 서비스 | Domain Users, SPN 등록 | 활성 | `<미정>` — **25자 이상 무작위(크랙 불가)** | 정상 서비스 4769 기준선, 크랙 실패 대조군 |
+
+### 1.3 SPN·암호화 설정 (제안 — 온프레미스 담당 확정)
+
+| 계정 | SPN (제안) | `msDS-SupportedEncryptionTypes` | 의도 |
+| --- | --- | --- | --- |
+| `EMP-011` | `HTTP/sky-test01.skylogis.local` | `0x4` (RC4만) | 4769 암호화 유형 `0x17` 증적 확보 |
+| `svc_backup` | `backup/SKY-DC01.skylogis.local` | `0x4` (RC4만) | 동일 |
+| `svc_wms` | `HTTP/wms.skylogis.local` | `0x18` (AES) | 정상 기준선 |
+
+### 1.4 직원 명부 → AD 계정 (D-12)
+
+`employees` 20명 전원을 AD에 만든다. 시나리오 계정(§1.2)만 활성화하고 나머지는 비활성으로 두어도 BloodHound 그래프에는 나타난다.
+
+| 부서 | 사번 | 인원 | 글로벌 보안 그룹 | 배송 조회 그룹 |
+| --- | --- | --- | --- | --- |
+| 물류운영팀 | `EMP-001`~`EMP-006` | 6 | `GG_Logistics` | `DL_Shipment_Read` 구성원 |
+| 고객지원팀 | `EMP-007`~`EMP-009` | 3 | `GG_CustomerSupport` | `DL_Shipment_Read` 구성원 |
+| IT운영팀 | `EMP-010`~`EMP-012` | 3 | `GG_ITOps` | — |
+| 경영지원팀 | `EMP-013`~`EMP-017` | 5 | `GG_Finance` (신규) | — |
+| 정보보안팀 | `EMP-018`~`EMP-020` | 3 | `GG_Security` | — |
+
+<details>
+<summary>직원 명부 전체 (DB 명세서 ④와 동일)</summary>
+
+| 사번 | 이름 | 부서 | 메일 | 내선 |
+| --- | --- | --- | --- | --- |
+| EMP-001 | 이준호 | 물류운영팀 | lee.jh@skylogis.co | 2101 |
+| EMP-002 | 김수빈 | 물류운영팀 | kim.sb@skylogis.co | 2102 |
+| EMP-003 | 박정우 | 물류운영팀 | park.jw@skylogis.co | 2103 |
+| EMP-004 | 최예린 | 물류운영팀 | choi.yr@skylogis.co | 2104 |
+| EMP-005 | 정동현 | 물류운영팀 | jung.dh@skylogis.co | 2105 |
+| EMP-006 | 한지민 | 물류운영팀 | han.jm@skylogis.co | 2106 |
+| EMP-007 | 오세진 | 고객지원팀 | oh.sj@skylogis.co | 2107 |
+| EMP-008 | 윤서연 | 고객지원팀 | yoon.sy@skylogis.co | 2108 |
+| EMP-009 | 송민재 | 고객지원팀 | song.mj@skylogis.co | 2109 |
+| EMP-010 | 임태윤 | IT운영팀 | lim.ty@skylogis.co | 2110 |
+| EMP-011 | 김정훈 | IT운영팀 | kim.jh2@skylogis.co | 2111 |
+| EMP-012 | 조은서 | IT운영팀 | cho.es@skylogis.co | 2112 |
+| EMP-013 | 박지영 | 경영지원팀 | park.jy@skylogis.co | 2113 |
+| EMP-014 | 강현우 | 경영지원팀 | kang.hw@skylogis.co | 2114 |
+| EMP-015 | 이수진 | 경영지원팀 | lee.sj@skylogis.co | 2115 |
+| EMP-016 | 정하나 | 경영지원팀 | jung.hn@skylogis.co | 2116 |
+| EMP-017 | 백지훈 | 경영지원팀 | baek.jh@skylogis.co | 2117 |
+| EMP-018 | 신우진 | 정보보안팀 | shin.wj@skylogis.co | 2118 |
+| EMP-019 | 류성민 | 정보보안팀 | ryu.sm@skylogis.co | 2119 |
+| EMP-020 | 문혜진 | 정보보안팀 | moon.hj@skylogis.co | 2120 |
+
+</details>
+
+## 2. 메일 계정 (`SKY-DC01` hMailServer, 도메인 `skylogis.co`)
+
+| 메일박스 | 용도 | 비밀번호 (실습용) |
+| --- | --- | --- |
+| 피싱 수신자 `[미정 O-03]@skylogis.co` | `SKY-PC01` Thunderbird IMAP | `<미정: 온프레미스 담당>` |
+| `lee.jh@skylogis.co` | 사칭 발신 주소 (정상 메일 기준선용 메일박스) | `<미정: 온프레미스 담당>` |
+| `finance@skygroup.co` | 외부 모기업 주소 (메일박스 없음, 시나리오 표기용) | — |
+
+## 3. 데이터베이스 계정 (`SKY-DB01` · `skylogis_db`)
+
+| DB 계정@호스트 | 허용 (SELECT) | 차단 | 비밀번호 (실습용) | 사용처 / 비고 |
+| --- | --- | --- | --- | --- |
+| 로컬 관리자 (`sudo mysql`, auth_socket) | 전체 | — | 소켓 인증 (암호 없음) | `SKY-DB01` 로컬 관리 전용 |
+| `'webapp_user'@'%'` | `shipments`, `shipment_events`, `partners`, `partner_contacts`, `logistics_centers`, `employees`, `portal_downloads` | `shipment_recipients` | `W3bApp2025!` | 웹 EC2 `/etc/skylogis/application.properties` **평문 저장**(①-2 조회 표적). 5단계에 `@'10.30.20.10'` + 최소권한 + 교체 |
+| `'customer_api'@'10.20.30.30'` | `shipment_recipients` | 그 외 | `CustApi#2025` | `SKY-API01` 전용 (`api.env`) |
+| `[미정 O-02]` 백업 계정 | — | — | — | 5단계 덤프 경로가 ①안이면 추가 |
+
+> 웹서버 설계서 V1.2의 `sky_portal_app` / `SkyLogis!2026#DbProd`는 폐기(D-06). 문서·코드에서 발견하면 `webapp_user`로 교체한다.
+
+## 4. 인프라 · 보안 솔루션 관리 계정
+
+| 자산 | 접속 방식 / URL | 계정 | 비밀번호 (실습용) | 비고 |
+| --- | --- | --- | --- | --- |
+| `SKY-FW01` | Web UI `https://10.20.40.1` (관리자 호스트 `10.20.40.201`에서만) | `admin` | `<미정: 온프레미스 담당>` | FW/IDS·WireGuard |
+| `SKY-SIEM01` | Dashboard `https://10.20.40.10` | `admin` | `<미정: 관제 담당>` | SIEM |
+| `SKY-SIEM01` 인덱서 | `https://10.20.40.10:9200` | `ai_reader` (읽기 전용 역할, `wazuh-alerts-*`·`wazuh-archives-*`) | `<미정: 관제 담당>` | `SKY-AI01` 전용 |
+| `SKY-SIEM01` OS | 콘솔 / SSH (관제망 내부) | `<미정>` | `<미정>` | Ubuntu 관리자 |
+| `SKY-AI01` OS | 콘솔 / SSH (관제망 내부) | `<미정>` | `<미정>` | Ubuntu 관리자 |
+| `SKY-DB01` OS | 콘솔 / SSH | `<미정>` | `<미정>` | Ubuntu 관리자 |
+| `SKY-API01` OS | 콘솔 / SSH | `skyapi` | `<미정>` | 앱 경로 `/home/skyapi/skylogis-api` |
+| `SKY-PC01` 로컬 | 콘솔 | `Administrator` (로컬) | `<미정>` | `[미정 O-04]` 로컬 관리자 구성 |
+| `skylogis-web-ec2` | **SSM Session Manager 전용** (SSH 22 차단) | IAM `skylogis-web-role` | 해당 없음 (키 없음) | 앱 서비스 계정 `skylogis` (uid/gid 1500, nologin) |
+| `skylogis-gw-ec2` | SSM Session Manager | IAM `skylogis-gw-role` | 해당 없음 | WireGuard 개인키는 SSM `/skylogis/*` |
+| 배송 포털 데모 로그인 | `https://skylogis.co/login` | `partner01` | `SkyPartner2026!` | DB 비의존 데모 인증 (JAR 기본값) |
+| AWS 계정 | 콘솔 / CLI | `<PLACEHOLDER>` | — | Access Key 기록 금지. CI는 OIDC Role만 사용 |
+| `kali-attacker` | 로컬 | `kali` | `<미정: 공격 담당>` | 공격자 머신 |
+
+## 5. 비밀값 보관 위치 (레포 밖)
+
+| 비밀값 | 보관 위치 |
+| --- | --- |
+| AWS 자격증명 | 각자 로컬 AWS CLI 프로필 (레포 금지) |
+| WireGuard 개인키 (AWS 측) | SSM Parameter Store `SecureString` `/skylogis/*` |
+| WireGuard 개인키 (pfSense 측) | `SKY-FW01` 설정 백업 파일 (레포 금지, `.gitignore`의 `*.key`) |
+| `terraform.tfvars` (허용 공인 IP 포함) | 클라우드 담당 로컬 + CI Secret `TFVARS` |
+| 팀원 공인 IP | `terraform.tfvars`에만 기록 |

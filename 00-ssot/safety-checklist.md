@@ -1,0 +1,64 @@
+# 실습 안전 점검표 (SSOT)
+
+> 원칙: `project-plan.md` §2.4 + 클라우드 세부계획서 V1.2 §7.2(비용 가드레일). 매 실습 세션 시작·종료 때 이 표로 점검하고, 공격 수행일에는 점검 결과를 `03-dfir/master-timeline-ioc.md`의 세션 기록에 남긴다.
+
+## 1. 불변 원칙
+
+| # | 원칙 | 위반 시 위험 |
+| --- | --- | --- |
+| S-01 | ALB SG 인바운드는 팀 작업실·Kali·거래처 핫스팟 공인 IP `/32`만 허용. **`0.0.0.0/0` 금지** (테라폼 변수 Validation으로 강제) | 외부 자동 스캐너가 취약 Log4j 포털을 실제로 공격 |
+| S-02 | 웹 EC2는 Private Subnet, 공인 IP 없음, SSH 22 없음 (SSM 전용) | 공격 표면 확대 |
+| S-03 | AWS↔온프레미스는 WireGuard `UDP 51820` 터널로만 연결 | 내부망 직접 노출 |
+| S-04 | `SKY-FW01` WAN에 GUI·SSH·서비스 포트포워딩 금지 | 온프레미스 직접 노출 |
+| S-05 | 관제망(`10.20.40.0/24`)은 인터넷 업링크 없는 물리 L2 스위치. 노트북 호스트의 유선↔Wi-Fi 공유·브리지 금지 | 증거 로그 서버 노출 |
+| S-06 | 실제 악성코드 사용 금지. 에뮬레이션(Atomic Red Team 등)·무해한 모사 파일(EICAR, 테스트 페이로드)만 사용 | 실제 감염·확산 |
+| S-07 | 모사 악성 파일(`.zip`, 랜섬웨어 모사 스크립트, `.SKYLOCK`)의 **랩 외부 반출·업로드·메일 발송 금지**. Git에도 올리지 않는다(`.gitignore`의 `*.zip`) | 외부 유포 |
+| S-08 | 랜섬웨어 모사는 확장자 변경만 하고 실제 암호화하지 않는다. 대상은 실습용 더미 파일로 한정 | 복구 불능 |
+| S-09 | 개인정보는 합성 데이터만 사용 (실존 개인정보 금지) | 실제 개인정보 유출 |
+| S-10 | AWS 자격증명·개인키·팀원 개인 공인 IP·개인 이메일은 레포·문서·캡처에 남기지 않는다. 캡처 시 마스킹 | 계정 탈취 |
+| S-11 | 공격 대상은 이 프로젝트 자산(`hosts-and-network.md` §2)으로 한정. 교육장 다른 장비·AWS 서비스 자체 공격 금지 | 무단 공격 |
+
+## 2. 세션 시작 점검
+
+| # | 항목 | 확인 방법 | 결과 |
+| --- | --- | --- | --- |
+| 1 | 오늘 교육장 공인 IP 확인 후 `allowed_cidrs` 갱신 | `checkip.amazonaws.com` → `terraform.tfvars` + CI Secret `TFVARS` 갱신 | ☐ |
+| 2 | ALB SG에 `0.0.0.0/0` 없음 | `aws ec2 describe-security-groups --group-ids <alb-sg>` | ☐ |
+| 3 | 기동 순서: `gw` → 상태 OK → SSM Online → WireGuard 핸드셰이크 `< 180초` → `web` | `wg show`, SSM 콘솔 | ☐ |
+| 4 | 관제망 스위치 업링크 미연결, A·B·C 호스트 유선에 기본 게이트웨이 없음 | 육안 + `route print -4` | ☐ |
+| 5 | 전 자산 시각 오프셋 `< 1s` (UTC) | `hosts-and-network.md` §7 | ☐ |
+| 6 | Wazuh 에이전트 전부 `Active` | `/var/ossec/bin/agent_control -l` | ☐ |
+| 7 | 공격 수행일: 룰 상태(OFF/ON) 확인 및 기록 | `05-remediation/verification-off-vs-on.md` §2 | ☐ |
+| 8 | 공격 수행일: `termination_protection = true` (web), VM 스냅샷·DB 백업 확보 | 테라폼 `plan`, VMware 스냅샷 목록 | ☐ |
+
+## 3. 세션 종료 점검
+
+| # | 항목 | 확인 방법 | 결과 |
+| --- | --- | --- | --- |
+| 1 | 중지 순서: `web` 완전 중지 → `gw` 중지 (실습 외 시간 EC2 Stop) | EC2 콘솔 `stopped` | ☐ |
+| 2 | 리버스셸·리스너·C2 세션 종료 | Kali 프로세스 확인 | ☐ |
+| 3 | 모사 악성 파일이 랩 밖(개인 PC 다운로드 폴더, 메신저, 클라우드 드라이브)에 없음 | 파일 검색 | ☐ |
+| 4 | 비용 확인 (Budgets 8~24시간 지연 → Billing 콘솔 병행) | `$30` / `$60` / `$100` 경보 | ☐ |
+| 5 | 당일 증거·캡처를 증거 보관소로 이동하고 해시 기록 | `03-dfir/triage-and-wazuh-logs.md` §4 | ☐ |
+
+## 4. 비용 가드레일 ($150 크레딧)
+
+1. Managed NAT Gateway·VPC Interface Endpoint 생성 금지 (게이트웨이 EC2로 대체)
+2. 두 EC2 모두 `cpu_credits = "standard"`, Maven 빌드는 로컬 PC에서 수행
+3. AWS Budgets `$30` / `$60` / `$100` 경보 (`include_credit = false`)
+4. CloudWatch Logs 대량 적재 금지 — 로그는 S3 직접 적재
+5. 예상 비용: 야간·주말 EC2 중지 시 4주 약 `$48.5` (VAT 별도)
+
+## 5. 프로젝트 종료 해체 (2026-12-28)
+
+| 순서 | 작업 | 결과 |
+| --- | --- | --- |
+| 1 | 최종 증적·보고서용 로그 로컬 백업 완료 확인 | ☐ |
+| 2 | `termination_protection = false` 적용 | ☐ |
+| 3 | 로그 생산자(CloudTrail·Flow Logs·Resolver Query Log·ALB 로그) 먼저 제거 → 10분 대기 | ☐ |
+| 4 | S3 증거 버킷 비우기 후 `list-object-versions` 빈 상태 확인 | ☐ |
+| 5 | `terraform destroy` | ☐ |
+| 6 | 도메인 등록처 네임서버를 기본값으로 원복 (dangling delegation 방지) | ☐ |
+| 7 | 스냅샷·임시 볼륨·인스턴스·SSM WireGuard 키 0개 확인 | ☐ |
+| 8 | 원격 State 버킷 비우고 삭제 | ☐ |
+| 9 | 온프레미스: 모사 악성 파일 삭제, VM 스냅샷·메모리 덤프는 팀 합의된 보관소로 이동 후 노트북에서 삭제 | ☐ |
