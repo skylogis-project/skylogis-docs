@@ -6,7 +6,7 @@
 - 모든 IP, 호스트명, 포트, 허용 통신, 물리 배치는 `00-ssot/hosts-and-network.md`를 따른다.
 - 모든 AD, 메일, DB, OS, 서비스 계정 정보는 `00-ssot/accounts-registry.md`를 따른다.
 - 결정의 이유와 미정 사항은 `00-ssot/decision-log.md`에 있다. 다른 문서에 값을 다시 적기보다 소유 문서를 링크한다.
-- 파일명에 버전을 붙이지 않는다. 이력은 Git으로 관리하고, 계획서 v2.0 원문은 태그 `plan-v2.0`으로 찾는다.
+- 파일명에 버전을 붙이지 않는다. 이력은 Git으로 관리하고, 계획서 v2.0 원문은 커밋 `d4d1f55`에서 찾는다(`git show d4d1f55:00-ssot/project-plan.md`).
 - 폐기된 값(예: `sky_portal_app`, `skylogis.com`, Tailscale, `SkyLogis_Waybill_Template_2026.xlsx`, `SKY202612…` 운송장 형식)을 새로 쓰지 않는다. 발견하면 소유 문서의 현재 값으로 고친다.
 
 ## 2. 파트별 코드 ↔ 문서 매핑
