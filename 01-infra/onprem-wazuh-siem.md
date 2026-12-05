@@ -202,7 +202,7 @@ flowchart TB
 | --- | --- |
 | 수집 대상 | `/var/ossec/logs/alerts/alerts.json`, 일별 `.json.gz` |
 | 방식 | `SKY-AI01`(`10.20.40.20`) → `SKY-SIEM01` `22/TCP`, `scp`/`rsync` |
-| 계정 | 읽기 전용 OS 계정 (`accounts-registry.md` §4). `/var/ossec/logs/alerts/` 읽기 권한만 주고 쓰기·sudo는 주지 않는다 |
+| 계정 | **현재:** Wazuh VM 관리자 계정 `skysiem`을 겸용한다. `alerts.json`이 `-rw-r----- wazuh:wazuh`라서 `sudo usermod -aG wazuh skysiem`으로 `wazuh` 그룹에 넣고 재로그인해 읽는다(12/04). 비밀번호 인증, sudo 가능. **설계 원칙:** 읽기 전용 전용 계정(`wazuh` 그룹만, sudo 없음) — 분리 여부는 `[미정 O-11]` (`accounts-registry.md` §4) |
 | 방화벽 | §1 호스트 방화벽에서 22는 `10.20.40.20`과 관리자 호스트만 허용 |
 | 12/04 실측 | 관제망 격리 모드에서 SSH 접속 성공, `alerts.json` 6,075건 수집·파싱 실패 0 |
 | 주의 | AI 입력은 경보(level 3 이상)뿐이다. AI가 봐야 할 이벤트가 경보가 되지 않으면 §5.4처럼 가시화 룰을 추가한다 |

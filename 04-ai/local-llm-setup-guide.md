@@ -250,7 +250,8 @@ ollama create skylogis-exaone:7.8b -f Modelfile.exaone-ko
 # (실측 보정) Foundation-Sec GGUF에는 채팅 템플릿이 없어(TEMPLATE {{ .Prompt }}) 문장 이어쓰기로 동작한다.
 # Modelfile.foundation-sec에 Llama 3.1 채팅 TEMPLATE, stop <|eot_id|>·<|start_header_id|>,
 # num_gpu 99, num_ctx 8192, num_thread 8, temperature 0.1을 넣고 skylogis-fsec:8b로 만든다.
-# TEMPLATE 원문은 장비의 ~/skylogis-ai/models/Modelfile.foundation-sec를 그대로 옮겨 적을 것 [미기록]
+# TEMPLATE 원문 [미기록]: ~/skylogis-ai/models/에는 Modelfile.foundation-sec 파일이 없다(12/04 ls: exaone-ko, qwen3-sec 2개뿐).
+# 등록된 프로필에서 꺼내 옮겨 적을 것:  ollama show skylogis-fsec:8b --modelfile   (FROM 줄은 장비 경로라 제외)
 # ollama create skylogis-fsec:8b -f Modelfile.foundation-sec
 
 # 3. 등록된 로컬 모델 목록 및 GPU 100% 상주 테스트

@@ -81,6 +81,7 @@ stateDiagram-v2
 | O-08 | `SKY-PC01`·`SKY-DC01` Microsoft Defender 상태 | R-WIN | 실시간 보호 끔(설정 미흡 재현) / 실습 폴더 예외 / 유지 후 우회 없음(재현 불가 위험) | `onprem-workstation-sky-pc01`, `stage2~3` | 미정 |
 | O-09 | 노트북 C 사양 및 로컬 LLM 모델 | R-AI | 사양 확인 후 7B~14B 양자화 모델 선정 | `04-ai` | 종결 → D-31 |
 | O-10 | 팀원 3명 이름·역할 배정 | 팀 | `wbs-schedule.md` §1 담당자 열 | `wbs-schedule` | 종결 → D-30 |
+| O-11 | AI 수집 계정 분리 — 현재 Wazuh VM 관리자 계정 `skysiem`(sudo 가능, 비밀번호 인증)을 `SKY-AI01`의 `alerts.json` 수집에 겸용 | R-SIEM (확정 R-PM) | ① 전용 읽기 계정 신설(`wazuh` 그룹만, sudo 없음) + SSH 키 인증 ② `skysiem` 유지 + SSH 키 인증으로만 전환 ③ 현 상태 유지(실습 기간 한정 위험 수용, 보고서에 잔여 위험 기록) | `accounts-registry` §4, `onprem-wazuh-siem` §6 | 미정 |
 
 ## 3. 참조 문서 개정 필요 목록
 

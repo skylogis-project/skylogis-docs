@@ -77,7 +77,7 @@ flowchart TB
 | 서버망 | `SKY-DC01` | `DC` | `10.20.30.10` | Windows Server 2022 | AD DS·DNS(53)·Kerberos(88)·LDAP(389/636/3268)·SMB(445), hMailServer SMTP(25/587)·IMAP(143) |
 | 서버망 | `SKY-DB01` | `DC` | `10.20.30.20` | Ubuntu 24.04, MySQL 8.x | `3306/TCP`, DB `skylogis_db` |
 | 서버망 | `SKY-API01` | `DC` | `10.20.30.30` | Ubuntu Server 24.04 LTS (1 vCPU/2GB/10GB) | `5000/TCP` FastAPI 고객조회 API (`shipment_recipients` 전담) |
-| 관제망 | `SKY-SIEM01` | `SIEM` | NIC2 `10.20.40.10` (NIC1 VMware NAT) | Ubuntu 24.04, Wazuh 4.14.11 일체형 | `1514/TCP` 에이전트, `1515/TCP` 등록, `514/UDP` syslog, `443/TCP` 대시보드, `9200/TCP` 인덱서(관제망 내부 전용) |
+| 관제망 | `SKY-SIEM01` (OS 호스트명 `skysiem`) | `SIEM` | NIC2 `10.20.40.10` (NIC1 VMware NAT) | Ubuntu 24.04, Wazuh 4.14.11 일체형 | `1514/TCP` 에이전트, `1515/TCP` 등록, `514/UDP` syslog, `443/TCP` 대시보드, `9200/TCP` 인덱서(관제망 내부 전용) |
 | 관제망 | `SKY-AI01` (OS 호스트명 `sky-ai01`) | `SIEM` | `10.20.40.20` (USB 유선랜) | Ubuntu 24.04 LTS — **노트북 C에 직접 설치**(VM 아님, ASUS TUF Gaming A14 `FA401UU-RG032`, RTX 4050 6GB, Windows 11 Home 멀티부팅) | 로컬 LLM 분석 노드. Ollama `127.0.0.1:11434`, Streamlit `127.0.0.1:8501`(외부 노출 없음) |
 | 외부 | `kali-attacker` | 교육장 Wi-Fi | `<실습 시 기입>` | Kali Linux | 공격 수행. 공인 IP는 실습마다 `allowed_cidrs`에 등록 |
 

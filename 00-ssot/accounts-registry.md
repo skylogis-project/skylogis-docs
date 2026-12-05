@@ -131,9 +131,9 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | `SKY-FW01` | Web UI `https://10.20.40.1` (관리자 호스트 `10.20.40.201`에서만) | `admin` | `<미정: R-NET>` | FW/IDS·WireGuard |
 | `SKY-SIEM01` | Dashboard `https://10.20.40.10` | `admin` | `<미정: R-SIEM>` | SIEM |
-| `SKY-SIEM01` AI 수집 계정 | SSH `10.20.40.10:22` (`SKY-AI01`에서만) | `<미정: R-SIEM>` (12/04 접속 확인, 계정명 미기록) | `<미정: R-SIEM>` | `alerts.json` 읽기 전용, 쓰기·sudo 없음 |
-| `SKY-SIEM01` OS | 콘솔 / SSH (관제망 내부) | `<미정>` | `<미정>` | Ubuntu 관리자 |
-| `SKY-AI01` OS | 노트북 C 콘솔 (관제망 격리 모드에서는 원격 접속 차단) | `<미정: R-AI>` | `<미정: R-AI>` | Ubuntu 관리자. OS 호스트명 `sky-ai01` |
+| `SKY-SIEM01` AI 수집 계정 | SSH `10.20.40.10:22` (`SKY-AI01`에서) | **현재 `skysiem`** (Wazuh VM 관리자 계정을 겸용, `wazuh` 그룹 추가로 `alerts.json` 읽기 — 12/04 확인) | 비밀번호 인증, 값은 아래 `SKY-SIEM01` OS 행과 같음 | 설계 원칙(읽기 전용 전용 계정)과 다름 → `[미정 O-11]` |
+| `SKY-SIEM01` OS | 콘솔 / SSH (관제망 내부) | `skysiem` (sudo 가능, `wazuh` 그룹) | `<미정: R-SIEM>` | Ubuntu 관리자. OS 호스트명 `skysiem` |
+| `SKY-AI01` OS | 노트북 C 콘솔 (관제망 격리 모드에서는 원격 접속 차단) | `sky-ai01` | `<미정: R-AI>` | Ubuntu 관리자. OS 호스트명 `sky-ai01`, 작업 폴더 `/home/sky-ai01/skylogis-ai` |
 | `SKY-DB01` OS | 콘솔 / SSH | `<미정>` | `<미정>` | Ubuntu 관리자 |
 | `SKY-API01` OS | 콘솔 / SSH | `skyapi` | `<미정>` | 앱 경로 `/home/skyapi/skylogis-api` |
 | `SKY-PC01` 로컬 | 콘솔 | `Administrator` (로컬) | `<미정>` | `[미정 O-04]` 로컬 관리자 구성 |

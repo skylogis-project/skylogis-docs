@@ -113,6 +113,17 @@
 - 메모리 `14Gi`가 가이드 목표(약 15Gi)보다 낮음. BIOS UMA 설정 영향으로 추정하나 UMA 실제 설정값 미확인.
 - 2026-12-04 결정: AI 입력에서 S3 제외(Wazuh `alerts.json` 단일, 05 개정 이력 참고) → 가이드 STEP 5에서 만든 `~/skylogis-ai/data/s3_logs/`는 사용하지 않음(빈 폴더라 그대로 둬도 무방).
 
+## 6-1. 추가 확인 (2026-12-05, 장비 화면 기준)
+
+| 항목 | 확인 내용 |
+|---|---|
+| `~/skylogis-ai/models/` | `Modelfile.exaone-ko`(113 B), `Modelfile.qwen3-sec`(107 B) 2개. 둘 다 `temperature 0.1`, `num_ctx 8192`, `num_thread 8`, `num_gpu 99`. **`Modelfile.foundation-sec` 파일은 없음** → `skylogis-fsec:8b` 템플릿은 `ollama show skylogis-fsec:8b --modelfile`로 확인 필요 (미확인) |
+| OS 계정 | `SKY-AI01` 계정·호스트명 `sky-ai01` |
+| Wazuh 접속 계정 | `skysiem` (Wazuh VM 관리자 계정, OS 호스트명 `skysiem`), 비밀번호 인증 |
+| `alerts.json` 권한 | `-rw-r----- wazuh wazuh` → `sudo usermod -aG wazuh skysiem` 후 재로그인해 읽기 성공 (첫 시도는 `<skysiem>` 꺾쇠 입력으로 bash 문법 오류) |
+| 수집 결과 | `scp skysiem@10.20.40.10:/var/ossec/logs/alerts/alerts.json ~/skylogis-ai/data/wazuh_logs/` → 16MB, 11.1MB/s, 로컬 권한 `-rw-r-----` |
+| 남은 결정 | AI 전용 읽기 계정 분리 여부 (`decision-log.md` O-11) |
+
 ## 7. 아직 하지 않은 확인 (구축 완료 시 채울 것)
 - [x] `/swap.img`(4G) 제거 여부 → **유지** (우선순위 -1이라 사실상 미사용, 디스크 여유 충분)
 - [x] `nvidia-persistenced` 재부팅 후 → 서비스 `active`, persistence_mode `Disabled` (그대로 둠, §3-1)
