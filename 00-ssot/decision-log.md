@@ -59,6 +59,7 @@ flowchart LR
 | D-34 | Defender 상태 (`SKY-PC01`·`SKY-DC01`) | GPO로 **실시간 보호 끔**(`DisableRealtimeMonitoring = 1`). "보안 솔루션 미도입 중소기업" 설정 미흡 재현. 5단계 재발방지에서 실시간 보호 복원 + 정책 감사 항목으로 전환 | 실습 폴더 예외(예외 경로 사전 지정 필요, 예상 못한 차단 위험), Defender 유지(Mimikatz·SharpHound 등 3단계 도구 차단으로 킬체인 단절) | 사용자 확정(2026-12-05). 탐지 주체는 Wazuh+Suricata이며 Defender가 아님. 엔드포인트 보안 미도입이 진단 항목(ISMS-P 2.10.9) |
 | D-35 | LSASS 덤프용 로컬 관리자 확보 경로 | `GG_ITOps` AD 그룹을 `SKY-PC01` 로컬 Administrators에 GPO 제한 그룹(`Restricted Groups`)으로 추가. 3단계에서 Kerberoasting으로 크랙한 `EMP-011`(퇴사자, `GG_ITOps` 소속)의 자격증명으로 `runas` → 로컬 관리자 권한 획득 → Mimikatz LSASS 덤프. 5단계 재발방지: LAPS 도입 + GPO 제한 그룹 정리 + 퇴사자 계정 회수 | ② 수신 직원(`EMP-014`)에게 로컬 관리자 직접 부여(크랙 결과 불필요, 킬체인 단절), ③ IT 관리자 도메인 세션 잔존(Token Impersonation, 별도 도구·복잡도 증가) | 사용자 확정(2026-12-05). Kerberoasting → 크랙 → 로컬관리자 → LSASS 연쇄가 가장 자연스럽고, 퇴사자 계정 미회수의 위험을 직접 증명(ISMS-P 2.2.5·2.5.1) |
 | D-36 | 피싱 메일 전달 경로 | 1단계에서 장악한 웹 EC2(`skylogis` 셸, `10.30.20.10`)에서 `swaks`로 hMailServer(`SKY-DC01`, `10.20.30.10:25`)에 직접 발송. `OPT_WG` 방화벽 규칙 G3-1(`H_WEB → H_DC : 25/TCP` Pass) 추가 — 포털 알림 메일 업무로 정당화되는 "설정 미흡" 기준선. hMailServer IP 허용 범위에 `10.30.20.10` 추가. 5단계 재발방지: `OPT_WG` 25 규칙 삭제 + hMailServer SMTP 인증 필수화 | ② `SKY-FW01` WAN 25 포트포워딩(계획서 v2.0 "WAN 노출 금지" 위반), ③ 업무망 내부 발송 모사(외부 공격자 경로 재현 불가, 단계 간 연결 소멸) | 사용자 확정(2026-12-05). 1단계(웹 셸)→2단계(피싱)의 단계 간 의존이 킬체인 핵심 연결고리. 공격자가 정상 인프라를 악용하는 현실적 시나리오 |
+| D-37 | 코드 레포 운영 방식 | 통합 코드 레포 `skylogis-project/`는 마지막에 하나로 합친다. 그 전까지 파트별 개인 레포로 운영하되, 레포 안의 경로를 처음부터 통합 레포의 최종 경로로 둔다. 클라우드 파트: `infra/cloud/terraform/`·`infra/cloud/bootstrap/`(레포 `skylogis-cloud-terraform`), `infra/cloud/portal/`(레포 `skylogis-cloud-portal`). `.gitignore`·`.gitattributes`는 레포 루트가 아니라 파트 폴더 안에 둔다(병합 시 충돌 방지). `.github/workflows/`만 GitHub 규칙상 루트 | 레포 `skylogis-infra`(`terraform/`·`bootstrap/`)·`skylogis-portal`(루트에 바로 소스) | 사용자 확정(2026-12-05) |
 
 ## 2. 미정 사항 (O-xx) — 담당자 확정 필요
 
@@ -118,3 +119,4 @@ stateDiagram-v2
 | 2026-12-05 | D-34 Defender 실시간 보호 끔 확정(O-08 종결): GPO `DisableRealtimeMonitoring` | R-DOC |
 | 2026-12-05 | D-35 LSASS 로컬 관리자 경로 확정(O-04 종결): `GG_ITOps` → 로컬 Administrators + 크랙한 `EMP-011` | R-DOC |
 | 2026-12-05 | D-36 피싱 메일 전달 경로 확정(O-01 종결): 웹 EC2 경유 `swaks` + `OPT_WG` G3-1 25/TCP | R-DOC |
+| 2026-12-05 | D-37 코드 레포 운영 방식 확정: 파트별 개인 레포 + 최종 경로 선배치, 클라우드는 `infra/cloud/{terraform,bootstrap,portal}/` | R-DOC |

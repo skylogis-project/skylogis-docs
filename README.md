@@ -1,6 +1,6 @@
 # skylogis-docs
 
-하늘로지스(Sky Logis) 하이브리드 환경 침해사고 원인 분석 및 대응방안 도출 프로젝트의 **공통 설계 문서** 레포다. 코드 레포(`infra/`, `attack/`, `dfir/`, `ai/`, `remediation/`, `deliverables/`, 생성 예정)와 1:1로 대응한다.
+하늘로지스(Sky Logis) 하이브리드 환경 침해사고 원인 분석 및 대응방안 도출 프로젝트의 **공통 설계 문서** 레포다. 코드 레포(`infra/`, `attack/`, `dfir/`, `ai/`, `remediation/`, `deliverables/`, 생성 예정)와 1:1로 대응한다. 코드는 마지막에 `skylogis-project/` 하나로 합치며, 그 전까지는 파트별 레포로 운영하되 레포 안 경로를 최종 경로와 똑같이 둔다(D-37).
 
 - 기간: 2026-12-02 ~ 2026-12-28 (4주) · 팀: 3명
 - 계획 개요: [`00-ssot/project-plan.md`](00-ssot/project-plan.md) (계획서 v2.0에서 출발한 살아 있는 문서, 원문은 커밋 `d4d1f55`)
