@@ -24,7 +24,7 @@
 | --- | --- | --- | --- | --- | --- |
 | `Administrator` | — | Domain Admins | 활성 | `Sky@1234` | AD 구축·관리. 3단계 PtH 최종 목표. DC DSRM 복구 암호 동일(`Sky@1234`). 노션 '계정 정보' 반영, 사용자 확정 2026-12-05 |
 | `EMP-001` | 이준호 / `lee.jh@skylogis.co` | 물류운영팀, `GG_Logistics` | 활성 | `<미정: R-WIN>` | 2단계 **발신자 사칭 대상** (주소만 위조, 계정 자체는 미사용) |
-| `[미정 O-03]` | 경영지원팀 `EMP-013`~`EMP-017` 중 1명 | 경영지원팀, `GG_Finance` | 활성 | `<미정: R-WIN>` | 2단계 **피싱 수신자**, `SKY-PC01` 로그온 사용자 |
+| `EMP-014` | 강현우 / `kang.hw@skylogis.co` (D-33) | 경영지원팀, `GG_Finance` | 활성 | `<미정: R-WIN>` | 2단계 **피싱 수신자**, `SKY-PC01` 일상 로그온 사용자. 결산 실무 담당 |
 | `EMP-011` | 김정훈 / `kim.jh2@skylogis.co` | IT운영팀, `GG_ITOps` (퇴사 처리 누락) | **활성 유지** (미삭제·미비활성) | `<미정>` — **rockyou.txt에 있는 약한 암호 필수** | 3단계 Kerberoasting 크랙 대상 (퇴사자 SPN) |
 | `svc_backup` | 백업 서비스 | **Domain Admins** (과도 권한), SPN 등록 | 활성, 암호 만료 없음 | `<미정>` — **rockyou.txt에 있는 약한 암호 필수** | 3단계 Kerberoasting → DC 장악. `[미정 O-02]` 백업 작업 연계 |
 | `svc_wms` | WMS 연동 서비스 | Domain Users, SPN 등록 | 활성 | `<미정>` — **25자 이상 무작위(크랙 불가)** | 정상 서비스 4769 기준선, 크랙 실패 대조군 |
@@ -101,7 +101,7 @@ flowchart LR
 
 | 메일박스 | 용도 | 비밀번호 (실습용) |
 | --- | --- | --- |
-| 피싱 수신자 `[미정 O-03]@skylogis.co` | `SKY-PC01` Thunderbird IMAP | `<미정: R-WIN>` |
+| `kang.hw@skylogis.co` (EMP-014 강현우, D-33) | `SKY-PC01` Thunderbird IMAP | `<미정: R-WIN>` |
 | `lee.jh@skylogis.co` | 사칭 발신 주소 (정상 메일 기준선용 메일박스) | `<미정: R-WIN>` |
 | `finance@skygroup.co` | 외부 모기업 주소 (메일박스 없음, 시나리오 표기용) | — |
 

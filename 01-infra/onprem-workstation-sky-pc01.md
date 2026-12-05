@@ -11,7 +11,7 @@
 | OS | Windows 10 22H2 (Pro 또는 Enterprise) — EOL 운영 자체가 진단 대상 |
 | 자원 | 2 vCPU / 6GiB / 80GB (노트북 A) |
 | 네트워크 | `10.20.20.10/24`, GW `10.20.20.1`, DNS `10.20.30.10` (D-13) |
-| 사용자 | 경영지원팀 `[미정 O-03]` (`GG_Finance`) — 일상 로그온 |
+| 사용자 | 경영지원팀 강현우 `EMP-014` / `kang.hw@skylogis.co` (`GG_Finance`, D-33) — 일상 로그온 |
 | 주 사용 관리자 | `SKYLOGIS\Administrator` (도메인). 평상시 주 로그온 (`accounts-registry.md` §4) |
 | 로컬 관리자 (보조) | `localadmin` (로컬, `accounts-registry.md` §4). `[미정 O-04]` LSASS 덤프용 로컬 관리자 확보 경로 |
 
