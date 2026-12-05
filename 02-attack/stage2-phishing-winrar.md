@@ -20,7 +20,7 @@
 | `SKY-PC01` WinRAR 6.22, Thunderbird ↔ hMailServer | `onprem-workstation-sky-pc01.md` |
 | hMailServer 로컬→로컬 인증 미요구 (발신 위조 허용) | `onprem-servers-dc-db-api.md` §1.4 |
 | `[미정 O-01]` Kali → hMailServer SMTP 전달 경로 | **확정 필요** — 후보: ① 웹 EC2 경유 릴레이(+`OPT_WG` 25 허용) ② WAN 포트포워딩(안전 원칙 충돌) ③ 내부 발송 모사 |
-| `[미정 O-08]` Defender 상태 | **확정 필요** |
+| Defender 실시간 보호 끔 (D-34, GPO `DisableRealtimeMonitoring`) | 확정 |
 | C2 출구: `WORK` W6(인터넷 허용) → Kali 리스너 | 기준선 |
 
 ## 3. 모사 파일 제작 원칙

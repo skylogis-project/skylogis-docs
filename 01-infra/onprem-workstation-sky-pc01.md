@@ -22,7 +22,7 @@
 | WinRAR | **6.22** (CVE-2023-38831, 6.23에서 수정) | 2단계 확장자 스푸핑 실행 | 최신 버전 업그레이드 |
 | 메일 클라이언트 | Thunderbird → `SKY-DC01` hMailServer (IMAP 143 / SMTP 587) | 피싱 수신 | 첨부 차단 정책 |
 | Credential Guard / LSA 보호 | 미적용 | 3단계 Mimikatz LSASS | 적용 |
-| Microsoft Defender | `[미정 O-08]` 실시간 보호 끔 또는 실습 폴더 예외 | 모사 도구 실행 가능성 | 정상화 |
+| Microsoft Defender | GPO `DisableRealtimeMonitoring = 1` — **실시간 보호 끔** (D-34). 보안 솔루션 미도입 중소기업 재현 | Mimikatz·SharpHound 등 도구 실행 가능 (2~3단계) | 실시간 보호 복원 + GPO 감사 |
 | 로컬 관리자 | `[미정 O-04]` | LSASS 접근 | LAPS·권한 축소 |
 | SMB 서명·NTLM | 기본값 (NTLM 허용) | 3단계 PtH | NTLM 제한 |
 

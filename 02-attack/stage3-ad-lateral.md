@@ -21,7 +21,7 @@
 | `EMP-011` 활성 + SPN + RC4 + rockyou 암호, `svc_backup` Domain Admins + SPN + RC4 + rockyou 암호 | `accounts-registry.md` §1.2~1.3 |
 | DC 감사 정책 4769·4662·4624·4776 | `onprem-servers-dc-db-api.md` §1.3 |
 | `[미정 O-04]` LSASS 덤프용 로컬 관리자 확보 경로 | **확정 필요** — 후보: ① `GG_ITOps`가 PC 로컬 Administrators(크랙한 `EMP-011` 사용) ② 수신 직원 로컬 관리자 ③ IT 관리자 세션 잔존 |
-| `[미정 O-08]` Defender 상태 | **확정 필요** |
+| Defender 실시간 보호 끔 (D-34, GPO `DisableRealtimeMonitoring`) | 확정 |
 
 ## 3. 수행 절차 (권장 순서)
 
