@@ -23,15 +23,15 @@
 | 계정 | 이름 / 메일 | 소속·권한 | 상태 | 비밀번호 (실습용) | 시나리오 용도 |
 | --- | --- | --- | --- | --- | --- |
 | `Administrator` | — | Domain Admins | 활성 | `Sky@1234` | AD 구축·관리. 3단계 PtH 최종 목표. DC DSRM 복구 암호 동일(`Sky@1234`). 노션 '계정 정보' 반영, 사용자 확정 2026-12-05 |
-| `EMP-001` | 이준호 / `lee.jh@skylogis.co` | 물류운영팀, `GG_Logistics` | 활성 | `<미정: R-WIN>` | 2단계 **발신자 사칭 대상** (주소만 위조, 계정 자체는 미사용) |
-| `EMP-014` | 강현우 / `kang.hw@skylogis.co` (D-33) | 경영지원팀, `GG_Finance` | 활성 | `<미정: R-WIN>` | 2단계 **피싱 수신자**, `SKY-PC01` 일상 로그온 사용자. 결산 실무 담당 |
-| `EMP-011` | 김정훈 / `kim.jh2@skylogis.co` | IT운영팀, `GG_ITOps` (퇴사 처리 누락) | **활성 유지** (미삭제·미비활성) | `<미정>` — **rockyou.txt에 있는 약한 암호 필수** | 3단계 Kerberoasting 크랙 대상 (퇴사자 SPN) |
-| `svc_backup` | 백업 서비스 | **Domain Admins** (과도 권한), SPN 등록 | 활성, 암호 만료 없음 | `<미정>` — **rockyou.txt에 있는 약한 암호 필수** | 3단계 Kerberoasting → DC 장악. 예약작업 `SkyLogis_DB_Backup`에 `backup_admin` 평문 credential 보관 (D-39) |
-| `svc_wms` | WMS 연동 서비스 | Domain Users, SPN 등록 | 활성 | `<미정>` — **25자 이상 무작위(크랙 불가)** | 정상 서비스 4769 기준선, 크랙 실패 대조군 |
+| `EMP-001` | 이준호 / `lee.jh@skylogis.co` | 물류운영팀, `GG_Logistics` | 활성 | `SkyUser01!` | 2단계 **발신자 사칭 대상** (주소만 위조, 계정 자체는 미사용) |
+| `EMP-014` | 강현우 / `kang.hw@skylogis.co` (D-33) | 경영지원팀, `GG_Finance` | 활성 | `SkyUser14!` | 2단계 **피싱 수신자**, `SKY-PC01` 일상 로그온 사용자. 결산 실무 담당 |
+| `EMP-011` | 김정훈 / `kim.jh2@skylogis.co` | IT운영팀, `GG_ITOps` (퇴사 처리 누락) | **활성 유지** (미삭제·미비활성) | `Password1` — rockyou.txt 약한 암호 | 3단계 Kerberoasting 크랙 대상 (퇴사자 SPN) |
+| `svc_backup` | 백업 서비스 | **Domain Admins** (과도 권한), SPN 등록 | 활성, 암호 만료 없음 | `Qwerty123` — rockyou.txt 약한 암호 | 3단계 Kerberoasting → DC 장악. 예약작업 `SkyLogis_DB_Backup`에 `backup_admin` 평문 credential 보관 (D-39) |
+| `svc_wms` | WMS 연동 서비스 | Domain Users, SPN 등록 | 활성 | `vK8$mQ2#xL9&nR4@wT7!pY1^jU` — 25자 무작위(크랙 불가) | 정상 서비스 4769 기준선, 크랙 실패 대조군 |
 
-### 1.3 SPN·암호화 설정 (제안 — R-WIN 확정)
+### 1.3 SPN·암호화 설정 (확정)
 
-| 계정 | SPN (제안) | `msDS-SupportedEncryptionTypes` | 의도 |
+| 계정 | SPN | `msDS-SupportedEncryptionTypes` | 의도 |
 | --- | --- | --- | --- |
 | `EMP-011` | `HTTP/sky-test01.skylogis.local` | `0x4` (RC4만) | 4769 암호화 유형 `0x17` 증적 확보 |
 | `svc_backup` | `backup/SKY-DC01.skylogis.local` | `0x4` (RC4만) | 동일 |
