@@ -170,9 +170,10 @@ FLUSH PRIVILEGES;
 | 항목 | 값 |
 | --- | --- |
 | 메서드 / 경로 | `GET /api/customer/{id}` |
-| `{id}` | 현재 정수. 실데이터 연동 시 `shipment_id`(또는 운송장 번호)로 확정 필요 |
+| `{id}` | 현재 정수. 배송 포털(skylogis-portal `CustomerApiClient`)은 `shipments.shipment_id`를 넣어 호출한다. API 쪽 확정은 R-DB가 확인 |
 | 현재 응답 | `501` `{"server":"SKY-API01","code":"CUSTOMER_DB_NOT_CONNECTED"}` (DB 연동 전 임시) |
 | 연동 후 | 수취인 이름·마스킹된 전화번호·주소 JSON. 요청자 인가(예: 내부 API 키 헤더) 추가 |
+| 포털이 읽는 응답 키 | `recipient_name`, `recipient_phone`, `address_line1` (`shipment_recipients` 열 이름과 같음). 포털은 받은 값을 한 번 더 마스킹해 표시하고, `501`·연결 실패 시 "수취인 정보 조회 불가"로 표시한 뒤 배송 조회는 계속한다 |
 | 접근 통제 | 네트워크: 웹 EC2만 / 애플리케이션 인증: 미구현 (기준선 미흡) |
 
 ### 3.3 로깅·감사
