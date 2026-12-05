@@ -16,7 +16,7 @@
 | 파일 | 버전 | 경로 | SHA-256 | 기록 UTC | 기록자 | DB 반영 |
 | --- | --- | --- | --- | --- | --- | --- |
 | `skylogis_waybill_form.zip` | 1.0 | `/var/www/skylogis/downloads/` | `<구축 시 기록>` | | R-AWS | `portal_downloads.sha256`, `published_at` |
-| 모기업 제출 결산 파일 `[미정 O-05]` | 2026-12 | `<위치>` | `<구축 시 기록>` | | R-WIN | — |
+| `모기업_결산_202612.xlsx` (D-37) | 2026-12 | `\\SKY-DC01\Finance\` | `<구축 시 기록>` | | R-WIN | — |
 | `skylogis-portal.jar` | Log4j 2.14.1 | `/opt/skylogis/` | `<배포 시 기록>` | | R-AWS | — |
 
 ```sql

@@ -86,7 +86,7 @@ flowchart LR
 | 3 | `9000301` | Suricata | Kerberos 약한 암호화(RC4) TGS 다수 | 경보 | T1558.003 | V3-02 |
 | 3 | `9000302` | Suricata | 업무망 → DC `ADMIN$`/`C$` SMB 공유 접근 | 경보 | T1021.002 | V3-04 |
 | 4 | `100401` | Wazuh | FIM `downloads/` 변경·추가 (550/553/554 자식) | 경보 L12 | T1189 | V4-01 |
-| 4 | `100402` | Wazuh | 결산 폴더 FIM 변경 (`[O-05]` 위치) | 경보 L10 | T1565.001 | V4-03 |
+| 4 | `100402` | Wazuh | 결산 폴더 FIM 변경 (`\\SKY-DC01\Finance`, D-37) | 경보 L10 | T1565.001 | V4-03 |
 | 5 | `100500` / `100501` | Wazuh | Sysmon 11 `*.SKYLOCK` 기본(L3) → 60초 내 20건 이상(L13) | 경보 | T1486 | V5-03 |
 | 5 | `100502` | Wazuh | Security 1102 / System 104 | 경보 L12 | T1070.001 | V5-04 |
 | 5 | `100503` | Wazuh | auditd `skylogis_log_tamper` | 경보 L10 | T1070 | — |

@@ -33,7 +33,7 @@ flowchart LR
 | DNS | AD 통합 영역, 전달자 → `10.20.30.1` |
 | 시각 | `w32tm /config /manualpeerlist:10.20.30.1 /syncfromflags:manual /reliable:yes`, VM 시간 동기화 끔 |
 | 메일 | hMailServer — 도메인 `skylogis.co`, SMTP 25/587, IMAP 143 |
-| 파일 공유 | `[미정 O-05]` `\\SKY-DC01\Finance` (경영지원팀 `GG_Finance` 읽기·쓰기) — 4단계 결산 파일 후보 |
+| 파일 공유 | `\\SKY-DC01\Finance` — 경영지원팀 `GG_Finance` 읽기·쓰기, `Domain Admins` 모든 권한 (D-37). 더미 `모기업_결산_202612.xlsx` 배치. 4단계 오염 대상, Wazuh FIM 감시 |
 | 자원 | 2 vCPU / 4GiB / 64GB |
 
 ### 1.2 계정·그룹 구성
