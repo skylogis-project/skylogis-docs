@@ -101,8 +101,8 @@ flowchart LR
 
 | 메일박스 | 용도 | 비밀번호 (실습용) |
 | --- | --- | --- |
-| `kang.hw@skylogis.co` (EMP-014 강현우, D-33) | `SKY-PC01` Thunderbird IMAP | `<미정: R-WIN>` |
-| `lee.jh@skylogis.co` | 사칭 발신 주소 (정상 메일 기준선용 메일박스) | `<미정: R-WIN>` |
+| `kang.hw@skylogis.co` (EMP-014 강현우, D-33) | `SKY-PC01` Thunderbird IMAP | `SkyMail14!` |
+| `lee.jh@skylogis.co` | 사칭 발신 주소 (정상 메일 기준선용 메일박스) | `SkyMail01!` |
 | `finance@skygroup.co` | 외부 모기업 주소 (메일박스 없음, 시나리오 표기용) | — |
 
 ## 3. 데이터베이스 계정 (`SKY-DB01` · `skylogis_db`)
