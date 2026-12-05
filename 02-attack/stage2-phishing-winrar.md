@@ -1,12 +1,13 @@
 # 2단계 — 결산 사칭 표적 피싱 · 업무 PC 거점 확보 (②)
 
-> **담당:** R-ATK (+ R-ONP 지원) · **코드:** `attack/stage2-phishing-winrar/` (`swaks-send-phishing.sh`, `build-cve-2023-38831.py`, `c2-listener.sh`) · **ATT&CK:** T1566.001, T1204.002, T1203, T1036.007, T1059.001, T1059.003, T1071.001
+> **담당:** R-ATK (+ R-WIN 지원) · **코드:** `attack/stage2-phishing-winrar/` (`swaks-send-phishing.sh`, `build-cve-2023-38831.py`, `c2-listener.sh`) · **ATT&CK:** T1566.001, T1204.002, T1203, T1036.007, T1059.001, T1059.003, T1071.001
 
 ## 1. 시나리오
 
 | 항목 | 값 |
 | --- | --- |
 | 사칭 발신자 | 물류운영팀 이준호 `lee.jh@skylogis.co` (`EMP-001`) — 1단계 `employees`에서 수집 |
+| 피해자 역할 (사람) | `SKY-PC01` 앞에서 메일을 열고 압축을 실행하는 팀원. 공격 실행자와 다른 사람이 맡는다(`../00-ssot/wbs-schedule.md` §1.4) |
 | 수신자 | 경영지원팀 `[미정 O-03]` (`EMP-013`~`EMP-017` 중 1명), `SKY-PC01` 사용자 |
 | 프리텍스트 | "하늘그룹 재무팀에서 결산 누락분 긴급 요청 — 첨부 패키지 확인 후 오늘 중 회신 바랍니다" (모기업 `finance@skygroup.co` 요청을 전달하는 형식) |
 | 첨부 | `2025년 12월 결산 제출 패키지.zip` (계획서 v2.0 표기 그대로) |

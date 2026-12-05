@@ -52,6 +52,8 @@ flowchart LR
 | D-27 | 안전 원칙 S-06 문구 | 공개 레드팀 도구는 랩 자산 대상으로만 허용, 야생 샘플·실제 암호화 랜섬웨어·자가 전파 코드 금지, 자체 페이로드는 무해한 동작만 | "실제 악성코드 금지, 에뮬레이션·모사 파일만" (모호해 Mimikatz 등 계획된 도구와 충돌) | 사용자 확정(2026-12-05) |
 | D-28 | AI 작업 규칙 체계 | `AGENTS.md`를 작업 규칙 정본으로 두고 `CLAUDE.md`는 `@AGENTS.md` import만. AI는 `skylogis-docs/`에서 실행, 커밋은 자유·push는 사람 요청 시에만. 링크 검사 `tools/check-links.mjs` 추가 | 규칙을 README와 AGENTS에 나눠 기술, AI 커밋 권한 미정 | 사용자 확정(2026-12-05). 하위 에이전트 검토 2회 반영 |
 | D-29 | 지원 AI 도구 | Claude Code·Gemini CLI·Codex가 같은 `AGENTS.md`를 읽게 함: Codex는 직접, Claude Code는 `CLAUDE.md`(`@AGENTS.md`), Gemini CLI는 `GEMINI.md`(`@./AGENTS.md`). Gemini는 `.gemini/settings.json`의 `context.fileName` 대신 import 방식 채택. `AGENTS.md`는 30KB 이하 유지 | Gemini `context.fileName` 설정 방식, 도구별 규칙 파일 따로 작성 | 사용자 요청(2026-12-05). 근거: Gemini CLI 문서(신뢰하지 않는 폴더에서는 프로젝트 `.gemini/settings.json`을 읽지 않음, `@` import 지원), Codex 문서(Git 루트→실행 위치로 `AGENTS.md` 탐색, 기본 32KiB 제한) |
+| D-30 | 팀 역할 체계 | 기능 단위 역할 코드 12개(R-PM·DOC·AWS·NET·WIN·DB·SIEM·AI·ATK·DFIR·REM·ISMS) + R-ALL, 파트마다 정·부 담당, WBS 작업과 문서 머리말 양쪽에 배정. 사람 이름은 `wbs-schedule.md` §1에만 쓴다 | 역할 코드 4개(R-CLD·ONP·SOC·ATK), README R&R 표 | 사용자 확정(2026-12-05). 코드 목록은 사용자 승인 11개에 산출물 5~7·컴플라이언스 정 담당을 담기 위해 R-ISMS를 추가 |
+| D-31 | AI 노드 설계 | `SKY-AI01` = 노트북 C(ASUS TUF A14 `FA401UU-RG032`)에 Ubuntu 24.04 직접 설치(VM 아님), USB 유선랜 `10.20.40.20`. 입력은 Wazuh `alerts.json` 단일(SSH/SCP 22, 인덱서 9200 미사용), S3 증거 로그는 AI 입력 제외. Ollama 모델 `skylogis-qwen3:8b`·`skylogis-exaone:7.8b`·`skylogis-fsec:8b`(Foundation-Sec 1.1), `num_gpu 99`. D-15의 노트북 C 호스트 주소 `10.20.40.203`은 폐기 | 인덱서 `ai_reader` 9200 조회, 노트북 C VM + 호스트 `.203`, 모델 미정(O-09) | 원본 05 세부계획서 V1.2·06 가이드·07 실측 기록(사용자 제공 2026-12-05) |
 
 ## 2. 미정 사항 (O-xx) — 담당자 확정 필요
 
@@ -69,16 +71,16 @@ stateDiagram-v2
 
 | ID | 항목 | 담당 | 후보안 | 영향 문서 | 상태 |
 | --- | --- | --- | --- | --- | --- |
-| O-01 | 2단계 피싱 메일 전달 경로 (외부 Kali → `SKY-DC01` hMailServer SMTP) | 공격 담당 | ① 장악한 웹 EC2 경유 + `OPT_WG` `10.30.20.10→10.20.30.10:25` 허용(포털 알림 메일 업무로 정당화) ② `SKY-FW01` WAN 25 포트포워딩(계획서 v2.0 10장 'WAN 직접 노출 금지'와 충돌) ③ 업무망 내부 발송 모사 | `02-attack/stage2`, `01-infra/onprem-pfsense-suricata` | 미정 |
-| O-02 | 5단계 고객정보 덤프 경로 (DA 장악 후 `shipment_recipients` 접근) | 공격 담당 | ① DC의 `svc_backup` 백업 예약작업에 DB 백업 계정 평문 → 서버망에서 3306 직접 덤프 ② `SKY-API01`의 `customer_api` 자격증명 탈취 ③ `SKY-DB01` OS 접근 후 로컬 관리자 덤프 | `02-attack/stage5`, `01-infra/onprem-servers-dc-db-api` | 미정 |
-| O-03 | 피싱 수신 직원 (`SKY-PC01` 사용자) | 공격 담당 | 경영지원팀 `EMP-013`~`EMP-017` 중 1명 | `accounts-registry`, `stage2` | 미정 |
-| O-04 | 업무 PC에서 LSASS 덤프에 필요한 로컬 관리자 권한 확보 경로 | 공격 담당 + 온프레미스 담당 | ① `GG_ITOps`(→ `EMP-011`)가 PC 로컬 Administrators ② 수신 직원에게 로컬 관리자 부여(설정 미흡) ③ IT 관리자 도메인 세션 잔존 | `stage3`, `onprem-workstation-sky-pc01` | 미정 |
-| O-05 | 모기업 제출 결산 파일 위치·제출 경로 | 공격 담당 | ① `\\SKY-DC01\Finance` 공유 폴더 ② `SKY-PC01` 로컬 ③ 메일 첨부 발송 모사 | `stage4`, `integrity-wateringhole` | 미정 |
-| O-06 | 1단계 JNDI 콜백(LDAP 1389·HTTP·리버스셸) 수신 경로 — Kali가 교육장 NAT 뒤에 있음 | 공격 담당 + 클라우드 담당 | 교육장 공유기 포트포워딩 / 휴대폰 핫스팟 공인 IP / 기타. AWS 중계 EC2는 미사용 확정 | `stage1`, `cloud-aws-web-dmz` | 미정 |
-| O-07 | 5단계 유출 채널 (`nc` / `curl` / DNS 터널링) 출발 호스트·도착지 | 공격 담당 | O-02 결정에 종속 | `stage5`, `suricata-wazuh-rules` | 미정 |
-| O-08 | `SKY-PC01`·`SKY-DC01` Microsoft Defender 상태 | 온프레미스 담당 | 실시간 보호 끔(설정 미흡 재현) / 실습 폴더 예외 / 유지 후 우회 없음(재현 불가 위험) | `onprem-workstation-sky-pc01`, `stage2~3` | 미정 |
-| O-09 | 노트북 C 사양 및 로컬 LLM 모델 | 관제·AI 담당 | 사양 확인 후 7B~14B 양자화 모델 선정 | `04-ai` | 미정 |
-| O-10 | 팀원 3명 이름·역할 배정 | 팀 | `wbs-schedule.md` §1 담당자 열 | `wbs-schedule` | 미정 |
+| O-01 | 2단계 피싱 메일 전달 경로 (외부 Kali → `SKY-DC01` hMailServer SMTP) | R-ATK | ① 장악한 웹 EC2 경유 + `OPT_WG` `10.30.20.10→10.20.30.10:25` 허용(포털 알림 메일 업무로 정당화) ② `SKY-FW01` WAN 25 포트포워딩(계획서 v2.0 10장 'WAN 직접 노출 금지'와 충돌) ③ 업무망 내부 발송 모사 | `02-attack/stage2`, `01-infra/onprem-pfsense-suricata` | 미정 |
+| O-02 | 5단계 고객정보 덤프 경로 (DA 장악 후 `shipment_recipients` 접근) | R-ATK | ① DC의 `svc_backup` 백업 예약작업에 DB 백업 계정 평문 → 서버망에서 3306 직접 덤프 ② `SKY-API01`의 `customer_api` 자격증명 탈취 ③ `SKY-DB01` OS 접근 후 로컬 관리자 덤프 | `02-attack/stage5`, `01-infra/onprem-servers-dc-db-api` | 미정 |
+| O-03 | 피싱 수신 직원 (`SKY-PC01` 사용자) | R-ATK | 경영지원팀 `EMP-013`~`EMP-017` 중 1명 | `accounts-registry`, `stage2` | 미정 |
+| O-04 | 업무 PC에서 LSASS 덤프에 필요한 로컬 관리자 권한 확보 경로 | R-ATK + R-WIN | ① `GG_ITOps`(→ `EMP-011`)가 PC 로컬 Administrators ② 수신 직원에게 로컬 관리자 부여(설정 미흡) ③ IT 관리자 도메인 세션 잔존 | `stage3`, `onprem-workstation-sky-pc01` | 미정 |
+| O-05 | 모기업 제출 결산 파일 위치·제출 경로 | R-ATK | ① `\\SKY-DC01\Finance` 공유 폴더 ② `SKY-PC01` 로컬 ③ 메일 첨부 발송 모사 | `stage4`, `integrity-wateringhole` | 미정 |
+| O-06 | 1단계 JNDI 콜백(LDAP 1389·HTTP·리버스셸) 수신 경로 — Kali가 교육장 NAT 뒤에 있음 | R-ATK + R-AWS | 교육장 공유기 포트포워딩 / 휴대폰 핫스팟 공인 IP / 기타. AWS 중계 EC2는 미사용 확정 | `stage1`, `cloud-aws-web-dmz` | 미정 |
+| O-07 | 5단계 유출 채널 (`nc` / `curl` / DNS 터널링) 출발 호스트·도착지 | R-ATK | O-02 결정에 종속 | `stage5`, `suricata-wazuh-rules` | 미정 |
+| O-08 | `SKY-PC01`·`SKY-DC01` Microsoft Defender 상태 | R-WIN | 실시간 보호 끔(설정 미흡 재현) / 실습 폴더 예외 / 유지 후 우회 없음(재현 불가 위험) | `onprem-workstation-sky-pc01`, `stage2~3` | 미정 |
+| O-09 | 노트북 C 사양 및 로컬 LLM 모델 | R-AI | 사양 확인 후 7B~14B 양자화 모델 선정 | `04-ai` | 종결 → D-31 |
+| O-10 | 팀원 3명 이름·역할 배정 | 팀 | `wbs-schedule.md` §1 담당자 열 | `wbs-schedule` | 종결 → D-30 |
 
 ## 3. 참조 문서 개정 필요 목록
 
@@ -104,3 +106,4 @@ stateDiagram-v2
 | 2026-12-05 | D-26 문서 체계 전환: 우선순위 규칙을 "값의 소유 문서" 방식으로 변경 | 문서 담당 |
 | 2026-12-05 | D-27 S-06 문구 명확화, D-28 AGENTS 정본화·CLAUDE.md·AI 커밋 권한, O 표에 상태 열 추가 | 문서 담당 |
 | 2026-12-05 | D-29 Claude Code·Gemini CLI·Codex 공통 규칙 적용 (`GEMINI.md` 추가) | 문서 담당 |
+| 2026-12-05 | D-30 팀 역할 재설계(O-10 종결), D-31 AI 노드 설계 반영(O-09 종결, 원본 05·06·07 문서 반영) | R-DOC |

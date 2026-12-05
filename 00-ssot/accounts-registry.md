@@ -22,14 +22,14 @@
 
 | 계정 | 이름 / 메일 | 소속·권한 | 상태 | 비밀번호 (실습용) | 시나리오 용도 |
 | --- | --- | --- | --- | --- | --- |
-| `Administrator` | — | Domain Admins | 활성 | `<미정: 온프레미스 담당>` | AD 구축·관리. 3단계 PtH 최종 목표 |
-| `EMP-001` | 이준호 / `lee.jh@skylogis.co` | 물류운영팀, `GG_Logistics` | 활성 | `<미정: 온프레미스 담당>` | 2단계 **발신자 사칭 대상** (주소만 위조, 계정 자체는 미사용) |
-| `[미정 O-03]` | 경영지원팀 `EMP-013`~`EMP-017` 중 1명 | 경영지원팀, `GG_Finance` | 활성 | `<미정: 온프레미스 담당>` | 2단계 **피싱 수신자**, `SKY-PC01` 로그온 사용자 |
+| `Administrator` | — | Domain Admins | 활성 | `<미정: R-WIN>` | AD 구축·관리. 3단계 PtH 최종 목표 |
+| `EMP-001` | 이준호 / `lee.jh@skylogis.co` | 물류운영팀, `GG_Logistics` | 활성 | `<미정: R-WIN>` | 2단계 **발신자 사칭 대상** (주소만 위조, 계정 자체는 미사용) |
+| `[미정 O-03]` | 경영지원팀 `EMP-013`~`EMP-017` 중 1명 | 경영지원팀, `GG_Finance` | 활성 | `<미정: R-WIN>` | 2단계 **피싱 수신자**, `SKY-PC01` 로그온 사용자 |
 | `EMP-011` | 김정훈 / `kim.jh2@skylogis.co` | IT운영팀, `GG_ITOps` (퇴사 처리 누락) | **활성 유지** (미삭제·미비활성) | `<미정>` — **rockyou.txt에 있는 약한 암호 필수** | 3단계 Kerberoasting 크랙 대상 (퇴사자 SPN) |
 | `svc_backup` | 백업 서비스 | **Domain Admins** (과도 권한), SPN 등록 | 활성, 암호 만료 없음 | `<미정>` — **rockyou.txt에 있는 약한 암호 필수** | 3단계 Kerberoasting → DC 장악. `[미정 O-02]` 백업 작업 연계 |
 | `svc_wms` | WMS 연동 서비스 | Domain Users, SPN 등록 | 활성 | `<미정>` — **25자 이상 무작위(크랙 불가)** | 정상 서비스 4769 기준선, 크랙 실패 대조군 |
 
-### 1.3 SPN·암호화 설정 (제안 — 온프레미스 담당 확정)
+### 1.3 SPN·암호화 설정 (제안 — R-WIN 확정)
 
 | 계정 | SPN (제안) | `msDS-SupportedEncryptionTypes` | 의도 |
 | --- | --- | --- | --- |
@@ -101,8 +101,8 @@ flowchart LR
 
 | 메일박스 | 용도 | 비밀번호 (실습용) |
 | --- | --- | --- |
-| 피싱 수신자 `[미정 O-03]@skylogis.co` | `SKY-PC01` Thunderbird IMAP | `<미정: 온프레미스 담당>` |
-| `lee.jh@skylogis.co` | 사칭 발신 주소 (정상 메일 기준선용 메일박스) | `<미정: 온프레미스 담당>` |
+| 피싱 수신자 `[미정 O-03]@skylogis.co` | `SKY-PC01` Thunderbird IMAP | `<미정: R-WIN>` |
+| `lee.jh@skylogis.co` | 사칭 발신 주소 (정상 메일 기준선용 메일박스) | `<미정: R-WIN>` |
 | `finance@skygroup.co` | 외부 모기업 주소 (메일박스 없음, 시나리오 표기용) | — |
 
 ## 3. 데이터베이스 계정 (`SKY-DB01` · `skylogis_db`)
@@ -129,11 +129,11 @@ flowchart LR
 
 | 자산 | 접속 방식 / URL | 계정 | 비밀번호 (실습용) | 비고 |
 | --- | --- | --- | --- | --- |
-| `SKY-FW01` | Web UI `https://10.20.40.1` (관리자 호스트 `10.20.40.201`에서만) | `admin` | `<미정: 온프레미스 담당>` | FW/IDS·WireGuard |
-| `SKY-SIEM01` | Dashboard `https://10.20.40.10` | `admin` | `<미정: 관제 담당>` | SIEM |
-| `SKY-SIEM01` 인덱서 | `https://10.20.40.10:9200` | `ai_reader` (읽기 전용 역할, `wazuh-alerts-*`·`wazuh-archives-*`) | `<미정: 관제 담당>` | `SKY-AI01` 전용 |
+| `SKY-FW01` | Web UI `https://10.20.40.1` (관리자 호스트 `10.20.40.201`에서만) | `admin` | `<미정: R-NET>` | FW/IDS·WireGuard |
+| `SKY-SIEM01` | Dashboard `https://10.20.40.10` | `admin` | `<미정: R-SIEM>` | SIEM |
+| `SKY-SIEM01` AI 수집 계정 | SSH `10.20.40.10:22` (`SKY-AI01`에서만) | `<미정: R-SIEM>` (12/04 접속 확인, 계정명 미기록) | `<미정: R-SIEM>` | `alerts.json` 읽기 전용, 쓰기·sudo 없음 |
 | `SKY-SIEM01` OS | 콘솔 / SSH (관제망 내부) | `<미정>` | `<미정>` | Ubuntu 관리자 |
-| `SKY-AI01` OS | 콘솔 / SSH (관제망 내부) | `<미정>` | `<미정>` | Ubuntu 관리자 |
+| `SKY-AI01` OS | 노트북 C 콘솔 (관제망 격리 모드에서는 원격 접속 차단) | `<미정: R-AI>` | `<미정: R-AI>` | Ubuntu 관리자. OS 호스트명 `sky-ai01` |
 | `SKY-DB01` OS | 콘솔 / SSH | `<미정>` | `<미정>` | Ubuntu 관리자 |
 | `SKY-API01` OS | 콘솔 / SSH | `skyapi` | `<미정>` | 앱 경로 `/home/skyapi/skylogis-api` |
 | `SKY-PC01` 로컬 | 콘솔 | `Administrator` (로컬) | `<미정>` | `[미정 O-04]` 로컬 관리자 구성 |
@@ -141,7 +141,7 @@ flowchart LR
 | `skylogis-gw-ec2` | SSM Session Manager | IAM `skylogis-gw-role` | 해당 없음 | WireGuard 개인키는 SSM `/skylogis/*` |
 | 배송 포털 데모 로그인 | `https://skylogis.co/login` | `partner01` | `SkyPartner2026!` | DB 비의존 데모 인증 (JAR 기본값) |
 | AWS 계정 | 콘솔 / CLI | `<PLACEHOLDER>` | — | Access Key 기록 금지. CI는 OIDC Role만 사용 |
-| `kali-attacker` | 로컬 | `kali` | `<미정: 공격 담당>` | 공격자 머신 |
+| `kali-attacker` | 로컬 | `kali` | `<미정: R-ATK>` | 공격자 머신 |
 
 ## 5. 비밀값 보관 위치 (레포 밖)
 
@@ -150,5 +150,5 @@ flowchart LR
 | AWS 자격증명 | 각자 로컬 AWS CLI 프로필 (레포 금지) |
 | WireGuard 개인키 (AWS 측) | SSM Parameter Store `SecureString` `/skylogis/*` |
 | WireGuard 개인키 (pfSense 측) | `SKY-FW01` 설정 백업 파일 (레포 금지, `.gitignore`의 `*.key`) |
-| `terraform.tfvars` (허용 공인 IP 포함) | 클라우드 담당 로컬 + CI Secret `TFVARS` |
+| `terraform.tfvars` (허용 공인 IP 포함) | R-AWS 담당자 로컬 + CI Secret `TFVARS` |
 | 팀원 공인 IP | `terraform.tfvars`에만 기록 |

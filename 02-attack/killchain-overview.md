@@ -65,7 +65,7 @@ flowchart LR
 | 도메인 사용자 세션·리버스셸 → 3단계 정찰 | 2 |
 | Domain Admin 권한 → 결산 파일 접근, 5단계 DB 접근·로그 삭제 | 3 |
 
-## 4. 미정 사항 (공격 담당 확정 — `00-ssot/decision-log.md` §2)
+## 4. 미정 사항 (R-ATK가 후보 정리, R-PM이 확정 — `00-ssot/decision-log.md` §2)
 
 | ID | 내용 | 확정 기한 |
 | --- | --- | --- |
@@ -81,6 +81,7 @@ flowchart LR
 
 ## 5. 공격 수행 기록 규칙
 
+- 기록과 OFF 화면 캡처는 공격 실행자(R-ATK 정)가 한다. 담당자는 `../00-ssot/wbs-schedule.md` §1.4.
 - 각 행위의 **시작·종료 UTC**, 출발/도착 IP, 사용 계정, 명령(민감값 마스킹)을 `attack/` 실행 로그와 아래 표에 남긴다. 분석팀은 이 기록을 정답지로 쓰지 않고, 분석이 끝난 뒤 대조용으로만 연다.
 - 캡처는 `assets/attack-off/stage<N>-<순번>-<내용>.png`로 저장한다 (예: `stage1-03-employees-query.png`).
 - 공격 전 `00-ssot/safety-checklist.md` §2를 완료한다.

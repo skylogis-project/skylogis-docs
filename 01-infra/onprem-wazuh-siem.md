@@ -1,6 +1,6 @@
 # 관제망 — SKY-SIEM01 (Wazuh SIEM)
 
-> **담당:** R-SOC · **코드:** `infra/onprem/soc-wazuh/sky-wazuh/` (`ossec.conf`, `agent-install/`) · **상태:** 구축 진행 중 (2026-12-05)
+> **담당:** R-SIEM · **코드:** `infra/onprem/soc-wazuh/sky-wazuh/` (`ossec.conf`, `agent-install/`) · **상태:** 구축 진행 중 (2026-12-05)
 > AWS 웹·온프레미스 에이전트·pfSense/Suricata 로그를 한곳에 모으는 유일한 SIEM. 이 문서는 수집·보관·가시화 기준선이며, 팀 탐지 룰(룰 ON)은 `05-remediation/suricata-wazuh-rules.md`에 둔다.
 
 ## 1. 서버 구성
@@ -13,7 +13,7 @@
 | NIC2 | `10.20.40.10/24` — VMnet0 브리지(유선) → L2 스위치. 게이트웨이 없음 |
 | 정적 경로 (NIC2, 영구) | `10.20.0.0/16`, `10.30.0.0/16`, `10.99.0.0/30` via `10.20.40.1` |
 | 시각 | UTC, chrony `server 10.20.40.1`, 대시보드 `dateFormat:tz = UTC` |
-| 호스트 방화벽 | 1514/1515 ← 에이전트 IP만, 514/UDP ← `10.20.40.1`만, 443 ← `10.20.40.201~203`, 9200 ← `10.20.40.20`만, 22 기본 차단 |
+| 호스트 방화벽 | 1514/1515 ← 에이전트 IP만, 514/UDP ← `10.20.40.1`만, 443 ← `10.20.40.201`·`10.20.40.202`·`10.20.40.20`, 22 ← `10.20.40.20`(AI 수집 계정)과 관리자 호스트만, 9200은 외부 미노출 |
 
 검수: 재부팅 후 `ip route get 10.20.30.20` → `via 10.20.40.1 dev <NIC2> src 10.20.40.10`, `ip route get 10.30.20.10` 동일.
 
@@ -51,7 +51,7 @@ flowchart LR
   AR --> IX
   AL --> IX
   IX --> DS
-  IX -->|"ai_reader 9200"| AI["SKY-AI01"]
+  AL -->|"SSH · SCP 22"| AI["SKY-AI01"]
 ```
 
 | ID | 출처 | 방식 | 수집 로그 |
@@ -188,14 +188,24 @@ flowchart TB
 
 새 룰은 반드시 `wazuh-logtest`로 샘플 매칭을 확인한 뒤 매니저를 재시작한다.
 
+### 5.4 추가 검토 가시화 룰 (R-SIEM 판단)
+
+| 대상 | 문제 | 조치안 |
+| --- | --- | --- |
+| pfSense 단일 차단 패킷 | 기본 룰 `87700`은 level 0이라 `alerts.json`·AI 입력에 남지 않는다 | `<if_sid>87700</if_sid>` level 3 가시화 자식 룰 1개 추가 (ID `100092`) |
+
 ## 6. AI 서버 연동
+
+`SKY-AI01`은 인덱서(9200)를 쓰지 않고 `alerts.json` 파일을 SSH/SCP로 가져간다(D-31). Wazuh 설정은 바꾸지 않는다.
 
 | 항목 | 값 |
 | --- | --- |
-| 사용자 | 인덱서 내부 사용자 `ai_reader` |
-| 역할 | 인덱스 `wazuh-alerts-*`, `wazuh-archives-*`에 `read`·`search`만 |
-| 접근 | `SKY-AI01` `10.20.40.20` → `https://10.20.40.10:9200` (L2 직접, 호스트 방화벽으로 출발지 제한) |
-| 대안 | 인덱서 접근이 어려우면 `archives.json`을 시간 구간별로 잘라 SHA-256과 함께 전달 |
+| 수집 대상 | `/var/ossec/logs/alerts/alerts.json`, 일별 `.json.gz` |
+| 방식 | `SKY-AI01`(`10.20.40.20`) → `SKY-SIEM01` `22/TCP`, `scp`/`rsync` |
+| 계정 | 읽기 전용 OS 계정 (`accounts-registry.md` §4). `/var/ossec/logs/alerts/` 읽기 권한만 주고 쓰기·sudo는 주지 않는다 |
+| 방화벽 | §1 호스트 방화벽에서 22는 `10.20.40.20`과 관리자 호스트만 허용 |
+| 12/04 실측 | 관제망 격리 모드에서 SSH 접속 성공, `alerts.json` 6,075건 수집·파싱 실패 0 |
+| 주의 | AI 입력은 경보(level 3 이상)뿐이다. AI가 봐야 할 이벤트가 경보가 되지 않으면 §5.4처럼 가시화 룰을 추가한다 |
 
 ## 7. 구축 검수
 
@@ -206,5 +216,5 @@ flowchart TB
 | SOC-03 | 출처별 식별 가능한 정상 이벤트 1건씩 (웹 배송 조회, PC 로그온 4624, DC 4769, DB 쿼리, API 요청, FW 차단, Suricata 테스트 경보) | 발생지 원본과 `archives.json`·대시보드 사본이 시각·식별자로 1:1 대조 (ONP-04) |
 | SOC-04 | 가시화 룰 | `rule.id:100090`, `audit.key:web_app_exec` 검색 결과 ≥ 1 |
 | SOC-05 | 재부팅 전후 경로·수신 | 정적 경로 유지, 에이전트 재연결 (ONP-05) |
-| SOC-06 | `ai_reader`로 `SKY-AI01`에서 조회 | 검색 성공, 쓰기·삭제 거부 |
+| SOC-06 | `SKY-AI01`에서 AI 수집 계정으로 `alerts.json` `scp` | 수집 성공, 같은 계정으로 쓰기 시도 거부 |
 | SOC-07 | 디스크 여유 | archives 활성 후 하루 증가량 기록, 실습 기간 여유 확인 |

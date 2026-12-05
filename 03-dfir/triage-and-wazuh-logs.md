@@ -1,6 +1,6 @@
 # 초동대응 · 증거 수집 · Wazuh 로그 상관분석
 
-> **담당:** R-ALL (로그 상관분석 주관 R-SOC) · **코드:** `dfir/triage/` (`collect-evidence.ps1`, `evidence-hashes.sha256`), `dfir/wazuh-logs/` (`correlation-queries.md`, `sample-alerts/`) · **근거:** `../00-ssot/project-plan.md` §4(4단계)·§5.1
+> **담당:** R-DFIR (증거 수집은 자산 운영자별, 로그 상관분석은 R-DFIR 정·부 공동 — `wbs-schedule.md` §1.4) · **코드:** `dfir/triage/` (`collect-evidence.ps1`, `evidence-hashes.sha256`), `dfir/wazuh-logs/` (`correlation-queries.md`, `sample-alerts/`) · **근거:** `../00-ssot/project-plan.md` §4(4단계)·§5.1
 > 분석팀은 공격 기록(`02-attack/` 실행 로그)을 보지 않고 증거만으로 침입 경로를 재구성한다. 공격 기록은 분석 완료 후 대조용이다.
 
 ## 1. 초동대응 절차
@@ -26,20 +26,22 @@ flowchart LR
 
 ## 2. 증거 수집 순서와 방법 (휘발성 순)
 
-| # | 자산 | 증거 | 방법 | 비고 |
-| --- | --- | --- | --- | --- |
-| E1 | `SKY-PC01` | 메모리 | VMware 스냅샷(메모리 포함) → `.vmem`·`.vmsn` 복사 | Volatility 3 |
-| E2 | `SKY-DC01` | 메모리 | 동일 | LSASS·PtH 흔적 |
-| E3 | `SKY-PC01`, `SKY-DC01` | 네트워크·프로세스 상태 | `netstat -ano`, `tasklist /v`, `Get-Process` (스냅샷 직후) | 수집 명령 자체를 기록 |
-| E4 | 웹 EC2 | 휘발성 (선택) | SSM으로 `ps auxf`, `ss -tanp`, `/proc/<pid>/` 요약 | CloudTrail에 방어자 행위로 남음 |
-| E5 | 웹 EC2 | 디스크 | `sudo sync` → EBS 스냅샷 → `State == completed` → `chain_of_custody.csv` S3 업로드 | 완료 전 원복 금지 |
-| E6 | `SKY-PC01`, `SKY-DC01` | 디스크 | VM 종료 후 `.vmdk` 복제, 또는 KAPE 타깃 수집 (`$MFT`, `$J`, Prefetch, Amcache, EVTX, 레지스트리 하이브, 사용자 폴더) | EZ Tools |
-| E7 | `SKY-DB01`, `SKY-API01` | 로그·디스크 | `general.log`, `auth.log`, `audit.log`, `api.log` 복사 + VM 스냅샷 | |
-| E8 | `SKY-FW01` | 경계 로그 | `filterlog` 원본, Suricata `eve.json` (인터페이스별), 설정 백업 | |
-| E9 | `SKY-SIEM01` | 중앙 로그 | `alerts.json`, `archives.json` 해당 기간 분할 + 인덱스 스냅샷(선택) | 원본 삭제된 로그의 사본 |
-| E10 | AWS S3 | 클라우드 로그 | `alb-access/`, `alb-conn/`, `vpc-flow-web/`, `vpc-flow-gw/`, `r53-query/`, `cloudtrail/` 기간 다운로드 | |
-| E11 | 메일 | 피싱 원문 | hMailServer 로그 + 수신 메일 `.eml` + 첨부 `.zip` (격리 보관) | 악성 파일 분석 |
-| E12 | 포털·결산 파일 | 변조본 | 변조 `skylogis_waybill_form.zip`, 오염 결산 파일 사본 | 무결성 분석 |
+수집은 그 자산이 돌아가는 장비의 운영자가 한다(아래 "수집" 열). 증거 대장(§3) 기록과 수집 순서 지휘는 R-DFIR이 한다. 장비 운영자와 역할 코드의 사람은 `wbs-schedule.md` §1.1·§1.2.
+
+| # | 자산 | 증거 | 방법 | 수집 | 비고 |
+| --- | --- | --- | --- | --- | --- |
+| E1 | `SKY-PC01` | 메모리 | VMware 스냅샷(메모리 포함) → `.vmem`·`.vmsn` 복사 | 노트북 A 운영자 | Volatility 3 |
+| E2 | `SKY-DC01` | 메모리 | 동일 | 노트북 A 운영자 | LSASS·PtH 흔적 |
+| E3 | `SKY-PC01`, `SKY-DC01` | 네트워크·프로세스 상태 | `netstat -ano`, `tasklist /v`, `Get-Process` (스냅샷 직후) | 노트북 A 운영자 | 수집 명령 자체를 기록 |
+| E4 | 웹 EC2 | 휘발성 (선택) | SSM으로 `ps auxf`, `ss -tanp`, `/proc/<pid>/` 요약 | R-AWS | CloudTrail에 방어자 행위로 남음 |
+| E5 | 웹 EC2 | 디스크 | `sudo sync` → EBS 스냅샷 → `State == completed` → `chain_of_custody.csv` S3 업로드 | R-AWS | 완료 전 원복 금지 |
+| E6 | `SKY-PC01`, `SKY-DC01` | 디스크 | VM 종료 후 `.vmdk` 복제, 또는 KAPE 타깃 수집 (`$MFT`, `$J`, Prefetch, Amcache, EVTX, 레지스트리 하이브, 사용자 폴더) | 노트북 A 운영자 | EZ Tools |
+| E7 | `SKY-DB01`, `SKY-API01` | 로그·디스크 | `general.log`, `auth.log`, `audit.log`, `api.log` 복사 + VM 스냅샷 | 노트북 A 운영자 | |
+| E8 | `SKY-FW01` | 경계 로그 | `filterlog` 원본, Suricata `eve.json` (인터페이스별), 설정 백업 | 노트북 A 운영자 | |
+| E9 | `SKY-SIEM01` | 중앙 로그 | `alerts.json`, `archives.json` 해당 기간 분할 + 인덱스 스냅샷(선택) | 노트북 B 운영자 | 원본 삭제된 로그의 사본 |
+| E10 | AWS S3 | 클라우드 로그 | `alb-access/`, `alb-conn/`, `vpc-flow-web/`, `vpc-flow-gw/`, `r53-query/`, `cloudtrail/` 기간 다운로드 | R-AWS | |
+| E11 | 메일 | 피싱 원문 | hMailServer 로그 + 수신 메일 `.eml` + 첨부 `.zip` (격리 보관) | 노트북 A 운영자 | 악성 파일 분석 |
+| E12 | 포털·결산 파일 | 변조본 | 변조 `skylogis_waybill_form.zip`, 오염 결산 파일 사본 | R-AWS (결산 파일은 노트북 A 운영자) | 무결성 분석 |
 
 ## 3. 증거 관리 (Chain of Custody)
 

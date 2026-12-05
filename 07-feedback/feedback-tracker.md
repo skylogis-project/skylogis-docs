@@ -1,6 +1,6 @@
 # 피드백 반영 현황
 
-> 멘토·강사 피드백 원문(`feedback-0N-*.md`)의 항목별 반영 상태를 추적한다. 원문은 고치지 않고, 반영 여부·위치는 이 표에서만 관리한다.
+> 멘토·강사 피드백 원문(`feedback-0N-*.md`)의 항목별 반영 상태를 추적한다. 기록·갱신은 R-DOC, 반영 여부 결정은 R-PM이 한다(`../00-ssot/wbs-schedule.md` §1.4). 원문은 고치지 않고, 반영 여부·위치는 이 표에서만 관리한다.
 > 피드백 1~3차는 계획서 v2.0 합의(12/04) **이전**에 받은 것이라, 상당수는 v2.0과 현재 docs에 이미 반영되어 있다. 기준일 2026-12-05.
 > 상태: ✅ 반영 · 🔄 일부 반영 · ⏳ 미반영(검토 필요) · ℹ️ 참고(조치 없음)
 
@@ -47,7 +47,7 @@
 | FB2-04 | Log4j 하나만이면 단순, 다른 웹 취약점은? (추가는 자유) | ℹ️ | 현재 추가 없음. 진행 중 필요하면 `stage1`에 추가하고 decision-log에 기록 |
 | FB2-05 | 물류회사 업무 기준으로 자산 중요도 산정 | 🔄 | 초안 등급은 `deliverables-checklist.md` §2-3. 업무 영향(배송 조회 중단, 개인정보) 근거 보강 필요 |
 | FB2-06 | 자산 식별 엑셀 양식을 계획 단계에서 미리 작성 | 🔄 | `wbs-schedule.md` 1.2, 열 정의는 `deliverables-checklist.md` §2-3 |
-| FB2-07 | Atomic Red Team 검토, Windows라 도구가 매끄럽지 않을 수 있음 | ℹ️ | 공격 담당 리서치 |
+| FB2-07 | Atomic Red Team 검토, Windows라 도구가 매끄럽지 않을 수 있음 | ℹ️ | R-ATK 리서치 |
 | FB2-08 | AD는 중앙집중 구조, AD를 직접 구축해 보면 구성도·시나리오가 바뀔 수 있음 | ℹ️ | 바뀌면 소유 문서 수정 + decision-log D 항목 |
 | FB2-09 | AI를 억지로 끼운 느낌이 나지 않게 | 🔄 | 분석 파이프라인에 직접 결합하도록 설계(`04-ai` §2), 효과는 평가 지표(§4)로 제시 |
 | FB2-10 | 계획서가 너무 매끄럽고 인간미 없음 (AI 작성 티) | ⏳ | 보고서·발표 작성 시 팀원이 직접 다듬기 |
@@ -84,13 +84,13 @@ flowchart LR
 
 | ID | 결정할 내용 | 제안 담당 | 결정 시 갱신할 문서 |
 | --- | --- | --- | --- |
-| FB1-04 | 서버 관리자 PC 경유 여부 | R-ATK | `decision-log.md`, `stage3`, `hosts-and-network.md` |
-| FB1-09 | DC OS 버전 유지(2022) 또는 2016 | R-ONP | `hosts-and-network.md`, `onprem-servers-dc-db-api.md` |
-| FB1-12 | 로그인 반복 실패 탐지 룰 추가 | R-SOC | `suricata-wazuh-rules.md` |
+| FB1-04 | 서버 관리자 PC 경유 여부 | R-ATK → R-PM 결정 | `decision-log.md`, `stage3`, `hosts-and-network.md` |
+| FB1-09 | DC OS 버전 유지(2022) 또는 2016 | R-WIN | `hosts-and-network.md`, `onprem-servers-dc-db-api.md` |
+| FB1-12 | 로그인 반복 실패 탐지 룰 추가 | R-SIEM | `suricata-wazuh-rules.md` |
 | FB1-20 | 외주사 VPN 공급망 시나리오 추가 여부 | 팀 | `project-plan.md` §3, `02-attack/` |
 | FB2-10 | 산출물 문체 다듬기 | 팀 | 산출물 1·5·6·7 |
-| FB3-04 | 자체 제작 EXE 페이로드·리버싱 분석 | R-ATK, R-ONP | `stage2`, `memory-vol3-and-disk-eztools.md` |
-| FB3-05 | BloodHound용 추가 PC VM | R-ONP | `hosts-and-network.md`, `accounts-registry.md` |
+| FB3-04 | 자체 제작 EXE 페이로드·리버싱 분석 | R-ATK, R-DFIR | `stage2`, `memory-vol3-and-disk-eztools.md` |
+| FB3-05 | BloodHound용 추가 PC VM | R-WIN | `hosts-and-network.md`, `accounts-registry.md` |
 | FB3-07 | 발표 대본 | 팀 | `deliverables-checklist.md` |
 
 결정이 나면 이 표의 상태를 바꾸고, 값이나 시나리오가 바뀌는 결정은 `00-ssot/decision-log.md`에 D 항목으로 남긴다.

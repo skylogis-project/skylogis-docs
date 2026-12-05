@@ -1,6 +1,6 @@
 # 메모리(Volatility 3) · 디스크(EZ Tools) · 악성 파일 분석
 
-> **담당:** R-ONP 주관 (웹 EC2 디스크는 R-CLD) · **코드:** `dfir/memory-vol3/vol3-analysis.sh`, `dfir/disk-eztools/eztools-parse.ps1` · **근거:** `../00-ssot/project-plan.md` §5.1
+> **담당:** R-DFIR (웹 EC2 디스크는 R-AWS 담당자) · **코드:** `dfir/memory-vol3/vol3-analysis.sh`, `dfir/disk-eztools/eztools-parse.ps1` · **근거:** `../00-ssot/project-plan.md` §5.1
 > 분석은 증거 **사본**에서만 한다. 원본 해시는 `triage-and-wazuh-logs.md` §3 대장과 대조한다.
 
 ```mermaid

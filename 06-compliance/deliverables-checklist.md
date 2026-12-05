@@ -1,19 +1,19 @@
 # 최종 산출물 7종 진행 현황
 
-> **담당:** R-ALL · **근거:** `../00-ssot/project-plan.md` §6 · **저장:** 원본 파일은 `deliverables/<번호>-*/`(코드 레포) 또는 팀 공유 드라이브, 이 레포에는 상태·링크·검수 기준만 둔다(대용량·바이너리는 `.gitignore`).
+> **담당:** 산출물별 정·부 (아래 표, 정본은 `wbs-schedule.md` §1.5) · **근거:** `../00-ssot/project-plan.md` §6 · **저장:** 원본 파일은 `deliverables/<번호>-*/`(코드 레포) 또는 팀 공유 드라이브, 이 레포에는 상태·링크·검수 기준만 둔다(대용량·바이너리는 `.gitignore`).
 > 마감: 초안 12/23, 최종 12/24, 발표 12/28. 기준일 2026-12-05.
 
 ## 1. 현황표
 
 | # | 산출물 | 형식 | 주 입력 문서 | 담당 | 마감 | 상태 | 위치 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 발표자료 | `pptx` | `project-plan.md`, 구성도, `master-timeline-ioc.md`, `verification-off-vs-on.md` | R-ALL | 12/24 | ⏳ | `deliverables/01-presentation/` |
-| 2 | 시연 영상 | `video` (`mp4`) | `verification-off-vs-on.md` §6 | R-ALL | 12/24 | ⏳ | 레포 밖 (링크 `<URL>`) |
-| 3 | 자산 식별 대장 | `xlsx` | `00-ssot/hosts-and-network.md`, 자산 대장 초안 | R-ALL | 12/11 (초안) / 12/24 | 🔄 | `deliverables/03-asset-inventory/` |
-| 4 | 인프라 구성도 | `png`/`drawio` (발표자료 반영) | `assets/infra/architecture.png` | R-ALL | 12/04 / 12/24 개정 | ✅ (v2.0 합의본) | `deliverables/04-architecture-diagrams/` |
-| 5 | 침해사고 분석 결과 보고서 | `docx` | `03-dfir/` 전체, `04-ai/`, `pipa-ismsp-gap-diagnosis.md` | R-ALL | 12/21 (초안) / 12/24 | ⏳ | `deliverables/05-analysis-report/` |
-| 6 | 침해사고 예방 및 대응 지침 | `docx` | `company-profile.md` §3, `pipa-ismsp-gap-diagnosis.md` §2.2·§4 | R-ALL | 12/23 | ⏳ | `deliverables/06-isms-policy/` |
-| 7 | 침해사고 유형별 대응 매뉴얼 | `docx` | `02-attack/`, `03-dfir/`, `05-remediation/` | R-ALL | 12/24 | ⏳ | `deliverables/07-incident-manuals/` |
+| 1 | 발표자료 | `pptx` | `project-plan.md`, 구성도, `master-timeline-ioc.md`, `verification-off-vs-on.md` | 최락영 / 전원 | 12/24 | ⏳ | `deliverables/01-presentation/` |
+| 2 | 시연 영상 | `video` (`mp4`) | `verification-off-vs-on.md` §6 | 심수용 / 최락영 | 12/24 | ⏳ | 레포 밖 (링크 `<URL>`) |
+| 3 | 자산 식별 대장 | `xlsx` | `00-ssot/hosts-and-network.md`, 자산 대장 초안 | 구건호 / 심수용 | 12/11 (초안) / 12/24 | 🔄 | `deliverables/03-asset-inventory/` |
+| 4 | 인프라 구성도 | `png`/`drawio` (발표자료 반영) | `assets/infra/architecture.png` | 심수용 / 구건호 | 12/04 / 12/24 개정 | ✅ (v2.0 합의본) | `deliverables/04-architecture-diagrams/` |
+| 5 | 침해사고 분석 결과 보고서 | `docx` | `03-dfir/` 전체, `04-ai/`, `pipa-ismsp-gap-diagnosis.md` | 심수용 / 전원 | 12/21 (초안) / 12/24 | ⏳ | `deliverables/05-analysis-report/` |
+| 6 | 침해사고 예방 및 대응 지침 | `docx` | `company-profile.md` §3, `pipa-ismsp-gap-diagnosis.md` §2.2·§4 | 심수용 / 전원 | 12/23 | ⏳ | `deliverables/06-isms-policy/` |
+| 7 | 침해사고 유형별 대응 매뉴얼 | `docx` | `02-attack/`, `03-dfir/`, `05-remediation/` | 심수용 / 전원 | 12/24 | ⏳ | `deliverables/07-incident-manuals/` |
 
 ## 2. 산출물별 필수 구성과 검수 기준
 

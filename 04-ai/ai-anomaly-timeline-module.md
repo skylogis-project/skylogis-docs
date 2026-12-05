@@ -1,94 +1,165 @@
-# AI 활용 모듈 — 이상징후 탐지 · IOC · 타임라인 분석 보조
+# AI 활용 모듈 — 온프레미스 로컬 LLM 보안분석 (SKY-AI01)
 
-> **담당:** R-SOC · **코드:** `ai/` (`preprocessor/`, `pipeline/`, `outputs/`) · **자산:** `SKY-AI01` (`10.20.40.20`, 노트북 C) · **근거:** `../00-ssot/project-plan.md` §5.2
-> 문서·보고서 작성 보조가 아니라 **분석 파이프라인에 직접 결합**한다. AI 출력은 언제나 **초안**이며, 근거 증거 ID가 확인된 항목만 보고서에 들어간다.
+> **담당:** R-AI · **코드:** `ai/` (장비 작업 폴더 `~/skylogis-ai/`) · **근거:** `../00-ssot/project-plan.md` §5.2 · **상태:** 노드 구축·`alerts.json` 수집 확인 완료, 분석 파이프라인·대시보드 미착수 (기준일 2026-12-05)
+> 원본 "05 로컬 LLM 보안분석 도입 세부계획서 V1.2"를 이 문서로 합쳤다. 설치 절차는 [`local-llm-setup-guide.md`](local-llm-setup-guide.md), 실측값은 [`local-llm-build-log.md`](local-llm-build-log.md).
+> 문서 작성 보조가 아니라 **분석 파이프라인에 직접 결합**한다. AI 출력은 언제나 **초안**이며, 근거 ID가 확인된 항목만 보고서에 들어간다.
 
-## 1. 설계 결정
+## 1. 도입 목적과 원칙
+
+### 1.1 왜 로컬 LLM인가
+
+DFIR 원시 로그에는 고객·임직원 개인정보(`shipment_recipients`, `employees`), 노출된 자격증명(설정파일 DB 계정, 탈취된 AD 해시), 사내 네트워크 구조와 AD 계정 체계가 그대로 들어 있다. 실제 기업에서 이를 외부 클라우드 AI에 올리면 개인정보 제3자 제공·국외 이전과 방어 체계 노출 문제가 생긴다. 또 폐쇄 관제망에서는 외부 API 호출 자체가 안 된다. 그래서 관제망 스위치에 직결한 독립 로컬 LLM 노드에서 **외부 송신 0바이트**로 초동 분석과 보고서 초안을 자동화한다.
+
+### 1.2 솔루션 분류
+
+보안 솔루션 3종 제한 원칙을 지킨다. 로컬 LLM 노드는 인라인 차단 솔루션이 아니라 Volatility 3·EZ Tools와 같은 **읽기 전용 사후·초동 분석 보조 도구**다(`project-plan.md` §2.1).
+
+### 1.3 역할 분담 — 결정론적 코드 + 로컬 LLM
+
+8B급 모델에 수만 줄 로그를 그대로 넣으면 컨텍스트 초과와 수치·시각 오류가 생긴다. 그래서 연산을 나눈다.
+
+| 구성 | 맡는 일 |
+| --- | --- |
+| **결정론적 전처리** (Python + DuckDB, CPU 16스레드) | UTC 정규화·정렬, 식별 키(`trace_id`, `request_id`, 원 IP `10.30.20.10`, 계정명) 확정 조인, 반복 이벤트 버스트 압축(폴딩), 피해 지표 정확 집계(워터링홀 다운로드 건수, `shipment_recipients` 유출 행 수, `.SKYLOCK` 변경 파일 수), 민감정보 1차 마스킹 |
+| **로컬 LLM** (8B, RTX 4050 6GB) | 압축된 사건 번들(1~3K 토큰)을 받아 ① 클라우드↔온프레미스 인과 가설·침투 서사 요약 ② ATT&CK 기법 매핑 ③ 경영진 요약·ISMS-P 대조 문안 ④ 난독화 명령·스크립트 해설 |
+| **Citation & Numeric Guard** | LLM 출력의 모든 주장에 원본 로그 고유 ID(`request_id`, `eventRecordID` 등) 인용을 강제한다. 입력 번들과 사실 지표(`facts.json`)에 없는 ID·숫자·시각은 자동으로 찾아 제거한다 |
+
+## 2. 설계 결정
 
 | 항목 | 결정 | 근거 |
 | --- | --- | --- |
-| 배치 | 관제망 `SKY-AI01` (Ubuntu Server 24.04) | 구성도 (`assets/infra/architecture.png`) |
-| 추론 엔진 | **로컬 LLM — Ollama** (D-14) | 관제망 폐쇄 유지, 증거 외부 반출 없음 |
-| 모델 | `[미정 O-09]` 노트북 C 사양 확인 후 7B~14B 양자화 모델 (예: Qwen2.5 7B/14B Instruct, Llama 3.1 8B Instruct) — 한국어·JSON 출력 품질로 선정 | 사양 미확인 |
-| 이상징후 1차 탐지 | **규칙·통계 기반** (Python) — LLM은 요약·연결·초안 작성 | LLM 단독 탐지의 재현성·환각 위험 |
-| 데이터 입력 | Wazuh 인덱서 읽기 전용(`ai_reader`) 또는 `archives.json` 구간 사본 + 포렌식 결과 CSV | `01-infra/onprem-wazuh-siem.md` §6 |
+| 장비 | **노트북 C = ASUS TUF Gaming A14 (`FA401UU-RG032`)** AI 전용. Windows 11 Home과 멀티부팅, Ubuntu 24.04 LTS를 142GB `ext4` 단일 파티션에 **직접 설치**(VM 아님) | D-31 |
+| 호스트명 | 문서 `SKY-AI01`, OS `sky-ai01` (설치 화면이 소문자만 허용) | 명명 규칙 D-10 |
+| 네트워크 | USB 유선랜 → 관제망 L2 스위치, `10.20.40.20/24`, 게이트웨이 없음. 분석·시연 시 **Wi-Fi 끄고 관제망 격리 모드** | `hosts-and-network.md` §6 |
+| 입력 데이터 | **Wazuh `alerts.json` 단일 입력**(일별 `.json.gz` 포함), SSH/SCP로 읽기 전용 수집 | D-31 |
+| S3 증거 로그 | AI 입력에서 제외. 웹 로그는 웹 EC2 Wazuh 에이전트로 이미 들어온다. `r53-query` 등 S3 전용 증거는 보고서에 사람이 직접 인용 | D-31 |
+| 추론 엔진 | Ollama, `127.0.0.1:11434`에만 바인딩 | §7 |
+| 모델 | 주력 `skylogis-qwen3:8b`, 한국어 문서용 `skylogis-exaone:7.8b`, 보안 용어 교차 확인용 `skylogis-fsec:8b` | §7 |
+| 결과물 | Streamlit 3탭 대시보드(`127.0.0.1:8501`) + Markdown·HTML/PDF·DOCX 추출 | §8 |
 
-### 1.1 설치 (폐쇄망 고려)
+> **입력 범위 주의:** `alerts.json`에는 룰에 매칭된 level 3 이상 이벤트만 들어간다. 따라서 AI가 볼 수 있는 범위 = Wazuh 기본 룰 + 가시화 룰(`100090`/`100091`, audit-keys CDB)의 범위다. pfSense 단일 차단 패킷(기본 룰 `87700`, level 0)처럼 경보가 안 되는 이벤트는 AI 입력에 없다. 필요하면 R-SIEM이 level 3 가시화 자식 룰을 추가한다(`01-infra/onprem-wazuh-siem.md` §5.4).
+
+## 3. 하드웨어와 자원 배치
+
+| 구성 | 사양 | 설정 (계획) | 실측 (12/04) |
+| --- | --- | --- | --- |
+| CPU | Ryzen 7 8845HS (8C/16T, AVX-512) | 전원 `performance`, DuckDB 16스레드·메모리 8GB | `performance` 유지 확인 |
+| dGPU | RTX 4050 Laptop 6GB, 100W | 200W 정품 어댑터 상시, `prime-select on-demand`로 화면은 iGPU → VRAM은 LLM 전용 | 유휴 `11MiB / 6141MiB` |
+| iGPU | Radeon 780M | 데스크톱·Streamlit 화면 | — |
+| RAM | 16GB LPDDR5X | UMA 최소, zram 4GB + `/swapfile` 8GB, `swappiness=10` | RAM `14Gi`, 스왑 `15Gi`(설치 기본 `/swap.img` 4G 추가 존재, 유지) |
+| 디스크 | 142GB `ext4` | `tune2fs -m 1`, 모델 3종 ~15GB, 데이터·DuckDB 20~25GB | 전체 140G, 사용 20G(모델 설치 전) |
+| 네트워크 | Wi-Fi 6E + USB 유선랜 | 구축 시 Wi-Fi, 분석 시 유선만 | 관제망 모드에서 Wazuh SSH 접속 성공 |
+
+## 4. 분석 모듈
+
+모든 모듈은 LLM에 넣기 전에 **로컬 보안 필터**를 거친다. 이름·전화번호·이메일·평문 비밀번호·민감 경로를 정규식·사전으로 마스킹하고, 로그 속 프롬프트 인젝션 문자열(`ignore previous`, `이전 지시 무시` 등)을 찾아 경보로 표시한다.
+
+| 모듈 | 이름 (적용 단계) | 수행 내용과 출력 | 우선순위 |
+| --- | --- | --- | --- |
+| **AI-1** | 클라우드·온프레미스 2-레인 상관분석 & ATT&CK 매핑 (4단계 초동·상세 분석) | `alerts.json`을 `agent.name`으로 **클라우드 레인(웹 EC2)** 과 **온프레미스 레인(PC·DC·DB·API·pfSense·Suricata)** 으로 나눠 대조한다. **실선(코드 확정)**: `request_id`(Nginx↔Spring), 원 IP `10.30.20.10`(웹↔DB·Suricata·pfSense), `shipment_recipients` 대량 SELECT↔대용량 전송, 로그 삭제(1102·에이전트 이벤트 공백). **점선(AI 가설, 사람이 승인/기각)**: `employees` 조회→`lee.jh` 사칭 피싱 표적, WinRAR→cmd/PowerShell↔C2, 4769(`0x17`, `EMP-011`·`svc_backup`) 후 크랙 공백→4624 Type 3, FIM 변경↔거래처 다운로드 증가. 캠페인 단위 ATT&CK ID 매핑 | 1순위 (패키지 2) |
+| **AI-2** | 사고 타임테이블 · 경영진 요약 · ISMS-P 미흡 통제 대조표 (4단계 보고서, 6단계 연계) | 검증된 `isms_mapping.json`(미흡 유형↔ISMS-P 통제)과 확정 집계 `facts.json`을 넣어 3종 생성: ① 사고 경위 타임테이블(AI-1 검증 JSON → Jinja2 표, 72시간 신고 시한 표기) ② 경영진 1페이지 요약(숫자 일치 가드) ③ ISMS-P 대조표(2.5 인증·권한, 2.6 접근통제, 2.7 암호화, 2.9 로그·백업, 2.10 패치 — 현황·근거 ID·개선안) | 1순위 (패키지 2) |
+| **AI-3** | 난독화 스크립트·피싱 압축·모사 파일 정적 해설 (4단계 단말·악성 파일 분석) | 기본: 다중 인코딩 JNDI 페이로드, `4104`·`-enc` 난독화 PowerShell 디코딩·해설. 확장: 피싱 압축(`2025년 12월 결산 제출 패키지.zip`)의 확장자 스푸핑 구조(CVE-2023-38831)와 내장 스크립트, 모사 파일 텍스트를 오프라인 입력받아 기능 요약·IOC·탐지 포인트 도출 | 기본 + 2순위 확장 (패키지 3) |
+
+| 패키지 | 입력 | 완성 목표 |
+| --- | --- | --- |
+| **패키지 2** (1순위) | Wazuh `alerts.json` (웹 `100090`·`100091`, auditd, FIM whodata, `general_log`, Windows 4624·4625·4662·4769·4104·1102, Sysmon 1·10·11, pfSense, Suricata) | AI-1 + AI-2 + AI-3(웹·PS 난독화) + Streamlit + 보고서 추출 |
+| **패키지 3** (2순위) | 포렌식 결과 CSV(EZ Tools `$MFT` SI↔FN·Prefetch·Amcache·MOTW, Vol3 프로세스·네트워크·LSASS), 무결성 해시 비교표, 피싱 압축 구조 텍스트. **원본 이미지(`.E01`, `.raw`)는 반입하지 않음** | AI-3 확장 |
+
+## 5. 수집 아키텍처
 
 ```mermaid
 flowchart LR
-  A["NIC1 NAT 임시 연결"] --> B["OS · Python · Ollama 설치<br/>모델 pull"]
-  B --> C["버전 · 모델 해시 기록"]
-  C --> D["NIC1 해제"]
-  D --> E["관제망 NIC2만 사용<br/>Ollama 127.0.0.1:11434"]
-  E --> F["오프라인 추론 검수 AI-01"]
+  subgraph SOC["관제망 10.20.40.0/24 · L2 스위치 직결"]
+    WAZUH["SKY-SIEM01 Wazuh 4.14.11<br/>10.20.40.10<br/>alerts.json · 일별 json.gz"]
+    AI["SKY-AI01 · sky-ai01<br/>10.20.40.20 USB 유선랜<br/>DuckDB 전처리 · 보안 필터<br/>Ollama 127.0.0.1:11434<br/>Streamlit 127.0.0.1:8501"]
+  end
+  WAZUH -->|"SSH · SCP 읽기 전용 22/TCP"| AI
+  AI --> OUT["보고서 추출<br/>Markdown · HTML/PDF · DOCX"]
+  AI -.->|"화면 비교 443/TCP"| WAZUH
 ```
 
-1. `SKY-AI01`에 임시 NIC1(VMware NAT)을 붙여 OS 업데이트, Python 3.12 venv, Ollama 설치, 모델 `pull`
-2. 모델·패키지 버전과 모델 파일 해시 기록 → NIC1 연결 해제 (이후 관제망 NIC2만 사용)
-3. Ollama는 `127.0.0.1:11434`에만 바인딩 (외부 노출 금지)
-4. 인터넷 없이 추론·파이프라인 1회 실행해 동작 확인
+- **Wazuh 무변경 수집:** 인덱서(9200) 바인딩·인증서를 건드리지 않고 `/var/ossec/logs/alerts/alerts.json`과 일별 `.json.gz`를 `scp`/`rsync`로 가져와 DuckDB에 적재한다. 수집 계정은 `accounts-registry.md` §4.
+- **12/04 실측:** 관제망 격리 모드에서 `alerts.json` 6,075건 수집, 파싱 실패 0건.
+- **룰 OFF 기간 점검 포인트:**
+  - Suricata는 커스텀 룰 OFF에서 `alert` 0건이 정상이다. 공격 전에 테스트 패킷으로 EVE 연동만 1회 확인한다. 유출량 집계는 `eve.json`의 `flow`, DNS 터널링은 `dns` 이벤트를 쓴다(Flows는 기준선에서 꺼져 있으므로 쓰려면 R-NET이 해당 회차에 켠다).
+  - pfSense `filterlog`는 Wazuh UDP 514 수신과 `allowed-ips 10.20.40.1`을 확인하고, 단일 차단 패킷까지 보려면 위 §2 주의의 level 3 가시화 자식 룰을 추가한다.
 
-## 2. 파이프라인
+## 6. 파이프라인
 
 ```mermaid
 flowchart LR
-  IDX["SKY-SIEM01<br/>wazuh-alerts / archives"] -->|ai_reader 9200| PRE["preprocessor/<br/>parse_wazuh_json.py"]
-  DFIR["포렌식 결과<br/>EvtxECmd·MFTECmd·PECmd CSV<br/>Vol3 출력"] --> MERGE["merge_dfir_artifacts.py"]
-  PRE --> NORM["정규화 이벤트<br/>(JSONL)"]
-  MERGE --> NORM
-  BASE["기준선<br/>(공격 전 구간)"] --> DET["anomaly 규칙·통계"]
-  NORM --> DET
-  DET --> CAND["이상 후보 + 근거 묶음"]
-  CAND --> LLM["Ollama 로컬 LLM<br/>prompts/*.md"]
-  LLM --> OUT["outputs/<br/>ai-ioc-candidates.json<br/>ai-timeline-draft.md"]
-  OUT --> HUMAN["사람 검증<br/>(ONP-09)"]
+  SRC["alerts.json<br/>(SCP 수집)"] --> DUCK["DuckDB 전처리<br/>UTC 정규화 · 키 조인 · 버스트 폴딩"]
+  DFIR["포렌식 결과 CSV<br/>(패키지 3)"] --> DUCK
+  DUCK --> FACT["facts.json<br/>확정 집계치"]
+  DUCK --> FILT["보안 필터<br/>마스킹 · 인젝션 탐지"]
+  FILT --> BUN["사건 번들<br/>1~3K 토큰"]
+  BUN --> LLM["Ollama 로컬 LLM<br/>AI-1 · AI-2 · AI-3"]
+  FACT --> GUARD["Citation & Numeric Guard"]
+  LLM --> GUARD
+  GUARD --> DASH["Streamlit 3탭<br/>보고서 추출"]
+  DASH --> HUMAN["사람 검증 ONP-09"]
   HUMAN --> MT["03-dfir/master-timeline-ioc.md"]
 ```
 
-### 2.1 정규화 스키마 (`events.jsonl` 한 줄)
+### 6.1 정규화 이벤트 스키마 (DuckDB 테이블)
 
-| 필드 | 설명 | 예 |
-| --- | --- | --- |
-| `ts_utc` | 원본 발생 시각 (UTC, ISO-8601) — Wazuh 수신 시각 아님 | `2026-12-14T02:13:05.120Z` |
-| `host` | 자산명 (`agent.name` 또는 syslog 출처 매핑) | `SKY-PC01` |
-| `source` | `nginx` / `app` / `auditd` / `win-security` / `sysmon` / `powershell` / `mysql` / `filterlog` / `suricata` / `hmail` / `api` / `dfir-mft` 등 | `sysmon` |
-| `event_id` | Windows 이벤트 ID 또는 출처별 유형 | `1` |
-| `actor` | 계정 (정규화: `SKYLOGIS\EMP-013`, `skylogis`, `webapp_user`) | |
-| `process` / `parent` | 이미지 경로 | `powershell.exe` / `WinRAR.exe` |
-| `src_ip` / `dst_ip` / `dst_port` | 네트워크 정보 | `10.20.20.10` / … |
-| `object` | 파일·URI·SPN·테이블 | `skylogis_waybill_form.zip` |
-| `summary` | 사람이 읽는 한 줄 | |
-| `evidence_ref` | 원본 추적 키: Wazuh `_id` + (EVTX `eventRecordID` / Nginx `request_id` / 파일 경로·행) | 필수 |
-| `rule_ids` | 매칭된 Wazuh 룰 ID | `[100090]` |
+| 필드 | 설명 |
+| --- | --- |
+| `ts_utc` | 원본 발생 시각(UTC). Wazuh 수신 `timestamp`가 아니라 `data.win.system.systemTime`, Nginx `timestamp`, auditd epoch 등 원본 시각 |
+| `lane` | `cloud`(웹 EC2 에이전트) / `onprem` |
+| `host` | `agent.name` 또는 syslog 출처 |
+| `source` | `nginx` / `app` / `auditd` / `fim` / `win-security` / `sysmon` / `powershell` / `mysql` / `filterlog` / `suricata` / `hmail` / `api` / `dfir-*` |
+| `event_id`, `rule_id` | Windows 이벤트 ID, Wazuh `rule.id` |
+| `actor`, `process`, `parent` | 계정, 실행 파일, 부모 프로세스 |
+| `src_ip`, `dst_ip`, `dst_port` | 네트워크 정보 |
+| `object` | 파일·URI·SPN·테이블 |
+| `evidence_ref` | 원본 추적 키(필수): Wazuh `id` + `eventRecordID` / `request_id` / 파일 경로·행 |
 
-### 2.2 이상징후 탐지 (규칙·통계)
+### 6.2 결정론적 탐지·집계 (LLM 이전)
 
-`../00-ssot/project-plan.md` §5.1 "공격 전 기준선 대비 신규 프로세스·계정·지속성 비교"를 구현한다.
+| ID | 내용 |
+| --- | --- |
+| AN-01 | 처음 보는 부모-자식 프로세스 쌍 (`WinRAR.exe→cmd.exe`, `java→sh`) |
+| AN-02 | 처음 보는 계정 활동 (로그온·티켓 요청·DB 접속) |
+| AN-03 | 지속성 흔적 (7045·4697, 예약 작업, cron) |
+| AN-04 | 빈도 급증 (4662·4769·Sysmon 11·DB 쿼리, 1분 창) |
+| AN-05 | RC4 티켓 (4769 `0x17`) |
+| AN-06 | 비정상 외부 연결, 웹 EC2 비-443 아웃바운드 |
+| AN-07 | 민감 파일 접근 (`skylogis_cred_access`, Sysmon 10 `lsass`) |
+| AN-08 | 무결성 변경 (FIM + 승인 해시 불일치) |
+| AN-09 | 로그 삭제 (1102·104, `skylogis_log_tamper`, 에이전트 이벤트 공백) |
+| AGG | 피해 집계: 워터링홀 피해 다운로드(`integrity-wateringhole.md` §4 공식), `shipment_recipients` 유출 행 수, `.SKYLOCK` 변경 파일 수, 최초 침투 UTC, 72시간 신고 기한 |
 
-| 탐지 ID | 내용 | 방법 |
-| --- | --- | --- |
-| AN-01 | 신규 부모-자식 프로세스 쌍 | 기준선에 없던 `(parent, process)` (예: `WinRAR.exe→cmd.exe`, `java→sh`) |
-| AN-02 | 신규 계정 활동 | 기준선에 없던 계정의 로그온·티켓 요청·DB 접속 |
-| AN-03 | 지속성 | 서비스 설치(7045/4697), 예약 작업, Run 키, cron 신규 |
-| AN-04 | 빈도 급증 | 4662·4769·Sysmon 11·DB 쿼리 건수가 기준선 대비 z-score ≥ 3 (1분 창) |
-| AN-05 | RC4 티켓 | 4769 `0x17` |
-| AN-06 | 비정상 외부 연결 | 신규 외부 목적지, 웹 EC2의 비-443 아웃바운드 |
-| AN-07 | 민감 파일 접근 | auditd `skylogis_cred_access`, Sysmon 10 `lsass` |
-| AN-08 | 무결성 변경 | FIM 변경 + 승인 해시 불일치 |
-| AN-09 | 로그 삭제 | 1102·104, `skylogis_log_tamper` |
+## 7. 모델과 Ollama 설정
 
-### 2.3 LLM 단계
-
-| 프롬프트 | 입력 | 출력 | 규칙 |
+| 구분 | 프로필 (원본 태그) | 용도 | 실측 (`num_gpu 99`, 컨텍스트 8192) |
 | --- | --- | --- | --- |
-| `prompts/ioc_extraction_prompt.md` | 이상 후보 묶음 (JSONL, 묶음당 토큰 한도 내로 분할) | `ai-ioc-candidates.json`: `{type, value, first_seen_utc, hosts[], evidence_refs[], rationale}` | 입력에 없는 값을 만들지 말 것, 모든 IOC에 `evidence_refs` 1개 이상 |
-| `prompts/timeline_draft_prompt.md` | 시간순 정렬된 후보 + IOC | `ai-timeline-draft.md`: UTC·자산·사건·ATT&CK 후보·근거·확신도 | 단계(1~5) 연결 가설은 "추정"으로 표기, 근거 없는 연결 금지 |
+| 주력 | `skylogis-qwen3:8b` (`qwen3:8b`) | AI-1~3 기본. JSON 스키마 강제 출력, ATT&CK 매핑, 디코딩. API는 `"think": false`, 한자 섞이면 재생성 | `100% GPU`, 35.00 tok/s |
+| 보조 1 | `skylogis-exaone:7.8b` (`exaone3.5:7.8b`) | AI-2 경영진 요약·ISMS-P 대조표의 한국어 공문서 문체 | `100% GPU`, 40.14 tok/s (짧은 응답) |
+| 보조 2 | `skylogis-fsec:8b` (`Foundation-Sec-1.1-8B-Instruct-Q4_K_M-GGUF`) | AI-1·AI-3 위협 분류, 영문 보안 용어 교차 확인. 채팅 템플릿을 넣은 Modelfile 필요 | `100% GPU`, 38.39 tok/s |
 
-- 컨텍스트 한도를 넘으면 시간 창(예: 30분) 단위로 나눠 요약한 뒤 요약끼리 다시 합친다.
-- 생성 파라미터(`temperature` 0~0.2), 모델명·버전, 프롬프트 해시, 입력 파일 해시를 실행 기록(`outputs/run-<UTC>.json`)에 남겨 재현성을 확보한다.
+- 분석에는 `skylogis-*` 프로필만 쓴다(원본과 가중치 공유, 디스크 중복 없음).
+- 6GB VRAM 안에서 100% GPU 속도를 내도록 실행 중에는 모델 1개만 상주시킨다(`OLLAMA_MAX_LOADED_MODELS=1`).
+- 서비스 설정: `OLLAMA_HOST=127.0.0.1:11434`, `OLLAMA_FLASH_ATTENTION=1`, `OLLAMA_KV_CACHE_TYPE=q8_0`, `OLLAMA_NUM_PARALLEL=1`, `OLLAMA_CONTEXT_LENGTH=8192`, `OLLAMA_KEEP_ALIVE=30m`.
+- Modelfile: `temperature 0.1`, `num_ctx 8192`, `num_thread 8`, **`num_gpu 99`**(없으면 32/37층만 GPU에 올라가 18% CPU로 섞임 — 실측).
+- 입력 프롬프트는 `0.7 × num_ctx`를 넘지 않게 분할한다(시스템 프롬프트 잘림 방지).
+- 품질 메모(실측): 모델 기억에 의존한 답은 부정확하다(예: Log4Shell 질문에 `${jndi:` 미언급). **반드시 실제 로그 원문을 번들로 주고 해석시킨다.**
 
-## 3. 사람 검증 (ONP-09)
+## 8. Streamlit 대시보드와 보고서 추출
+
+`http://127.0.0.1:8501`, CPU 구동(GPU VRAM 사용 0). Wazuh 대시보드(`https://10.20.40.10`)와 나란히 띄워 AI 도입 효과를 비교 시연한다.
+
+| 탭 | 내용 |
+| --- | --- |
+| Tab 1 — 사고 요약 & 로그 압축 깔때기 | 원본 수만 줄 → 폴딩 수백 건 → 핵심 사건 수십 건 → 공격 캠페인 1건 깔때기 차트. 확정 KPI(유출 행 수, 워터링홀 고유 다운로드 IP 수, `.SKYLOCK` 파일 수, 최초 침투 UTC, 72시간 기한) + 경영진 5줄 요약 |
+| Tab 2 — 2-레인 상관 타임라인 & ATT&CK | 클라우드/온프레미스 레인을 1~5단계 시간축에 배치. 실선 브리지(`request_id`, `10.30.20.10`), 로그 삭제 배지, AI 점선 가설(승인/기각 토글), ATT&CK 태그, AI-3 해독 패널 |
+| Tab 3 — 보고서 미리보기·추출 | 타임테이블·경영진 요약·ISMS-P 대조표 미리보기, `[Markdown]` `[HTML·PDF]` `[DOCX(Pandoc)]` 다운로드 |
+
+보안 설정: 로그·AI 텍스트 출력은 HTML 이스케이프(`autoescape=True`), `.streamlit/config.toml`에서 `address=127.0.0.1`, `gatherUsageStats=false`.
+
+## 9. 사람 검증 (ONP-09)
+
+검증 담당은 `../00-ssot/wbs-schedule.md` §1.4.
 
 ```mermaid
 stateDiagram-v2
@@ -108,33 +179,45 @@ stateDiagram-v2
 
 | 단계 | 작업 | 판정 |
 | --- | --- | --- |
-| 1 | AI 타임라인 각 행의 `evidence_refs`로 원본(EVTX 레코드, 로그 행) 열람 | 원본 존재·내용 일치 → "확정" |
+| 1 | AI 결과 각 행의 `evidence_ref`로 원본(EVTX 레코드, 로그 행) 열람 | 원본 존재·내용 일치 → "확정" |
 | 2 | 원본이 없거나 내용 불일치 | "기각" (환각·오해석 사례로 기록) |
 | 3 | 원본은 있으나 해석이 불확실 | "추정" 유지, 추가 증거 요청 |
 | 4 | 공격 기록(`02-attack/`)과 최종 대조 (분석 완료 후) | 탐지율 산출 |
 
-## 4. 평가 지표 (발표·보고서용)
+AI-1의 점선 가설은 Streamlit Tab 2의 승인/기각 토글로 같은 절차를 밟는다.
+
+## 10. 평가 지표 (발표·보고서용)
 
 | 지표 | 정의 |
 | --- | --- |
-| 사건 재현율 | 공격 기록의 행위 중 AI 타임라인 초안에 포함된 비율 |
+| 사건 재현율 | 공격 기록의 행위 중 AI 결과에 포함된 비율 |
 | 정밀도 | AI가 제시한 사건 중 사람 검증으로 "확정"된 비율 |
 | IOC 적중 | 최종 IOC 목록 중 AI가 먼저 제시한 비율 |
-| 환각 건수 | 근거 없음으로 기각된 항목 수 |
+| 환각 건수 | Guard 또는 사람 검증으로 기각된 항목 수 |
+| 압축률 | 원본 이벤트 수 → 핵심 사건 수 (Tab 1 깔때기) |
 | 시간 절감 | 사람 단독 타임라인 작성 대비 소요 시간 (가능 시 측정) |
 
-## 5. 보안·운영 규칙
+## 11. 보안·운영 규칙
 
-- AI 서버는 관제망 밖과 통신하지 않는다(모델 설치 후 NIC1 해제).
-- `ai_reader`는 읽기 전용. 파이프라인이 Wazuh 데이터를 수정하지 않는다.
+- 분석·시연은 **관제망 격리 모드**(`enable_soc_mode.sh`)에서 한다: Wi-Fi 끔, `10.20.40.20/24` 고정, UFW 기본 차단 + `10.20.40.10:22`(수집)·`10.20.40.10:443`(대시보드 비교)·`10.20.40.1:123/UDP`(NTP)만 송신 허용.
+- 패키지 설치·모델 다운로드는 온라인 모드(`enable_online_mode.sh`)에서만 하고, 관제망 스위치와 동시에 연결하지 않는다.
+- Ollama·Streamlit은 `127.0.0.1`에만 바인딩한다(`ss -tlnp`로 확인).
+- Wazuh 데이터는 읽기만 한다. 수집 계정에 쓰기 권한을 주지 않는다.
 - 산출물에 실제 공인 IP가 들어가면 보고서 반영 전에 마스킹한다.
-- 프롬프트·코드 변경 시 이 문서의 표와 `ai/` 코드를 함께 갱신한다.
+- 프롬프트·코드·모델을 바꾸면 이 문서의 §4·§7과 `ai/` 코드를 함께 갱신한다. 실행마다 모델 프로필·프롬프트·입력 파일 해시를 실행 기록(`outputs/run-<UTC>.json`)에 남긴다.
 
-## 6. 구축 검수
+## 12. 구축 검수
 
-| ID | 시험 | 합격 기준 |
-| --- | --- | --- |
-| AI-01 | NIC1 해제 상태에서 Ollama 추론 | 응답 성공, `11434` 외부 미노출 (`ss -ltnp`) |
-| AI-02 | `ai_reader`로 최근 1시간 `wazuh-archives-*` 조회 | JSONL 변환 성공, `evidence_ref` 100% 채움 |
-| AI-03 | 기준선 수집 (공격 전 정상 업무 1일) | 기준선 프로세스쌍·계정 목록 생성 |
-| AI-04 | 정상 시험 이벤트(테스트 시그니처 등)로 파이프라인 1회 | 후보·초안 생성, 실행 기록 파일 생성 |
+근거는 [`local-llm-build-log.md`](local-llm-build-log.md)의 실측 기록이다.
+
+| ID | 시험 | 합격 기준 | 현황 (12/05) |
+| --- | --- | --- | --- |
+| AI-01 | Wi-Fi 끈 상태에서 추론 | 정상 응답, `ollama ps` `100% GPU`, 28 tok/s 이상 | ✅ (EXAONE 오프라인 응답, 3개 프로필 `100% GPU`·35~40 tok/s) |
+| AI-02 | 포트 노출 | `ss -tlnp`에 `127.0.0.1:11434`만 | ✅ |
+| AI-03 | 관제망 모드 + 수집 | `10.20.40.20` 설정, Wazuh SSH 접속, `alerts.json` 파싱 | ✅ (6,075건, 실패 0) |
+| AI-04 | Python 환경 | `import duckdb, streamlit, plotly, docx` OK, `pandoc --version` | ✅ |
+| AI-05 | 테스트 로그로 2-레인 JSON 생성 | AI-1 출력 JSON 스키마 통과, `evidence_ref` 100% 채움 | ⏳ |
+| AI-06 | Streamlit 3탭 구동·보고서 3종 추출 | Wazuh 화면과 대조 가능, MD·PDF·DOCX 생성 | ⏳ |
+| AI-07 | Guard 동작 | 입력에 없는 ID·숫자를 넣은 시험 출력이 제거됨 | ⏳ |
+
+일정은 `../00-ssot/wbs-schedule.md` WBS 2.10·2.11·4.5.

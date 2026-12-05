@@ -72,29 +72,31 @@ flowchart LR
 | | `accounts-registry.md` | AD·메일·DB·관리 계정과 실습 비밀번호 | 전원 |
 | | `safety-checklist.md` | 실습 안전 원칙·세션 점검·비용·해체 | 전원 |
 | | `wbs-schedule.md` | 팀 역할·마일스톤·WBS·일정 위험 | 전원 |
-| `01-infra/` | `cloud-aws-web-dmz.md` | AWS VPC·SG·게이트웨이·배송 포털·로깅·사전 테스트 | R-CLD |
-| | `onprem-pfsense-suricata.md` | `SKY-FW01` 망분리 룰·WireGuard·Suricata·로그 송신 | R-ONP |
-| | `onprem-workstation-sky-pc01.md` | 업무 PC 취약 구성·Sysmon·감사 정책 | R-ONP |
-| | `onprem-servers-dc-db-api.md` | DC(AD·메일)·DB(스키마·권한)·API 서버 | R-ONP |
-| | `onprem-wazuh-siem.md` | Wazuh 수집·보관·가시화·룰 ID 체계 | R-SOC |
+| `01-infra/` | `cloud-aws-web-dmz.md` | AWS VPC·SG·게이트웨이·배송 포털·로깅·사전 테스트 | R-AWS |
+| | `onprem-pfsense-suricata.md` | `SKY-FW01` 망분리 룰·WireGuard·Suricata·로그 송신 | R-NET |
+| | `onprem-workstation-sky-pc01.md` | 업무 PC 취약 구성·Sysmon·감사 정책 | R-WIN |
+| | `onprem-servers-dc-db-api.md` | DC(AD·메일)·DB(스키마·권한)·API 서버 | R-WIN, R-DB |
+| | `onprem-wazuh-siem.md` | Wazuh 수집·보관·가시화·룰 ID 체계 | R-SIEM |
 | `02-attack/` | `killchain-overview.md` + `stage1~5` | 5단계 킬체인 절차·증거·OFF/ON 기대 결과 | R-ATK |
-| `03-dfir/` | `triage-and-wazuh-logs.md` | 초동대응·증거 수집·상관분석 쿼리 | R-ALL |
-| | `memory-vol3-and-disk-eztools.md` | 메모리·디스크·악성 파일 분석 | R-ONP (웹 디스크 R-CLD) |
-| | `integrity-wateringhole.md` | 승인 원본 해시·피해 다운로드 산정·복구 검증 | R-CLD (결산 파일 R-ONP) |
-| | `master-timeline-ioc.md` | UTC 타임라인·IOC·근본 원인 | R-ALL |
-| `04-ai/` | `ai-anomaly-timeline-module.md` | 로컬 LLM 이상징후·IOC·타임라인 보조 | R-SOC |
-| `05-remediation/` | `suricata-wazuh-rules.md` | 탐지·차단 룰 카탈로그·초안 | R-SOC, R-ONP |
-| | `secure-coding-and-hardening.md` | 근본 원인별 패치·하드닝 | R-CLD, R-ONP |
-| | `verification-off-vs-on.md` | OFF/ON 대조표·정상 업무 회귀 | R-ALL |
-| `06-compliance/` | `pipa-ismsp-gap-diagnosis.md` | 개인정보보호법 통지·신고, ISMS-P 미흡 통제 | R-ALL |
-| | `deliverables-checklist.md` | 최종 산출물 7종 현황·검수 기준 | R-ALL |
+| `03-dfir/` | `triage-and-wazuh-logs.md` | 초동대응·증거 수집·상관분석 쿼리 | R-DFIR |
+| | `memory-vol3-and-disk-eztools.md` | 메모리·디스크·악성 파일 분석 | R-DFIR |
+| | `integrity-wateringhole.md` | 승인 원본 해시·피해 다운로드 산정·복구 검증 | R-DFIR (실무 R-AWS·R-WIN 담당자) |
+| | `master-timeline-ioc.md` | UTC 타임라인·IOC·근본 원인 | R-DFIR |
+| `04-ai/` | `ai-anomaly-timeline-module.md` | 로컬 LLM 보안분석 설계 — AI-1~3 모듈, 수집·파이프라인, 모델, 대시보드, 사람 검증 | R-AI |
+| | `local-llm-setup-guide.md` | 노트북 C(`SKY-AI01`) 구축 실행 가이드 (실측 보정 반영) | R-AI |
+| | `local-llm-build-log.md` | 구축 실측 기록 (12/04) | R-AI |
+| `05-remediation/` | `suricata-wazuh-rules.md` | 탐지·차단 룰 카탈로그·초안 | R-REM (R-SIEM, R-NET) |
+| | `secure-coding-and-hardening.md` | 근본 원인별 패치·하드닝 | R-REM (각 구축 파트) |
+| | `verification-off-vs-on.md` | OFF/ON 대조표·정상 업무 회귀 | R-REM |
+| `06-compliance/` | `pipa-ismsp-gap-diagnosis.md` | 개인정보보호법 통지·신고, ISMS-P 미흡 통제 | R-ISMS |
+| | `deliverables-checklist.md` | 최종 산출물 7종 현황·검수 기준 | 산출물별 |
 | `07-feedback/` | `feedback-0N-*.md` | 멘토·강사 피드백 원문 (수정하지 않음) | — |
 | | `feedback-tracker.md` | 피드백 항목별 반영 현황·검토 필요 항목 | 전원 |
 | `assets/` | `infra/`, `attack-off/`, `verify-on/` | 문서 삽입용 경량 캡처 | — |
 | `tools/` | `check-links.mjs` | 문서 간 상대 링크 검사 | 전원 |
 | | `diagram-gallery.mjs` | 모든 Mermaid 다이어그램을 한 페이지로 모으는 갤러리 생성기 | 전원 |
 
-**역할 코드:** R-CLD 클라우드·웹 · R-ONP 온프레미스(노트북 A) · R-SOC 관제·AI(노트북 B·C) · R-ATK 공격 수행(겸임) · R-ALL 전원. 담당자 이름은 [`00-ssot/wbs-schedule.md`](00-ssot/wbs-schedule.md) §1에서 관리한다.
+**역할 코드:** R-PM 총괄 · R-DOC 문서·일정 · R-AWS 클라우드·포털 · R-NET 경계망 · R-WIN Windows 표적 환경(AD·메일·업무 PC) · R-DB DB·API · R-SIEM 관제 · R-AI 로컬 LLM · R-ATK 공격 · R-DFIR 사고 분석 · R-REM 재발방지 · R-ISMS 보고·컴플라이언스 · R-ALL 전원. 코드별 정·부 담당자와 활동별 세부 담당은 [`00-ssot/wbs-schedule.md`](00-ssot/wbs-schedule.md) §1에서 관리한다.
 
 ## docs 사용 가이드라인
 

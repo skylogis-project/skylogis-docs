@@ -1,6 +1,6 @@
 # 탐지·차단 룰 설계 (룰 ON) — Suricata · Wazuh · pfSense
 
-> **담당:** R-SOC (Wazuh), R-ONP (Suricata·pfSense), R-CLD (웹 관련 룰 검토) · **코드:** `remediation/suricata-rules/skylogis-ids-ips.rules`, `remediation/wazuh-rules/skylogis_custom_rules.xml`
+> **담당:** R-REM (Wazuh 룰 R-SIEM, Suricata·pfSense 룰 R-NET, 웹 룰 검토 R-AWS) · **코드:** `remediation/suricata-rules/skylogis-ids-ips.rules`, `remediation/wazuh-rules/skylogis_custom_rules.xml`
 > 이 문서의 룰은 **공격 수행(룰 OFF) 중에는 비활성**이다. 4단계 분석에서 실제 관측한 로그로 조건을 확정하고, `wazuh-logtest`·`suricata -T`로 문법·매칭을 검증한 뒤 5단계(룰 ON)에서 켠다.
 > 아래 XML·룰 본문은 **초안**이다. 필드명은 실제 디코딩 결과로 맞춘다.
 

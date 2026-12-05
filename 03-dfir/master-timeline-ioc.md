@@ -1,6 +1,6 @@
 # 마스터 타임라인 · IOC
 
-> **담당:** R-ALL (취합 R-SOC) · **입력:** `triage-and-wazuh-logs.md`, `memory-vol3-and-disk-eztools.md`, `integrity-wateringhole.md`, `04-ai/` 초안 · **출력:** 분석 보고서(산출물 5) 침입 경로·타임라인 장
+> **담당:** R-DFIR (취합) · **입력:** `triage-and-wazuh-logs.md`, `memory-vol3-and-disk-eztools.md`, `integrity-wateringhole.md`, `04-ai/` 초안 · **출력:** 분석 보고서(산출물 5) 침입 경로·타임라인 장
 > 공격 수행(룰 OFF) 후 채운다. 모든 행에 **근거 증거 ID**가 있어야 하며, AI가 제안한 행은 사람이 원본으로 확인한 뒤에만 "확정"으로 바꾼다(ONP-09).
 
 ## 1. 시각 기준 기록 (공격 직전)

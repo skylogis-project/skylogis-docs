@@ -1,6 +1,6 @@
 # 시큐어코딩 · 시스템 하드닝 (재발방지)
 
-> **담당:** R-CLD (웹·AWS), R-ONP (온프레미스) · **코드:** `remediation/patches/portal-secure-patch/`, `remediation/patches/onprem-hardening.ps1`
+> **담당:** R-REM (적용은 각 구축 파트: 웹·AWS R-AWS, AD·PC·메일 R-WIN, DB·API R-DB) · **코드:** `remediation/patches/portal-secure-patch/`, `remediation/patches/onprem-hardening.ps1`
 > 근본 원인별 조치. 적용은 **증거 보존·원복 이후**(`verification-off-vs-on.md` §1)이며, 적용 전/후 상태와 검증 증적을 함께 남긴다.
 
 ```mermaid

@@ -78,7 +78,7 @@ flowchart TB
 | 서버망 | `SKY-DB01` | `DC` | `10.20.30.20` | Ubuntu 24.04, MySQL 8.x | `3306/TCP`, DB `skylogis_db` |
 | 서버망 | `SKY-API01` | `DC` | `10.20.30.30` | Ubuntu Server 24.04 LTS (1 vCPU/2GB/10GB) | `5000/TCP` FastAPI 고객조회 API (`shipment_recipients` 전담) |
 | 관제망 | `SKY-SIEM01` | `SIEM` | NIC2 `10.20.40.10` (NIC1 VMware NAT) | Ubuntu 24.04, Wazuh 4.14.11 일체형 | `1514/TCP` 에이전트, `1515/TCP` 등록, `514/UDP` syslog, `443/TCP` 대시보드, `9200/TCP` 인덱서(관제망 내부 전용) |
-| 관제망 | `SKY-AI01` | `SIEM` | NIC2 `10.20.40.20` | Ubuntu Server 24.04 | 로컬 LLM(Ollama 등) 이상징후·IOC·타임라인 분석 보조 |
+| 관제망 | `SKY-AI01` (OS 호스트명 `sky-ai01`) | `SIEM` | `10.20.40.20` (USB 유선랜) | Ubuntu 24.04 LTS — **노트북 C에 직접 설치**(VM 아님, ASUS TUF Gaming A14 `FA401UU-RG032`, RTX 4050 6GB, Windows 11 Home 멀티부팅) | 로컬 LLM 분석 노드. Ollama `127.0.0.1:11434`, Streamlit `127.0.0.1:8501`(외부 노출 없음) |
 | 외부 | `kali-attacker` | 교육장 Wi-Fi | `<실습 시 기입>` | Kali Linux | 공격 수행. 공인 IP는 실습마다 `allowed_cidrs`에 등록 |
 
 ## 3. 허용 통신 매트릭스 (룰 OFF 기준선)
@@ -97,7 +97,7 @@ flowchart LR
   PC -->|"F-08 1514"| SIEM
   SRV["서버망 DC · DB · API"] -->|"F-08 1514"| SIEM
   FW["SKY-FW01"] -->|"F-09 514"| SIEM
-  AI["SKY-AI01"] -->|"F-10 9200"| SIEM
+  AI["SKY-AI01"] -->|"F-10 22 · 443"| SIEM
   PC -->|"F-12 인터넷"| NET(("인터넷"))
   PC -.->|"B-01 차단"| DB
   WEB -.->|"B-02 차단"| DC
@@ -117,8 +117,8 @@ flowchart LR
 | F-07 | `10.20.20.0/24` | `10.20.30.10` | 메일: `25`, `587`, `143` | `WORK` | Thunderbird ↔ hMailServer |
 | F-08 | `10.20.20.0/24`, `10.20.30.0/24` | `10.20.40.10` | `1514/TCP` (상시), `1515/TCP` (등록 기간) | `WORK`, `DC` | 온프레미스 에이전트 |
 | F-09 | `10.20.40.1` | `10.20.40.10` | `514/UDP` (filterlog), `514/TCP`(EVE 전달 채택 시) | `SKY-FW01` 로컬 송신 | 경계 로그 |
-| F-10 | `10.20.40.20` | `10.20.40.10` | `9200/TCP` (읽기 전용 계정) | 관제망 L2 직접 | AI 분석 데이터 조회 |
-| F-11 | 관리자 호스트 `10.20.40.201~203` | `10.20.40.1:443`, `10.20.40.10:443` | `443/TCP` | `SIEM` / Wazuh 호스트 방화벽 | pfSense·Wazuh 관리 |
+| F-10 | `10.20.40.20` | `10.20.40.10` | `22/TCP` (SSH/SCP로 `alerts.json` 읽기 전용 수집), `443/TCP` (대시보드 비교) | 관제망 L2 직접 | AI 분석 데이터 수집 |
+| F-11 | 관리자 호스트 `10.20.40.201`·`10.20.40.202` | `10.20.40.1:443`, `10.20.40.10:443` | `443/TCP` | `SIEM` / Wazuh 호스트 방화벽 | pfSense·Wazuh 관리 |
 | F-12 | 각 내부망 | 인터넷 | any | 각 탭 마지막 | 업데이트 (`SIEM`은 차단 권장, NIC1로 별도) |
 | B-01 | 내부망 간 그 외 전부 | `10.20.0.0/16` | any | 각 탭 (Log 체크) | 세그먼트 간 기본 차단 |
 | B-02 | `OPT_WG` 그 외 전부 | any | any | `OPT_WG` 기본 차단 (Log) | 클라우드→내부 확산 차단 |
@@ -137,8 +137,8 @@ flowchart LR
 | 게이트웨이 EC2 | `10.20.0.0/16` | `wg0` (무 NAT) | 외부 NIC만 `MASQUERADE` |
 | `SKY-FW01` | `10.30.0.0/16` | `10.99.0.1` (`OPT_WG`) | Upstream gateway `None`, 게이트웨이 모니터링 액션 해제, Outbound NAT Hybrid + `10.20.0.0/16 → OPT_WG` Do not NAT |
 | `SKY-SIEM01` | `10.20.0.0/16`, `10.30.0.0/16`, `10.99.0.0/30` | `10.20.40.1` via NIC2 | 기본 경로는 NIC1(NAT) 하나만 |
-| `SKY-AI01` | `10.20.40.0/24` | 직접 연결 NIC2 | 다른 대역 경로 불필요. 모델 설치 후 NIC1 해제 |
-| 노트북 A·B·C 호스트 | `10.20.40.0/24` | 유선 NIC 직접 | 기본 게이트웨이 비움, 인터넷은 Wi-Fi 유지 |
+| `SKY-AI01` | `10.20.40.0/24` | USB 유선랜 직접 연결 | 게이트웨이 없음. 분석 시 Wi-Fi를 끄고 관제망 격리 모드(UFW 송신은 Wazuh 22·443, NTP 123만 허용) |
+| 노트북 A·B 호스트 | `10.20.40.0/24` | 유선 NIC 직접 | 기본 게이트웨이 비움, 인터넷은 Wi-Fi 유지 (노트북 C는 호스트 자체가 `SKY-AI01`) |
 
 ## 5. WireGuard 파라미터
 
@@ -169,9 +169,9 @@ flowchart LR
     BNIC["유선 NIC<br/>10.20.40.202"]
     BWIFI["Wi-Fi"]
   end
-  subgraph C["노트북 C · AI 분석"]
-    AI["SKY-AI01<br/>NIC2 10.20.40.20"]
-    CNIC["유선 NIC<br/>10.20.40.203"]
+  subgraph C["노트북 C · AI 분석 (Ubuntu 직접 설치)"]
+    AI["SKY-AI01 · sky-ai01<br/>USB 유선랜 10.20.40.20"]
+    CWIFI["Wi-Fi<br/>구축 시에만"]
   end
   SW{{"L2 스위치<br/>업링크 없음"}}
   FW -->|"WAN · VMnet8 NAT"| AWIFI
@@ -182,9 +182,9 @@ flowchart LR
   API --- FW
   ANIC === SW
   BNIC === SW
-  CNIC === SW
+  AI === SW
   SIEM --- BNIC
-  AI --- CNIC
+  AI -.->|"온라인 모드에서만"| CWIFI
   SIEM -.->|"NIC1 NAT · 설치 · 업데이트"| BWIFI
 ```
 
@@ -192,7 +192,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | 노트북 A (온프레미스 운영, 32GB) | `SKY-FW01`, `SKY-PC01`, `SKY-DC01`, `SKY-DB01`, `SKY-API01` | `SKY-FW01` `SIEM` NIC(`10.20.40.1`) → VMnet0 브리지(유선 NIC 수동 지정) | `10.20.40.201` |
 | 노트북 B (관제, 16GB) | `SKY-SIEM01` (4 vCPU / 8GiB / 80GB) | NIC2 `10.20.40.10` → VMnet0 브리지 | `10.20.40.202` |
-| 노트북 C (AI 분석) | `SKY-AI01` | NIC2 `10.20.40.20` → VMnet0 브리지 | `10.20.40.203` |
+| 노트북 C (AI 분석, ASUS TUF A14) | `SKY-AI01` — VM이 아니라 호스트 OS(Ubuntu) 자체 | USB 유선랜 `10.20.40.20` → L2 스위치 | 해당 없음 (호스트가 `SKY-AI01`) |
 | L2 스위치 | — | 인터넷 업링크 없음. A·B·C 유선 직결 (WAN 비운 공유기 LAN 포트 대체 가능) | — |
 
 - 각 노트북의 Wi-Fi는 인터넷·WireGuard 외곽 연결용으로만 쓴다. 유선 NIC와 Wi-Fi 사이의 인터넷 연결 공유·브리지는 끈다.

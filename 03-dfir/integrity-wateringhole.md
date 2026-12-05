@@ -1,6 +1,6 @@
 # 파일 무결성 분석 — 워터링홀 · 결산 파일
 
-> **담당:** R-CLD (포털 파일), R-ONP (결산 파일) · **코드:** `dfir/integrity-check/wateringhole-hash-diff.csv`, 승인 원본은 `infra/seed-data/golden-files/`(레포 밖 보관 시 해시만 기록) · **근거:** `../00-ssot/project-plan.md` §5.1
+> **담당:** R-DFIR (포털 파일 분석은 R-AWS 담당자, 결산 파일은 R-WIN 담당자 — `wbs-schedule.md` §1.4) · **코드:** `dfir/integrity-check/wateringhole-hash-diff.csv`, 승인 원본은 `infra/seed-data/golden-files/`(레포 밖 보관 시 해시만 기록) · **근거:** `../00-ssot/project-plan.md` §5.1
 
 ## 1. 분석 질문
 
@@ -15,9 +15,9 @@
 
 | 파일 | 버전 | 경로 | SHA-256 | 기록 UTC | 기록자 | DB 반영 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `skylogis_waybill_form.zip` | 1.0 | `/var/www/skylogis/downloads/` | `<구축 시 기록>` | | R-CLD | `portal_downloads.sha256`, `published_at` |
-| 모기업 제출 결산 파일 `[미정 O-05]` | 2026-12 | `<위치>` | `<구축 시 기록>` | | R-ONP | — |
-| `skylogis-portal.jar` | Log4j 2.14.1 | `/opt/skylogis/` | `<배포 시 기록>` | | R-CLD | — |
+| `skylogis_waybill_form.zip` | 1.0 | `/var/www/skylogis/downloads/` | `<구축 시 기록>` | | R-AWS | `portal_downloads.sha256`, `published_at` |
+| 모기업 제출 결산 파일 `[미정 O-05]` | 2026-12 | `<위치>` | `<구축 시 기록>` | | R-WIN | — |
+| `skylogis-portal.jar` | Log4j 2.14.1 | `/opt/skylogis/` | `<배포 시 기록>` | | R-AWS | — |
 
 ```sql
 -- 승인 원본 해시를 DB에 반영 (SKY-DB01 로컬 관리자)

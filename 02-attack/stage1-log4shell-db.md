@@ -1,6 +1,6 @@
 # 1단계 — 웹 침투(Log4Shell) · 내부 DB 정보 수집 (① · ①-2)
 
-> **담당:** R-ATK (+ R-CLD 지원) · **코드:** `attack/stage1-log4shell-db/` (`log4shell-jndi-exploit.sh`, `db-enum-webapp-user.sql`) · **ATT&CK:** T1190, T1059.004, T1552.001, T1078, T1213, T1589.002
+> **담당:** R-ATK (+ R-AWS 지원) · **코드:** `attack/stage1-log4shell-db/` (`log4shell-jndi-exploit.sh`, `db-enum-webapp-user.sql`) · **ATT&CK:** T1190, T1059.004, T1552.001, T1078, T1213, T1589.002
 
 ## 1. 목표와 성공 조건
 

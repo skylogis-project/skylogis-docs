@@ -14,6 +14,7 @@
 
 ## 1. 기준 문서 (값의 소유 문서)
 
+- 팀 역할 코드(R-xx)와 담당자는 `00-ssot/wbs-schedule.md` §1을 따른다.
 - 각 값은 **소유 문서 한 곳에만** 정의한다. 목록은 `00-ssot/project-plan.md` §7. 두 문서가 다르면 그 값의 소유 문서가 맞고, 다른 쪽을 고친다.
 - 목적·원칙(보안 솔루션 3종 제한, 룰 OFF→ON 검증)·범위·절차는 `00-ssot/project-plan.md`를 따른다.
 - 모든 IP, 호스트명, 포트, 허용 통신, 물리 배치는 `00-ssot/hosts-and-network.md`를 따른다.
@@ -28,7 +29,7 @@
 - WireGuard·pfSense·Suricata → `01-infra/onprem-pfsense-suricata.md` (탐지·차단 룰은 `05-remediation/suricata-wazuh-rules.md`)
 - 업무 PC(Win10·WinRAR·Sysmon) → `01-infra/onprem-workstation-sky-pc01.md`
 - SKY-DC01·SKY-DB01·SKY-API01 → `01-infra/onprem-servers-dc-db-api.md`
-- Wazuh → `01-infra/onprem-wazuh-siem.md`, AI 분석 파이프라인 → `04-ai/ai-anomaly-timeline-module.md`
+- Wazuh → `01-infra/onprem-wazuh-siem.md`, AI 분석 설계 → `04-ai/ai-anomaly-timeline-module.md` (노드 구축은 `04-ai/local-llm-setup-guide.md`, 실측은 `local-llm-build-log.md`)
 - 공격 재현 → `02-attack/`, 포렌식·타임라인·IOC → `03-dfir/`
 - 탐지 룰·패치·재검증 → `05-remediation/`
 - 법규·산출물 → `06-compliance/`

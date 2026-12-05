@@ -1,6 +1,6 @@
 # 업무망 단말 — SKY-PC01 (경영지원팀 업무 PC)
 
-> **담당:** R-ONP · **코드:** `infra/onprem/workstation/sky-pc01/` (`sysmon-config.xml`, `winrar-6.22-setup.ps1`, `thunderbird-setup.md`) · **상태:** 구축 대기 (2026-12-05)
+> **담당:** R-WIN · **코드:** `infra/onprem/workstation/sky-pc01/` (`sysmon-config.xml`, `winrar-6.22-setup.ps1`, `thunderbird-setup.md`) · **상태:** 구축 대기 (2026-12-05)
 > 2단계 피싱 표적이자 3단계 내부 이동 거점. 단말 증거(메모리·디스크·이벤트 로그)의 주 수집 대상이다.
 
 ## 1. 기본 사양

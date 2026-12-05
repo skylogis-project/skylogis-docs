@@ -3,15 +3,80 @@
 > 기간: 2026-12-02(수) ~ 2026-12-28(월), 4주·수행 20일. 12/25(금)은 휴일로 본다. 수행 절차는 `project-plan.md` §4의 6단계를 따르며, 공격 시 룰 OFF → 분석 후 룰 ON 재검증 원칙을 지킨다.
 > 상태 기호: ✅ 완료 · 🔄 진행 · ⏳ 대기 · ⚠️ 지연/차단. 현황은 기준일 2026-12-05에 참조 문서로 확인된 범위만 적는다.
 
-## 1. 역할 (R&R)
+## 1. 팀 역할 (R&R)
 
-| 역할 코드 | 역할 | 주요 담당 자산·문서 | 담당자 |
+> 팀 역할·담당자의 소유 문서는 이 절이다. 다른 문서는 역할 코드(R-xx)만 쓰고, 사람 이름은 여기서 찾는다. 역할을 바꾸면 이 절과 §3 WBS를 함께 고친다(`decision-log.md` D-30).
+
+### 1.1 팀원
+
+| 이름 | 비고 | 장비 |
+| --- | --- | --- |
+| 심수용 | 팀장 | 노트북 A (온프레미스: `SKY-FW01`·`SKY-PC01`·`SKY-DC01`·`SKY-DB01`·`SKY-API01` VM) |
+| 구건호 | 일정·진행 관리 | 노트북 C (`SKY-AI01`, 로컬 LLM) + AWS 계정 |
+| 최락영 | — | 노트북 B (`SKY-SIEM01`, Wazuh) |
+
+### 1.2 역할 코드와 정·부 담당
+
+정 = 주 담당(책임·결정·작성), 부 = 보조·교차 검토·결석 시 대행.
+
+| 코드 | 파트 | 범위 | 정 | 부 | 주요 문서 |
+| --- | --- | --- | --- | --- | --- |
+| R-PM | 총괄 | 미정 사항(O-xx) 최종 결정, 멘토·강사 소통, 최종 발표 | 심수용 | — | `decision-log.md` |
+| R-DOC | 문서·일정 | docs 레포 관리(SSOT·decision-log·링크·AGENTS·갤러리), WBS·마일스톤 관리 | 구건호 | — | `README.md`, `AGENTS.md`, 이 문서 |
+| R-AWS | 클라우드·포털 | 테라폼, 게이트웨이 EC2·WireGuard AWS 측, 배송 포털, S3 증거 로그, 비용 | 구건호 | 심수용 | `01-infra/cloud-aws-web-dmz.md` |
+| R-NET | 경계망 | pfSense 룰, Suricata, WireGuard 온프레미스 측, 관제망 L2 물리 연결, NTP 기준원 | 심수용 | 최락영 | `01-infra/onprem-pfsense-suricata.md` |
+| R-WIN | Windows 표적 환경 | `SKY-DC01` AD·DNS·GPO·계정/SPN, hMailServer, `SKY-PC01` WinRAR·Thunderbird·Sysmon | 심수용 | 최락영 | `01-infra/onprem-servers-dc-db-api.md` §1, `onprem-workstation-sky-pc01.md` |
+| R-DB | DB·API | `SKY-DB01` 스키마·시드·권한·`general_log`, `SKY-API01` | 최락영 | 심수용 | `01-infra/onprem-servers-dc-db-api.md` §2·§3 |
+| R-SIEM | 관제 | Wazuh 에이전트·syslog·EVE·archives·가시화 룰·대시보드 | 최락영 | 심수용 | `01-infra/onprem-wazuh-siem.md` |
+| R-AI | 로컬 LLM | `SKY-AI01` 구축, Ollama 모델, DuckDB 전처리, AI-1~3 모듈, Streamlit | 구건호 | 최락영 | `04-ai/` |
+| R-ATK | 공격 | 5단계 공격 실행·기록·캡처, O-01~O-07 후보 확정 | 심수용 | 구건호, 최락영 | `02-attack/` |
+| R-DFIR | 사고 분석 | 초동대응 지휘, 증거 대장, 상관분석, 마스터 타임라인·근본 원인 | 최락영 | 구건호 | `03-dfir/` |
+| R-REM | 재발방지 | 원복·조치·룰 ON, OFF/ON 대조표 판정(전원 공동, 취합 정) | 심수용 | 전원 | `05-remediation/` |
+| R-ISMS | 보고·컴플라이언스 | 개인정보보호법·ISMS-P 진단, 분석 보고서·대응 지침·유형별 매뉴얼 취합 | 심수용 | 전원 | `06-compliance/pipa-ismsp-gap-diagnosis.md` |
+| R-ALL | 전원 공동 | 기획, 사전 테스트 등 | 전원 | — | — |
+
+### 1.3 사람별 보기
+
+| 이름 | 정 | 부 | 그 밖의 맡은 일 |
 | --- | --- | --- | --- |
-| R-CLD | 클라우드·웹 | AWS 테라폼, 게이트웨이 EC2, 배송 포털 / `01-infra/cloud-aws-web-dmz.md` | `<미정 O-10>` |
-| R-ONP | 온프레미스 (노트북 A) | `SKY-FW01`, `SKY-PC01`, `SKY-DC01`, `SKY-DB01`, `SKY-API01` / `01-infra/onprem-*.md` | `<미정 O-10>` |
-| R-SOC | 관제·AI (노트북 B·C) | `SKY-SIEM01`, `SKY-AI01` / `onprem-wazuh-siem.md`, `04-ai/` | `<미정 O-10>` |
-| R-ATK | 공격 수행 (위 3명 중 겸임) | Kali, `02-attack/` | `<미정 O-10>` |
-| R-ALL | 공동 | 분석·검증·산출물 | 전원 |
+| 심수용 | R-PM, R-NET, R-WIN, R-ATK, R-REM(취합), R-ISMS | R-AWS, R-DB, R-SIEM | 공격 실행·기록·OFF 캡처, Suricata·pfSense 룰, 결산 파일 분석, 노트북 A 증거 수집, 산출물 2·4·5·6·7, 발표 |
+| 구건호 | R-DOC, R-AWS, R-AI | R-ATK, R-DFIR | 일정·진행 관리, 로그 상관분석(공동), 웹·워터링홀 무결성 분석, AI 결과 검증, 4단계 거래처 역할, 웹 EC2·S3 증거 수집, 피드백 기록, 산출물 3 |
+| 최락영 | R-DB, R-SIEM, R-DFIR | R-NET, R-WIN, R-AI, R-ATK | 로그 상관분석(공동), 메모리·디스크·피싱 압축 분석, Wazuh 룰, 증거 대장, Wazuh archives 수집, 2단계 피해자 역할, 산출물 1 |
+
+### 1.4 활동별 담당 (세부)
+
+| 활동 | 담당 | 비고 |
+| --- | --- | --- |
+| 공격 실행 (1~5단계, Kali 조작) | 심수용 | 부: 구건호, 최락영 |
+| 공격 행위 UTC 기록·OFF 화면 캡처 | 심수용 | 분석 완료 전까지 분석팀에 공개하지 않는다 |
+| 2단계 피해자 역할 (`SKY-PC01`에서 메일 열기·압축 실행) | 최락영 | 피싱 수신 AD 계정은 `[미정 O-03]` |
+| 4단계 거래처 역할 (핫스팟 공인 IP로 양식 다운로드) | 구건호 | ALB 허용 IP 등록 포함 |
+| 초동 증거 수집 | 자산 운영자별 | 노트북 A VM(PC·DC·DB·API·pfSense) 심수용 / Wazuh archives 최락영 / 웹 EC2 스냅샷·S3 로그 구건호 |
+| 증거 대장(Chain of Custody) 기록 | 최락영 | R-DFIR |
+| Wazuh 로그 상관분석·ATT&CK 매핑 | 최락영 + 구건호 | 사람 분석과 AI 분석 교차 대조 |
+| 메모리(Vol3)·디스크(EZ Tools)·피싱 압축 정적 분석 | 최락영 | |
+| 웹 EC2 디스크·워터링홀 무결성·피해 다운로드 산정 | 구건호 | 결산 파일 오염 분석은 심수용 |
+| AI 결과 검증 (ONP-09) | 구건호 | |
+| Wazuh 커스텀 룰 작성·`wazuh-logtest` | 최락영 | |
+| Suricata·pfSense 룰 작성·적용 | 심수용 | |
+| 시큐어코딩·하드닝 | 각 구축 파트 | 웹·AWS 구건호 / AD·PC·메일·WinRAR 심수용 / DB·API 최락영 |
+| OFF/ON 대조표 취합 | 심수용 | |
+| 실습 세션 안전 점검 | 항목별 | AWS 항목 구건호 / 온프레미스·모사 파일 심수용 / 에이전트·시각 최락영 / 최종 확인 심수용 (`safety-checklist.md`) |
+| 피드백 원문 추가·`feedback-tracker` 갱신 | 구건호 | 부: 최락영. 멘토·강사 소통은 심수용 |
+| 일정·진행 관리 (이 문서) | 구건호 | |
+| 최종 발표 | 심수용 | |
+
+### 1.5 산출물 담당
+
+| # | 산출물 | 정 | 부 |
+| --- | --- | --- | --- |
+| 1 | 발표자료 (`pptx`) | 최락영 | 전원 |
+| 2 | 시연 영상 | 심수용 | 최락영 |
+| 3 | 자산 식별 대장 (`xlsx`) | 구건호 | 심수용 |
+| 4 | 인프라 구성도 | 심수용 | 구건호 |
+| 5 | 침해사고 분석 결과 보고서 | 심수용 | 전원 |
+| 6 | 침해사고 예방 및 대응 지침 (`docx`) | 심수용 | 전원 |
+| 7 | 유형별 대응 매뉴얼 (`docx`) | 심수용 | 전원 |
 
 ## 2. 마일스톤
 
@@ -27,53 +92,60 @@
 
 ## 3. 상세 WBS
 
-| WBS | 작업 | 담당 | 기간 | 선행 | 산출물 / 문서 | 현황 (12/05) |
-| --- | --- | --- | --- | --- | --- | --- |
-| **1** | **기획** | | 12/02–12/04 | | | |
-| 1.1 | 가상기업·시나리오 확정 | R-ALL | 12/02–12/03 | — | `company-profile.md` | ✅ |
-| 1.2 | 자산 식별 대장 초안 | R-ALL | 12/03–12/04 | 1.1 | 산출물 3 (`xlsx`) | 🔄 (웹·FW IP 미기입 → 이번 SSOT로 보완) |
-| 1.3 | 인프라 구성도 | R-ALL | 12/03–12/04 | 1.1 | `assets/infra/architecture.png` | ✅ |
-| 1.4 | 문서 체계(SSOT) 구축·정합성 판정 | R-ALL | 12/04–12/05 | 1.1 | `00-ssot/` 전체, `decision-log.md` | ✅ |
-| **2** | **피해 환경 구축 (룰 OFF)** | | 12/03–12/11 | | | |
-| 2.1 | 테라폼 기반 구축 (VPC·SG·IAM·GW·Web·ALB·ACM·S3 로그) | R-CLD | 12/03–12/08 | 1.4 | `cloud-aws-web-dmz.md` | 🔄 |
-| 2.2 | 배송 포털 배포 (Nginx·Spring·Log4j 2.14.1·auditd·Wazuh Agent) | R-CLD | 12/07–12/10 | 2.1, 2.5 | 동일 | ⏳ |
-| 2.3 | `SKY-FW01` 망분리 룰·WireGuard·NTP·filterlog·Suricata 로깅 | R-ONP | 12/03–12/09 | — | `onprem-pfsense-suricata.md` | 🔄 (인터페이스 생성 완료, 탭별 any 허용 → 목적 기반 룰 전환 예정) |
-| 2.4 | `SKY-DC01` AD·DNS·hMailServer·감사 정책·계정/SPN | R-ONP | 12/03–12/09 | — | `onprem-servers-dc-db-api.md` | 🔄 (OU·그룹 1차 구성 → 명부 재적용 필요, D-12) |
-| 2.5 | `SKY-DB01` MySQL 스키마·시드·계정·`general_log` | R-ONP | 12/03–12/08 | — | 동일 | 🔄 (8테이블 36,773행 스크립트 확정, `general_log`·`bind-address` 확인 필요) |
-| 2.6 | `SKY-API01` FastAPI·`customer_api`·auditd | R-ONP | 12/04–12/09 | 2.5 | 동일 | 🔄 (VM·라우팅 확인, 501 임시 응답, auditd 규칙 수정 대기) |
-| 2.7 | `SKY-PC01` 도메인 가입·Thunderbird·WinRAR 6.22·Sysmon | R-ONP | 12/07–12/10 | 2.3, 2.4 | `onprem-workstation-sky-pc01.md` | ⏳ |
-| 2.8 | 관제망 물리 연결 (A·B·C ↔ L2 스위치) | R-ONP, R-SOC | 12/04–12/08 | — | `hosts-and-network.md` §6 | 🔄 |
-| 2.9 | `SKY-SIEM01` 수집 구성 (에이전트·syslog·EVE·archives·가시화 룰) | R-SOC | 12/04–12/10 | 2.8 | `onprem-wazuh-siem.md` | 🔄 |
-| 2.10 | `SKY-AI01` 로컬 LLM·전처리기 골격 | R-SOC | 12/08–12/11 | 2.8 | `04-ai/ai-anomaly-timeline-module.md` | ⏳ |
-| 2.11 | 로그 연동 사전 테스트·기준선 보존 (클라우드 9항목, ONP-01~08) | R-ALL | 12/10–12/11 | 2.1–2.10 | `verification-off-vs-on.md` §5 | ⏳ |
-| **3** | **공격 수행 (룰 OFF)** | | 12/14–12/16 | | | |
-| 3.0 | 미정 사항 O-01~O-08 확정 | R-ATK, R-ONP | ~12/10 | — | `decision-log.md` §2 | ⏳ |
-| 3.1 | 1단계 Log4Shell·①-2 DB 조회 | R-ATK | 12/14 | 2.11 | `02-attack/stage1-log4shell-db.md` | ⏳ |
-| 3.2 | 2단계 피싱·WinRAR | R-ATK | 12/14 | 3.1 | `stage2-phishing-winrar.md` | ⏳ |
-| 3.3 | 3단계 AD 내부 이동·장악 | R-ATK | 12/15 | 3.2 | `stage3-ad-lateral.md` | ⏳ |
-| 3.4 | 4단계 워터링홀·공급망 | R-ATK | 12/15 | 3.3 | `stage4-wateringhole-supply.md` | ⏳ |
-| 3.5 | 5단계 유출·랜섬웨어 모사·안티포렌식 | R-ATK | 12/16 | 3.4 | `stage5-exfil-skylock.md` | ⏳ |
-| 3.6 | 단계별 로그 발생 확인·OFF 화면 캡처 | R-ALL | 12/14–12/16 | 각 단계 | `assets/attack-off/` | ⏳ |
-| **4** | **사고 대응 및 분석** | | 12/16–12/21 | | | |
-| 4.1 | 초동대응·증거 수집 (메모리·디스크·로그·스냅샷) | R-ALL | 12/16–12/17 | 3.5 | `03-dfir/triage-and-wazuh-logs.md` | ⏳ |
-| 4.2 | Wazuh 로그 상관분석·ATT&CK 매핑 | R-SOC | 12/17–12/18 | 4.1 | 동일 | ⏳ |
-| 4.3 | 메모리(Vol3)·디스크(EZ Tools)·악성 파일 분석 | R-ONP | 12/17–12/18 | 4.1 | `memory-vol3-and-disk-eztools.md` | ⏳ |
-| 4.4 | 웹 EC2 디스크·무결성(워터링홀) 분석 | R-CLD | 12/17–12/18 | 4.1 | `integrity-wateringhole.md` | ⏳ |
-| 4.5 | AI 이상징후·IOC·타임라인 초안 → 근거 검증 | R-SOC | 12/17–12/18 | 4.2 | `04-ai/` | ⏳ |
-| 4.6 | 마스터 타임라인·IOC·근본 원인 확정, 보고서 초안 | R-ALL | 12/18–12/21 | 4.2–4.5 | `master-timeline-ioc.md`, 산출물 5 | ⏳ |
-| **5** | **재발방지 검증 (룰 ON)** | | 12/21–12/23 | | | |
-| 5.1 | 원복 (Replace Root Volume·VM 스냅샷 복원) | R-CLD, R-ONP | 12/21 | 4.1 | `verification-off-vs-on.md` | ⏳ |
-| 5.2 | 탐지/차단 룰 작성·`wazuh-logtest`·Suricata 검증 | R-SOC, R-ONP | 12/18–12/21 | 4.2 | `suricata-wazuh-rules.md` | ⏳ |
-| 5.3 | 시큐어코딩·하드닝 적용 | R-CLD, R-ONP | 12/21–12/22 | 5.1 | `secure-coding-and-hardening.md` | ⏳ |
-| 5.4 | 동일 공격 재수행·오탐/미탐 점검·ON 화면 캡처 | R-ALL | 12/22–12/23 | 5.2, 5.3 | `assets/verify-on/` | ⏳ |
-| 5.5 | 승인 원본 복원·정상 배송 조회 확인 | R-CLD | 12/23 | 5.4 | `integrity-wateringhole.md` §5 | ⏳ |
-| **6** | **ISMS 지침·매뉴얼 및 산출물** | | 12/21–12/24 | | | |
-| 6.1 | 컴플라이언스 진단 (개인정보보호법·ISMS-P) | R-ALL | 12/21–12/22 | 4.6 | `pipa-ismsp-gap-diagnosis.md` | ⏳ |
-| 6.2 | 침해사고 예방 및 대응 지침 (`docx`) | R-ALL | 12/21–12/23 | 6.1 | 산출물 6 | ⏳ |
-| 6.3 | 유형별 대응 매뉴얼 (`docx`) | R-ALL | 12/22–12/24 | 5.4 | 산출물 7 | ⏳ |
-| 6.4 | 분석 보고서·자산 대장·구성도 최종본 | R-ALL | 12/23–12/24 | 5.4 | 산출물 3·4·5 | ⏳ |
-| 6.5 | 발표자료·시연 영상 | R-ALL | 12/23–12/24 | 5.4 | 산출물 1·2 | ⏳ |
-| 6.6 | 발표 및 AWS 해체 | R-ALL | 12/28 | 6.5 | `safety-checklist.md` §5 | ⏳ |
+| WBS | 작업 | 파트 | 정 | 부 | 기간 | 선행 | 산출물 / 문서 | 현황 (12/05) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **1** | **기획** | | | | 12/02–12/04 | | | |
+| 1.1 | 가상기업·시나리오 확정 | R-ALL | 전원 | — | 12/02–12/03 | — | `company-profile.md` | ✅ |
+| 1.2 | 자산 식별 대장 초안 | 산출물 3 | 구건호 | 심수용 | 12/03–12/04 | 1.1 | 산출물 3 (`xlsx`) | 🔄 (웹·FW IP 미기입 → SSOT로 보완) |
+| 1.3 | 인프라 구성도 | 산출물 4 | 심수용 | 구건호 | 12/03–12/04 | 1.1 | `assets/infra/architecture.png` | ✅ (v2.0) |
+| 1.4 | 문서 체계(SSOT) 구축·정합성 판정 | R-DOC | 구건호 | — | 12/04–12/05 | 1.1 | `00-ssot/` 전체, `decision-log.md` | ✅ |
+| **2** | **피해 환경 구축 (룰 OFF)** | | | | 12/03–12/11 | | | |
+| 2.1 | 테라폼 기반 구축 (VPC·SG·IAM·GW·Web·ALB·ACM·S3 로그) | R-AWS | 구건호 | 심수용 | 12/03–12/08 | 1.4 | `cloud-aws-web-dmz.md` | 🔄 |
+| 2.2 | 배송 포털 배포 (Nginx·Spring·Log4j 2.14.1·auditd·Wazuh Agent) | R-AWS | 구건호 | 심수용 | 12/07–12/10 | 2.1, 2.5 | 동일 | ⏳ |
+| 2.3 | `SKY-FW01` 망분리 룰·WireGuard·NTP·filterlog·Suricata 로깅 | R-NET | 심수용 | 최락영 | 12/03–12/09 | — | `onprem-pfsense-suricata.md` | 🔄 (인터페이스 생성 완료, 탭별 any 허용 → 목적 기반 룰 전환 예정) |
+| 2.4 | `SKY-DC01` AD·DNS·hMailServer·감사 정책·계정/SPN | R-WIN | 심수용 | 최락영 | 12/03–12/09 | — | `onprem-servers-dc-db-api.md` §1 | 🔄 (OU·그룹 1차 구성 → 명부 재적용 필요, D-12) |
+| 2.5 | `SKY-DB01` MySQL 스키마·시드·계정·`general_log` | R-DB | 최락영 | 심수용 | 12/03–12/08 | — | 동일 §2 | 🔄 (8테이블 36,773행 스크립트 확정, `general_log`·`bind-address` 확인 필요) |
+| 2.6 | `SKY-API01` FastAPI·`customer_api`·auditd | R-DB | 최락영 | 심수용 | 12/04–12/09 | 2.5 | 동일 §3 | 🔄 (VM·라우팅 확인, 501 임시 응답, auditd 규칙 수정 대기) |
+| 2.7 | `SKY-PC01` 도메인 가입·Thunderbird·WinRAR 6.22·Sysmon | R-WIN | 심수용 | 최락영 | 12/07–12/10 | 2.3, 2.4 | `onprem-workstation-sky-pc01.md` | ⏳ |
+| 2.8 | 관제망 물리 연결 (A·B·C ↔ L2 스위치) | R-NET | 심수용 | 최락영 | 12/04–12/08 | — | `hosts-and-network.md` §6 | 🔄 (노트북 C → Wazuh SSH 접속은 확인, 12/04) |
+| 2.9 | `SKY-SIEM01` 수집 구성 (에이전트·syslog·EVE·archives·가시화 룰) | R-SIEM | 최락영 | 심수용 | 12/04–12/10 | 2.8 | `onprem-wazuh-siem.md` | 🔄 |
+| 2.10 | `SKY-AI01` 로컬 LLM 노드 구축 | R-AI | 구건호 | 최락영 | 12/03–12/09 | 2.8 | `04-ai/local-llm-setup-guide.md`, `local-llm-build-log.md` | 🔄 (Ubuntu·드라이버·Ollama·모델 3종·가상환경·관제망 전환 스크립트 완료, `alerts.json` 6,075건 수집 확인. 분석 파이프라인·대시보드 미착수) |
+| 2.11 | AI 분석 파이프라인·Streamlit 대시보드 (패키지 2) | R-AI | 구건호 | 최락영 | 12/08–12/16 | 2.10 | `04-ai/ai-anomaly-timeline-module.md` | ⏳ |
+| 2.12 | 로그 연동 사전 테스트·기준선 보존 (클라우드 9항목, ONP-01~08) | R-ALL | 전원 | — | 12/10–12/11 | 2.1–2.10 | `verification-off-vs-on.md` §5 | ⏳ |
+| **3** | **공격 수행 (룰 OFF)** | | | | 12/14–12/16 | | | |
+| 3.0 | 미정 사항 O-01~O-08 확정 | R-ATK / R-PM | 심수용 | 구건호, 최락영 | ~12/10 | — | `decision-log.md` §2 | ⏳ |
+| 3.1 | 1단계 Log4Shell·①-2 DB 조회 | R-ATK | 심수용 | 구건호, 최락영 | 12/14 | 2.12 | `02-attack/stage1-log4shell-db.md` | ⏳ |
+| 3.2 | 2단계 피싱·WinRAR (피해자 역할 최락영) | R-ATK | 심수용 | 구건호, 최락영 | 12/14 | 3.1 | `stage2-phishing-winrar.md` | ⏳ |
+| 3.3 | 3단계 AD 내부 이동·장악 | R-ATK | 심수용 | 구건호, 최락영 | 12/15 | 3.2 | `stage3-ad-lateral.md` | ⏳ |
+| 3.4 | 4단계 워터링홀·공급망 (거래처 역할 구건호) | R-ATK | 심수용 | 구건호, 최락영 | 12/15 | 3.3 | `stage4-wateringhole-supply.md` | ⏳ |
+| 3.5 | 5단계 유출·랜섬웨어 모사·안티포렌식 | R-ATK | 심수용 | 구건호, 최락영 | 12/16 | 3.4 | `stage5-exfil-skylock.md` | ⏳ |
+| 3.6 | 공격 행위 UTC 기록·OFF 화면 캡처·로그 발생 확인 | R-ATK | 심수용 | 최락영 (Wazuh 수신 확인) | 12/14–12/16 | 각 단계 | `killchain-overview.md` §5, `assets/attack-off/` | ⏳ |
+| **4** | **사고 대응 및 분석** | | | | 12/16–12/21 | | | |
+| 4.1 | 초동대응·증거 수집 (자산 운영자별), 증거 대장 | R-DFIR | 최락영 | 심수용, 구건호 | 12/16–12/17 | 3.5 | `03-dfir/triage-and-wazuh-logs.md` | ⏳ |
+| 4.2 | Wazuh 로그 상관분석·ATT&CK 매핑 | R-DFIR | 최락영 | 구건호 (공동) | 12/17–12/18 | 4.1 | 동일 | ⏳ |
+| 4.3 | 메모리(Vol3)·디스크(EZ Tools)·피싱 압축 분석 | R-DFIR | 최락영 | — | 12/17–12/18 | 4.1 | `memory-vol3-and-disk-eztools.md` | ⏳ |
+| 4.4 | 웹 EC2 디스크·워터링홀 무결성 / 결산 파일 오염 | R-DFIR | 구건호 | 심수용 (결산 파일) | 12/17–12/18 | 4.1 | `integrity-wateringhole.md` | ⏳ |
+| 4.5 | AI 2-레인 상관분석·타임테이블·ISMS-P 대조표 초안 → 근거 검증 | R-AI | 구건호 | 최락영 | 12/17–12/18 | 4.2 | `04-ai/` | ⏳ |
+| 4.6 | 마스터 타임라인·IOC·근본 원인 확정 | R-DFIR | 최락영 | 구건호 | 12/18–12/21 | 4.2–4.5 | `master-timeline-ioc.md` | ⏳ |
+| 4.7 | 분석 보고서 초안 | R-ISMS | 심수용 | 전원 | 12/18–12/21 | 4.6 | 산출물 5 | ⏳ |
+| **5** | **재발방지 검증 (룰 ON)** | | | | 12/21–12/23 | | | |
+| 5.1 | 원복 (웹 Replace Root Volume / 노트북 A VM 스냅샷 복원) | R-REM | 심수용 | 구건호 | 12/21 | 4.1 | `verification-off-vs-on.md` | ⏳ |
+| 5.2 | Wazuh 탐지 룰 작성·`wazuh-logtest` | R-REM | 최락영 | — | 12/18–12/21 | 4.2 | `suricata-wazuh-rules.md` | ⏳ |
+| 5.3 | Suricata·pfSense 룰 작성·적용 | R-REM | 심수용 | — | 12/18–12/21 | 4.2 | 동일 | ⏳ |
+| 5.4 | 시큐어코딩·하드닝 적용 (각 구축 파트) | R-REM | 구건호·심수용·최락영 | — | 12/21–12/22 | 5.1 | `secure-coding-and-hardening.md` | ⏳ |
+| 5.5 | 동일 공격 재수행·오탐/미탐 점검·ON 캡처·대조표 취합 | R-REM | 심수용 | 전원 | 12/22–12/23 | 5.2–5.4 | `verification-off-vs-on.md`, `assets/verify-on/` | ⏳ |
+| 5.6 | 승인 원본 복원·정상 배송 조회 확인 | R-AWS | 구건호 | 심수용 | 12/23 | 5.5 | `integrity-wateringhole.md` §6 | ⏳ |
+| **6** | **ISMS 지침·매뉴얼 및 산출물** | | | | 12/21–12/24 | | | |
+| 6.1 | 컴플라이언스 진단 (개인정보보호법·ISMS-P) | R-ISMS | 심수용 | 전원 | 12/21–12/22 | 4.6 | `pipa-ismsp-gap-diagnosis.md` | ⏳ |
+| 6.2 | 침해사고 예방 및 대응 지침 (`docx`) | 산출물 6 | 심수용 | 전원 | 12/21–12/23 | 6.1 | 산출물 6 | ⏳ |
+| 6.3 | 유형별 대응 매뉴얼 (`docx`) | 산출물 7 | 심수용 | 전원 | 12/22–12/24 | 5.5 | 산출물 7 | ⏳ |
+| 6.4 | 분석 보고서 최종본 | 산출물 5 | 심수용 | 전원 | 12/23–12/24 | 5.5 | 산출물 5 | ⏳ |
+| 6.5 | 자산 식별 대장 최종본 | 산출물 3 | 구건호 | 심수용 | 12/23–12/24 | 5.5 | 산출물 3 | ⏳ |
+| 6.6 | 인프라 구성도 최종본 | 산출물 4 | 심수용 | 구건호 | 12/23–12/24 | 5.5 | 산출물 4 | ⏳ |
+| 6.7 | 발표자료 | 산출물 1 | 최락영 | 전원 | 12/23–12/24 | 5.5 | 산출물 1 | ⏳ |
+| 6.8 | 시연 영상 | 산출물 2 | 심수용 | 최락영 | 12/23–12/24 | 5.5 | 산출물 2 | ⏳ |
+| 6.9 | 최종 발표 | R-PM | 심수용 | — | 12/28 | 6.7 | — | ⏳ |
+| 6.10 | AWS 해체 | R-AWS | 구건호 | 심수용 | 12/28 | 6.9 | `safety-checklist.md` §5 | ⏳ |
 
 ## 4. 주간 보기
 
@@ -89,7 +161,9 @@ gantt
   section 2 구축 룰 OFF
   AWS 테라폼 · 포털                :active, b1, 2026-12-03, 6d
   온프레미스 FW · AD · DB · API · PC :active, b2, 2026-12-03, 6d
-  관제망 · Wazuh · AI              :active, b3, 2026-12-04, 5d
+  관제망 · Wazuh                   :active, b3, 2026-12-04, 5d
+  AI 노드 구축                     :active, b5, 2026-12-03, 5d
+  AI 파이프라인 · 대시보드         :b6, 2026-12-08, 7d
   사전 테스트 · 기준선             :crit, b4, 2026-12-10, 2d
   section 3 공격
   미정 사항 확정                   :crit, a0, 2026-12-08, 3d
@@ -118,7 +192,7 @@ gantt
 
 | 위험 | 영향 | 대응 |
 | --- | --- | --- |
-| 미정 사항(O-01~O-08) 미확정 | 3단계 공격 착수 지연 | 12/10까지 공격 담당이 확정. 미확정이면 팀 회의로 결정 (AI가 후보안을 자동 적용하지 않음) |
+| 미정 사항(O-01~O-08) 미확정 | 3단계 공격 착수 지연 | 12/10까지 R-ATK(심수용)가 후보를 정리하고 R-PM(심수용)이 확정. AI가 후보안을 자동 적용하지 않음 |
 | WireGuard·관제망 연동 지연 | 로그 연동 사전 테스트 불가 | 2.8·2.3 우선 처리, 장애 점검표(`onprem-pfsense-suricata.md` §8) |
 | 노트북 A 메모리 부족 (VM 5대) | 동시 가동 불가 | ONP-07로 측정, 필요 시 `SKY-API01`은 공격 5단계에만 기동 |
 | 증거 스냅샷 전 원복 실수 | 증거 소실 | 스냅샷 `completed` + `chain_of_custody.csv` 게이트 |

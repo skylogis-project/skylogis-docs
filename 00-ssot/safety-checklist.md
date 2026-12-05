@@ -20,6 +20,8 @@
 
 ## 2. 세션 시작 점검
 
+담당 코드의 사람은 `wbs-schedule.md` §1. 항목별 담당이 점검하고, **최종 확인은 R-PM(팀장)**이 한다.
+
 ```mermaid
 sequenceDiagram
   autonumber
@@ -41,26 +43,26 @@ sequenceDiagram
   Note over T,WZ: 세션 종료는 역순 - 웹 중지 후 게이트웨이 중지
 ```
 
-| # | 항목 | 확인 방법 | 결과 |
-| --- | --- | --- | --- |
-| 1 | 오늘 교육장 공인 IP 확인 후 `allowed_cidrs` 갱신 | `checkip.amazonaws.com` → `terraform.tfvars` + CI Secret `TFVARS` 갱신 | ☐ |
-| 2 | ALB SG에 `0.0.0.0/0` 없음 | `aws ec2 describe-security-groups --group-ids <alb-sg>` | ☐ |
-| 3 | 기동 순서: `gw` → 상태 OK → SSM Online → WireGuard 핸드셰이크 `< 180초` → `web` | `wg show`, SSM 콘솔 | ☐ |
-| 4 | 관제망 스위치 업링크 미연결, A·B·C 호스트 유선에 기본 게이트웨이 없음 | 육안 + `route print -4` | ☐ |
-| 5 | 전 자산 시각 오프셋 `< 1s` (UTC) | `hosts-and-network.md` §7 | ☐ |
-| 6 | Wazuh 에이전트 전부 `Active` | `/var/ossec/bin/agent_control -l` | ☐ |
-| 7 | 공격 수행일: 룰 상태(OFF/ON) 확인 및 기록 | `05-remediation/verification-off-vs-on.md` §2 | ☐ |
-| 8 | 공격 수행일: `termination_protection = true` (web), VM 스냅샷·DB 백업 확보 | 테라폼 `plan`, VMware 스냅샷 목록 | ☐ |
+| # | 항목 | 확인 방법 | 담당 | 결과 |
+| --- | --- | --- | --- | --- |
+| 1 | 오늘 교육장 공인 IP 확인 후 `allowed_cidrs` 갱신 | `checkip.amazonaws.com` → `terraform.tfvars` + CI Secret `TFVARS` 갱신 | R-AWS | ☐ |
+| 2 | ALB SG에 `0.0.0.0/0` 없음 | `aws ec2 describe-security-groups --group-ids <alb-sg>` | R-AWS | ☐ |
+| 3 | 기동 순서: `gw` → 상태 OK → SSM Online → WireGuard 핸드셰이크 `< 180초` → `web` | `wg show`, SSM 콘솔 | R-AWS (WireGuard 핸드셰이크 R-NET) | ☐ |
+| 4 | 관제망 스위치 업링크 미연결, A·B·C 호스트 유선에 기본 게이트웨이 없음 | 육안 + `route print -4` | R-NET | ☐ |
+| 5 | 전 자산 시각 오프셋 `< 1s` (UTC) | `hosts-and-network.md` §7 | R-SIEM | ☐ |
+| 6 | Wazuh 에이전트 전부 `Active` | `/var/ossec/bin/agent_control -l` | R-SIEM | ☐ |
+| 7 | 공격 수행일: 룰 상태(OFF/ON) 확인 및 기록 | `05-remediation/verification-off-vs-on.md` §2 | R-ATK | ☐ |
+| 8 | 공격 수행일: `termination_protection = true` (web), VM 스냅샷·DB 백업 확보 | 테라폼 `plan`, VMware 스냅샷 목록 | R-AWS (VM 스냅샷·DB 백업은 노트북 A 운영자) | ☐ |
 
 ## 3. 세션 종료 점검
 
-| # | 항목 | 확인 방법 | 결과 |
-| --- | --- | --- | --- |
-| 1 | 중지 순서: `web` 완전 중지 → `gw` 중지 (실습 외 시간 EC2 Stop) | EC2 콘솔 `stopped` | ☐ |
-| 2 | 리버스셸·리스너·C2 세션 종료 | Kali 프로세스 확인 | ☐ |
-| 3 | 모사 악성 파일이 랩 밖(개인 PC 다운로드 폴더, 메신저, 클라우드 드라이브)에 없음 | 파일 검색 | ☐ |
-| 4 | 비용 확인 (Budgets 8~24시간 지연 → Billing 콘솔 병행) | `$30` / `$60` / `$100` 경보 | ☐ |
-| 5 | 당일 증거·캡처를 증거 보관소로 이동하고 해시 기록 | `03-dfir/triage-and-wazuh-logs.md` §4 | ☐ |
+| # | 항목 | 확인 방법 | 담당 | 결과 |
+| --- | --- | --- | --- | --- |
+| 1 | 중지 순서: `web` 완전 중지 → `gw` 중지 (실습 외 시간 EC2 Stop) | EC2 콘솔 `stopped` | R-AWS | ☐ |
+| 2 | 리버스셸·리스너·C2 세션 종료 | Kali 프로세스 확인 | R-ATK | ☐ |
+| 3 | 모사 악성 파일이 랩 밖(개인 PC 다운로드 폴더, 메신저, 클라우드 드라이브)에 없음 | 파일 검색 | R-ATK | ☐ |
+| 4 | 비용 확인 (Budgets 8~24시간 지연 → Billing 콘솔 병행) | `$30` / `$60` / `$100` 경보 | R-AWS | ☐ |
+| 5 | 당일 증거·캡처를 증거 보관소로 이동하고 해시 기록 | `03-dfir/triage-and-wazuh-logs.md` §4 | R-DFIR | ☐ |
 
 ## 4. 비용 가드레일 ($150 크레딧)
 
@@ -74,12 +76,12 @@ sequenceDiagram
 
 | 순서 | 작업 | 결과 |
 | --- | --- | --- |
-| 1 | 최종 증적·보고서용 로그 로컬 백업 완료 확인 | ☐ |
-| 2 | `termination_protection = false` 적용 | ☐ |
-| 3 | 로그 생산자(CloudTrail·Flow Logs·Resolver Query Log·ALB 로그) 먼저 제거 → 10분 대기 | ☐ |
-| 4 | S3 증거 버킷 비우기 후 `list-object-versions` 빈 상태 확인 | ☐ |
-| 5 | `terraform destroy` | ☐ |
-| 6 | 도메인 등록처 네임서버를 기본값으로 원복 (dangling delegation 방지) | ☐ |
-| 7 | 스냅샷·임시 볼륨·인스턴스·SSM WireGuard 키 0개 확인 | ☐ |
-| 8 | 원격 State 버킷 비우고 삭제 | ☐ |
-| 9 | 온프레미스: 모사 악성 파일 삭제, VM 스냅샷·메모리 덤프는 팀 합의된 보관소로 이동 후 노트북에서 삭제 | ☐ |
+| 1 | 최종 증적·보고서용 로그 로컬 백업 완료 확인 | undefined | ☐ |
+| 2 | `termination_protection = false` 적용 | undefined | ☐ |
+| 3 | 로그 생산자(CloudTrail·Flow Logs·Resolver Query Log·ALB 로그) 먼저 제거 → 10분 대기 | undefined | ☐ |
+| 4 | S3 증거 버킷 비우기 후 `list-object-versions` 빈 상태 확인 | undefined | ☐ |
+| 5 | `terraform destroy` | undefined | ☐ |
+| 6 | 도메인 등록처 네임서버를 기본값으로 원복 (dangling delegation 방지) | undefined | ☐ |
+| 7 | 스냅샷·임시 볼륨·인스턴스·SSM WireGuard 키 0개 확인 | undefined | ☐ |
+| 8 | 원격 State 버킷 비우고 삭제 | undefined | ☐ |
+| 9 | 온프레미스: 모사 악성 파일 삭제, VM 스냅샷·메모리 덤프는 팀 합의된 보관소로 이동 후 노트북에서 삭제 | undefined | ☐ |
