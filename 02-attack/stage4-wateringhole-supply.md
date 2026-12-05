@@ -8,7 +8,7 @@
 | # | 목표 | 성공 조건 |
 | --- | --- | --- |
 | 4-① | 포털 다운로드 파일 교체 (거래처 2차 감염) | `/var/www/skylogis/downloads/skylogis_waybill_form.zip`이 악성 모사 ZIP으로 바뀌고, 정상 거래처 역할 단말이 내려받음 |
-| 4-② | 모기업 제출 결산 파일 오염 (공급망) | `[미정 O-05]` 위치의 결산 파일이 모사 오염본으로 바뀜 |
+| 4-② | 모기업 제출 결산 파일 오염 (공급망) | `\\SKY-DC01\Finance\모기업_결산_202612.xlsx`(D-38)가 모사 오염본으로 바뀜 |
 
 ## 2. 전제 조건
 
@@ -36,7 +36,7 @@ flowchart LR
   end
   F -->|"A4-04 다운로드"| P["거래처 단말<br/>핫스팟 IP"]
   P --> P2(("거래처 2차 감염<br/>워터링홀"))
-  DA["3단계 Domain Admin"] -->|"A4-05 교체"| CF["결산 파일<br/>미정 O-05"]
+  DA["3단계 Domain Admin"] -->|"A4-05 SMB 교체"| CF["\\\\SKY-DC01\\Finance<br/>D-38"]
   CF -->|"A4-06 제출 모사"| SG(("모기업 2차 확산<br/>공급망"))
   F -.->|"FIM whodata · Nginx 로그"| WZ["Wazuh"]
 ```
@@ -47,7 +47,7 @@ flowchart LR
 | A4-02 | 모사 ZIP 업로드(셸 내 다운로드 또는 인코딩 전송) 후 원본 파일 덮어쓰기 | Kali → 웹 EC2 | FIM whodata `modified`, `ctime` 변경 |
 | A4-03 | (선택) `touch -r`로 mtime을 원본처럼 되돌리기 | 웹 EC2 | ctime은 바뀜 → 분석 포인트 |
 | A4-04 | 정상 거래처 단말이 `/resources` → 양식 다운로드 (2~3회, 다른 시각) | 거래처 IP → ALB → Nginx | 피해 건수 산정용 |
-| A4-05 | DC 권한으로 결산 파일 위치 접근 → 오염본으로 교체 | `[미정 O-05]` | SMB(Suricata `WORK`/DC 로그) |
+| A4-05 | DA 권한으로 `\\SKY-DC01\Finance\모기업_결산_202612.xlsx` 접근 → 오염본으로 교체 | `SKY-PC01` → `SKY-DC01` SMB 445 (D-38) | DC Security 5140·4663, Wazuh FIM `100402` |
 | A4-06 | (모사) 모기업 제출 — 메일 발송 또는 제출 폴더 이동 | 랩 내부만 | 실제 외부 발송 금지 |
 
 ## 5. 남는 증거

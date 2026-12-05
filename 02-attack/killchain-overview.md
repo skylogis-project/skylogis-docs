@@ -19,7 +19,7 @@ flowchart TB
   PC -->|"리버스셸 (C2)"| K
   PC -->|"③ SharpHound · Kerberoasting<br/>Mimikatz · PtH"| DC["SKY-DC01<br/>Domain Admin 장악"]
   W -->|"4 포털 양식 교체 (워터링홀)"| W
-  DC -->|"4 모기업 결산 파일 오염"| FIN["결산 파일 [미정 O-05]"]
+  DC -->|"4 모기업 결산 파일 오염"| FIN["\\\\SKY-DC01\\Finance<br/>D-38"]
   DC -->|"5 [미정 O-02] 경로"| DB
   DB -->|"shipment_recipients 덤프·유출"| K
   DC -->|"5 .SKYLOCK · wevtutil cl · 타임스톰핑"| PC
@@ -75,7 +75,7 @@ flowchart LR
 | O-02 | 5단계 고객정보 덤프 경로 | 12/10 |
 | ~~O-03~~ | ~~피싱 수신 직원~~ → **D-33** `EMP-014` 강현우 확정 | 종결 |
 | ~~O-04~~ | ~~LSASS 덤프용 로컬 관리자 확보 경로~~ → **D-35** `GG_ITOps` → 로컬 Administrators (크랙한 `EMP-011`) 확정 | 종결 |
-| O-05 | 모기업 결산 파일 위치 | 12/10 |
+| ~~O-05~~ | ~~모기업 결산 파일 위치~~ → **D-38** `\\SKY-DC01\Finance` SMB 공유 확정 | 종결 |
 | ~~O-06~~ | ~~1단계 콜백 수신 경로~~ → **D-32** C2 EC2 + SSH 리버스 터널 확정 | 종결 |
 | O-07 | 유출 채널 | 12/10 |
 
