@@ -133,9 +133,10 @@ flowchart LR
 | `SKY-SIEM01` | Dashboard `https://10.20.40.10` | `admin` | `9gq2p+O?eqC4G1QsXAbCPv6EENGvy?38` | Wazuh 대시보드. 노션 '계정 정보'(Wazuh admin) 반영, 사용자 확정 2026-12-05 |
 | `SKY-SIEM01` AI 수집 계정 | SSH `10.20.40.10:22` (`SKY-AI01`에서) | **현재 `skysiem`** (Wazuh VM 관리자 계정을 겸용, `wazuh` 그룹 추가로 `alerts.json` 읽기 — 12/04 확인) | 비밀번호 인증, 값은 아래 `SKY-SIEM01` OS 행과 같음 | 설계 원칙(읽기 전용 전용 계정)과 다름 → `[미정 O-11]` |
 | `SKY-SIEM01` OS | 콘솔 / SSH (관제망 내부) | `skysiem` (sudo 가능, `wazuh` 그룹) | `rapa6074` | Ubuntu 관리자. OS 호스트명 `skysiem`. 노션 '계정 정보' 반영, 사용자 확정 2026-12-05 |
-| `SKY-AI01` OS | 노트북 C 콘솔 (관제망 격리 모드에서는 원격 접속 차단) | `sky-ai01` | `<미정: R-AI>` | Ubuntu 관리자. OS 호스트명 `sky-ai01`, 작업 폴더 `/home/sky-ai01/skylogis-ai` |
+| `SKY-AI01` OS | 노트북 C 콘솔 (관제망 격리 모드에서는 원격 접속 차단) | `sky-ai01` | `rapa6074` | Ubuntu 관리자. OS 호스트명 `sky-ai01`, 작업 폴더 `/home/sky-ai01/skylogis-ai`. 사용자 확정 2026-12-05 |
 | `SKY-DB01` OS | 콘솔 / SSH | `skyadmin` | `Sky@1234` | Ubuntu 관리자. 노션 '계정 정보' 반영, 사용자 확정 2026-12-05 |
-| `SKY-API01` OS | 콘솔 / SSH | `skyapi` | `<미정>` | 앱 경로 `/home/skyapi/skylogis-api` |
+| `SKY-API01` OS | 콘솔 / SSH | `skyapi` | `Sky@1234` | 앱 경로 `/home/skyapi/skylogis-api`. 사용자 확정 2026-12-05 |
+| `SKY-PC01` 도메인 로그온 (**주 사용**) | 콘솔 (도메인 로그인) | `SKYLOGIS\Administrator` (도메인) | `Sky@1234` | **평상시 주로 사용하는 계정.** 도메인 `Administrator`(§1.2)와 동일. 사용자 확정 2026-12-05 |
 | `SKY-PC01` 로컬 | 콘솔 | `Administrator` (로컬) | `kisec123` | `[미정 O-04]` 로컬 관리자 구성. ⚠️ 노션 '계정 정보'는 계정명 `localadmin`으로 기재(레포는 `Administrator`) — 계정명 불일치, 실제 구축본 확인 필요(`AGENTS.md` §2.2). 비밀번호는 노션값 반영, 사용자 확정 2026-12-05 |
 | `skylogis-web-ec2` | **SSM Session Manager 전용** (SSH 22 차단) | IAM `skylogis-web-role` | 해당 없음 (키 없음) | 앱 서비스 계정 `skylogis` (uid/gid 1500, nologin) |
 | `skylogis-gw-ec2` | SSM Session Manager | IAM `skylogis-gw-role` | 해당 없음 | WireGuard 개인키는 SSM `/skylogis/*` |
