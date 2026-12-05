@@ -1,0 +1,10 @@
+{
+  "name": "notion-sync",
+  "private": true,
+  "type": "module",
+  "description": "skylogis-docs의 Markdown 문서를 Notion 데이터베이스로 한 방향 동기화",
+  "dependencies": {
+    "@notionhq/client": "^2.2.15",
+    "@tryfabric/martian": "^1.2.4"
+  }
+}
