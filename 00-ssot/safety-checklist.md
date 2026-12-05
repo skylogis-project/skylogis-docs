@@ -48,7 +48,7 @@ sequenceDiagram
 | 1 | 오늘 교육장 공인 IP 확인 후 `allowed_cidrs` 갱신 | `checkip.amazonaws.com` → `terraform.tfvars` + CI Secret `TFVARS` 갱신 | R-AWS | ☐ |
 | 2 | ALB SG에 `0.0.0.0/0` 없음 | `aws ec2 describe-security-groups --group-ids <alb-sg>` | R-AWS | ☐ |
 | 3 | 기동 순서: `gw` → 상태 OK → SSM Online → WireGuard 핸드셰이크 `< 180초` → `web` | `wg show`, SSM 콘솔 | R-AWS (WireGuard 핸드셰이크 R-NET) | ☐ |
-| 3-1 | 공격 수행일: C2 EC2 기동 + SG `skylogis-c2-sg`에 오늘 Kali 공인 IP `/32` 갱신 | EC2 콘솔 `running`, SG 확인 | R-AWS | ☐ |
+| 3-1 | 공격 수행일: `enable_c2 = true` + `c2_ssh_allowed_cidrs = ["<오늘 Kali 공인 IP>/32"]`로 `terraform apply` → C2 EC2·SG 생성 | EC2 콘솔 `running`, `terraform output c2_public_ip` 확인 | R-AWS | ☐ |
 | 4 | 관제망 스위치 업링크 미연결, A·B·C 호스트 유선에 기본 게이트웨이 없음 | 육안 + `route print -4` | R-NET | ☐ |
 | 5 | 전 자산 시각 오프셋 `< 1s` (UTC) | `hosts-and-network.md` §7 | R-SIEM | ☐ |
 | 6 | Wazuh 에이전트 전부 `Active` | `/var/ossec/bin/agent_control -l` | R-SIEM | ☐ |
@@ -84,7 +84,7 @@ sequenceDiagram
 | 4 | S3 증거 버킷 비우기 후 `list-object-versions` 빈 상태 확인 | undefined | ☐ |
 | 5 | `terraform destroy` | undefined | ☐ |
 | 6 | 도메인 등록처 네임서버를 기본값으로 원복 (dangling delegation 방지) | undefined | ☐ |
-| 6-1 | C2 EC2(`skylogis-c2-ec2`) terminate + EIP 릴리스 + SG 삭제 (테라폼 미관리 시 수동) | 인스턴스·EIP·SG 0개 확인 | ☐ |
+| 6-1 | C2 EC2 제거: `enable_c2 = false`로 `terraform apply` (`skylogis-c2-ec2`·EIP·`skylogis-c2-sg` 함께 삭제. 테라폼 관리, D-32) | 인스턴스·EIP·SG 0개 확인 | ☐ |
 | 7 | 스냅샷·임시 볼륨·인스턴스·SSM WireGuard 키 0개 확인 | undefined | ☐ |
 | 8 | 원격 State 버킷 비우고 삭제 | undefined | ☐ |
 | 9 | 온프레미스: 모사 악성 파일 삭제, VM 스냅샷·메모리 덤프는 팀 합의된 보관소로 이동 후 노트북에서 삭제 | undefined | ☐ |

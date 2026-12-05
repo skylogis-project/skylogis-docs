@@ -10,7 +10,7 @@
 | `skylogis-alb` | 외부 HTTPS(443) 종단, 화이트리스트 SG | 정상 이용자·공격자 모두 이 경로로 유입 |
 | `skylogis-gw-ec2` (`10.30.10.10`) | WireGuard 서버(`10.99.0.1`) + Private 아웃바운드 NAT | 웹→온프레미스 터널, 웹의 인터넷 출구 |
 | `skylogis-web-ec2` (`10.30.20.10`) | 배송 포털 (Nginx → Spring Boot, Log4j 2.14.1) | 1단계 침투·자격증명 탈취, 4단계 워터링홀, 재발방지 검증 |
-| `skylogis-c2-ec2` (`10.30.10.20`) | SSH 리버스 터널 C2 릴레이 (D-32) | 1단계 JNDI 콜백·리버스셸 수신. Kali 도구를 웹 EC2에 중계 |
+| `skylogis-c2-ec2` (`10.30.10.20`) | SSH 리버스 터널 C2 릴레이 (D-32, 테라폼 `enable_c2` 토글·기본 off) | 1단계 JNDI 콜백·리버스셸 수신. Kali 도구를 웹 EC2에 중계 |
 | S3 증거 버킷 | ALB·Flow·DNS·CloudTrail 로그 원격 보존 | 호스트 로그 삭제와 무관한 2중 증거 |
 
 ## 2. 아키텍처
