@@ -16,7 +16,7 @@ flowchart LR
     DB[("SKY-DB01<br/>MySQL skylogis_db")]
     API["SKY-API01<br/>FastAPI 5000"]
     API -->|"customer_api · 3306"| DB
-    DC -.->|"미정 O-02"| DB
+    DC -->|"svc_backup 예약작업<br/>backup_admin 평문 D-39"| DB
   end
   FW --> DC
   FW --> DB
@@ -141,7 +141,7 @@ FLUSH PRIVILEGES;
 | `allow from 10.30.20.10 to any port 3306 proto tcp` | 웹 배송 조회 |
 | `allow from 10.20.30.30 to any port 3306 proto tcp` | API 서버 |
 | `allow from <관리 호스트> to any port 22 proto tcp` | 관리 |
-| `[미정 O-02]` 서버망 내부(DC 등) → 3306 | 5단계 덤프 경로 확정 후 결정 |
+| `allow from 10.20.30.10 to any port 3306 proto tcp` | DC `svc_backup` 예약작업 백업 (D-39) — 5단계에 제거 또는 전용 백업 서버 한정 |
 | `default deny incoming` | |
 
 ### 2.5 수집 (Wazuh Agent `SKY-DB01`)

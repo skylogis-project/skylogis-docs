@@ -16,7 +16,7 @@
 | 항목 | 상태 |
 | --- | --- |
 | Domain Admin 권한 (3단계) | 3단계 결과 |
-| `[미정 O-02]` 덤프 경로 | **확정 필요** — 후보: ① DC의 `svc_backup` 백업 예약작업에 있는 DB 백업 계정 평문 → 서버망에서 3306 직접 덤프 ② `SKY-API01` `api.env`의 `customer_api` 탈취 ③ `SKY-DB01` OS 접근 후 로컬 관리자 덤프 |
+| DC `svc_backup` 예약작업에 `backup_admin` 평문 credential (D-39) | DA 권한으로 `schtasks /query /tn "SkyLogis_DB_Backup" /xml` → 평문 발견 → `SKY-DB01:3306` 직접 덤프 |
 | `[미정 O-07]` 유출 채널·출발 호스트 | **확정 필요** (O-02에 종속) |
 | 랜섬웨어 모사 대상 더미 파일 (`SKY-PC01` `Documents\결산\`, `\\SKY-DC01\Finance` D-38) | 구축 시 준비 |
 | 각 자산 VM 스냅샷 (복구용) | 공격 직전 |
@@ -27,7 +27,7 @@
 sequenceDiagram
   autonumber
   participant A as 공격자 Domain Admin
-  participant H as 출발 호스트 미정 O-02
+  participant H as SKY-DC01 (svc_backup 예약작업 D-39)
   participant DB as SKY-DB01
   participant FW as SKY-FW01
   participant K as Kali 수신 서버
@@ -46,7 +46,7 @@ sequenceDiagram
 
 | 행위 ID | 행위 | 경로 | 비고 |
 | --- | --- | --- | --- |
-| A5-01 | `[O-02]` 경로로 DB 접속 계정 확보 | DC / API / DB | 경로별 증거가 달라짐 |
+| A5-01 | DA 권한으로 `schtasks /query /tn "SkyLogis_DB_Backup" /xml` → `backup_admin` 평문 credential 확보 (D-39) | `SKY-DC01` | Sysmon 1 `schtasks.exe`, Security 4688 |
 | A5-02 | `SELECT * FROM shipment_recipients;` (또는 `mysqldump skylogis_db shipment_recipients`) | 출발 호스트 → `SKY-DB01:3306` | `general.log` 대량 SELECT |
 | A5-03 | 덤프 압축 (`zip`/`tar`) | 출발 호스트 | T1560.001 |
 | A5-04 | 외부 전송 (`[O-07]`) | 출발 호스트 → `SKY-FW01` → Kali | Suricata·filterlog 대용량 세션 |

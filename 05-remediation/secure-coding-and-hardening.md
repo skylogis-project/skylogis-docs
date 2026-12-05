@@ -78,7 +78,7 @@ ProtectHome=yes
 | `webapp_user`에 업무 외 `employees`·`partner_contacts` 권한 | 포털이 쓰는 테이블만 남긴다 (아래 SQL). 운송장 조회는 `shipments`·`shipment_events`·`logistics_centers`·`partners(partner_name)`, 자료실은 `portal_downloads` |
 | 출발지 `%` | `'webapp_user'@'10.30.20.10'`로 재생성 |
 | 유출된 비밀번호 | 교체 (새 값은 `accounts-registry.md` 갱신) |
-| `[O-02]` 경로 통제 미흡 | 경로 확정 후 추가 (예: 백업 계정 평문 제거·전용 백업 서버 키 인증, `ufw`로 3306 출발지 한정) |
+| 예약작업 평문 credential · `backup_admin` 과도 권한 (D-39) | 예약작업에서 평문 제거(자격 증명 관리자 또는 암호화 설정 파일 사용), `backup_admin` 최소 권한(`SELECT` 한정, `shipment_recipients` 제외), `ufw`에서 DC→3306 규칙 제거 또는 전용 백업 서버로 한정 |
 | 감사 로그 | `general_log` 유지(실습), 운영 권고는 감사 플러그인·보관 기간 |
 
 ```sql
