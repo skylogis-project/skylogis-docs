@@ -58,6 +58,7 @@ flowchart LR
 | D-33 | 피싱 수신 직원 | `EMP-014` 강현우(`kang.hw@skylogis.co`, 경영지원팀 `GG_Finance`). `SKY-PC01` 일상 로그온 사용자. 결산 실무 담당으로 피싱 프리텍스트("결산 누락분 긴급 요청")에 자연스러운 수신자 | 경영지원팀 `EMP-013`~`EMP-017` 나머지 4명 | 사용자 확정(2026-12-05). 결산 실무 담당 직원이 가장 자연스러운 표적 |
 | D-34 | Defender 상태 (`SKY-PC01`·`SKY-DC01`) | GPO로 **실시간 보호 끔**(`DisableRealtimeMonitoring = 1`). "보안 솔루션 미도입 중소기업" 설정 미흡 재현. 5단계 재발방지에서 실시간 보호 복원 + 정책 감사 항목으로 전환 | 실습 폴더 예외(예외 경로 사전 지정 필요, 예상 못한 차단 위험), Defender 유지(Mimikatz·SharpHound 등 3단계 도구 차단으로 킬체인 단절) | 사용자 확정(2026-12-05). 탐지 주체는 Wazuh+Suricata이며 Defender가 아님. 엔드포인트 보안 미도입이 진단 항목(ISMS-P 2.10.9) |
 | D-35 | LSASS 덤프용 로컬 관리자 확보 경로 | `GG_ITOps` AD 그룹을 `SKY-PC01` 로컬 Administrators에 GPO 제한 그룹(`Restricted Groups`)으로 추가. 3단계에서 Kerberoasting으로 크랙한 `EMP-011`(퇴사자, `GG_ITOps` 소속)의 자격증명으로 `runas` → 로컬 관리자 권한 획득 → Mimikatz LSASS 덤프. 5단계 재발방지: LAPS 도입 + GPO 제한 그룹 정리 + 퇴사자 계정 회수 | ② 수신 직원(`EMP-014`)에게 로컬 관리자 직접 부여(크랙 결과 불필요, 킬체인 단절), ③ IT 관리자 도메인 세션 잔존(Token Impersonation, 별도 도구·복잡도 증가) | 사용자 확정(2026-12-05). Kerberoasting → 크랙 → 로컬관리자 → LSASS 연쇄가 가장 자연스럽고, 퇴사자 계정 미회수의 위험을 직접 증명(ISMS-P 2.2.5·2.5.1) |
+| D-36 | 피싱 메일 전달 경로 | 1단계에서 장악한 웹 EC2(`skylogis` 셸, `10.30.20.10`)에서 `swaks`로 hMailServer(`SKY-DC01`, `10.20.30.10:25`)에 직접 발송. `OPT_WG` 방화벽 규칙 G3-1(`H_WEB → H_DC : 25/TCP` Pass) 추가 — 포털 알림 메일 업무로 정당화되는 "설정 미흡" 기준선. hMailServer IP 허용 범위에 `10.30.20.10` 추가. 5단계 재발방지: `OPT_WG` 25 규칙 삭제 + hMailServer SMTP 인증 필수화 | ② `SKY-FW01` WAN 25 포트포워딩(계획서 v2.0 "WAN 노출 금지" 위반), ③ 업무망 내부 발송 모사(외부 공격자 경로 재현 불가, 단계 간 연결 소멸) | 사용자 확정(2026-12-05). 1단계(웹 셸)→2단계(피싱)의 단계 간 의존이 킬체인 핵심 연결고리. 공격자가 정상 인프라를 악용하는 현실적 시나리오 |
 
 ## 2. 미정 사항 (O-xx) — 담당자 확정 필요
 
@@ -75,7 +76,7 @@ stateDiagram-v2
 
 | ID | 항목 | 담당 | 후보안 | 영향 문서 | 상태 |
 | --- | --- | --- | --- | --- | --- |
-| O-01 | 2단계 피싱 메일 전달 경로 (외부 Kali → `SKY-DC01` hMailServer SMTP) | R-ATK | ① 장악한 웹 EC2 경유 + `OPT_WG` `10.30.20.10→10.20.30.10:25` 허용(포털 알림 메일 업무로 정당화) ② `SKY-FW01` WAN 25 포트포워딩(계획서 v2.0 10장 'WAN 직접 노출 금지'와 충돌) ③ 업무망 내부 발송 모사 | `02-attack/stage2`, `01-infra/onprem-pfsense-suricata` | 미정 |
+| O-01 | 2단계 피싱 메일 전달 경로 (외부 Kali → `SKY-DC01` hMailServer SMTP) | R-ATK | ① 장악한 웹 EC2 경유 + `OPT_WG` `10.30.20.10→10.20.30.10:25` 허용(포털 알림 메일 업무로 정당화) ② `SKY-FW01` WAN 25 포트포워딩(계획서 v2.0 10장 'WAN 직접 노출 금지'와 충돌) ③ 업무망 내부 발송 모사 | `02-attack/stage2`, `01-infra/onprem-pfsense-suricata` | 종결 → D-36 |
 | O-02 | 5단계 고객정보 덤프 경로 (DA 장악 후 `shipment_recipients` 접근) | R-ATK | ① DC의 `svc_backup` 백업 예약작업에 DB 백업 계정 평문 → 서버망에서 3306 직접 덤프 ② `SKY-API01`의 `customer_api` 자격증명 탈취 ③ `SKY-DB01` OS 접근 후 로컬 관리자 덤프 | `02-attack/stage5`, `01-infra/onprem-servers-dc-db-api` | 미정 |
 | O-03 | 피싱 수신 직원 (`SKY-PC01` 사용자) | R-ATK | — | `accounts-registry`, `stage2` | 종결 → D-33 |
 | O-04 | 업무 PC에서 LSASS 덤프에 필요한 로컬 관리자 권한 확보 경로 | R-ATK + R-WIN | ① `GG_ITOps`(→ `EMP-011`)가 PC 로컬 Administrators ② 수신 직원에게 로컬 관리자 부여(설정 미흡) ③ IT 관리자 도메인 세션 잔존 | `stage3`, `onprem-workstation-sky-pc01` | 종결 → D-35 |
@@ -116,3 +117,4 @@ stateDiagram-v2
 | 2026-12-05 | D-33 피싱 수신 직원 확정(O-03 종결): `EMP-014` 강현우 | R-DOC |
 | 2026-12-05 | D-34 Defender 실시간 보호 끔 확정(O-08 종결): GPO `DisableRealtimeMonitoring` | R-DOC |
 | 2026-12-05 | D-35 LSASS 로컬 관리자 경로 확정(O-04 종결): `GG_ITOps` → 로컬 Administrators + 크랙한 `EMP-011` | R-DOC |
+| 2026-12-05 | D-36 피싱 메일 전달 경로 확정(O-01 종결): 웹 EC2 경유 `swaks` + `OPT_WG` G3-1 25/TCP | R-DOC |

@@ -15,7 +15,7 @@ flowchart TB
   W -->|"application.properties<br/>webapp_user 평문"| W
   W -->|"①-2 WireGuard → SKY-FW01<br/>3306 employees 조회"| DB["SKY-DB01"]
   DB -.->|"직원 이메일·부서"| K
-  K -->|"② lee.jh 사칭 결산 피싱<br/>[미정 O-01] 전달 경로"| PC["SKY-PC01 (경영지원팀)<br/>WinRAR 6.22 CVE-2023-38831"]
+  K -->|"② lee.jh 사칭 결산 피싱<br/>웹 EC2 swaks → hMail D-36"| PC["SKY-PC01 (경영지원팀)<br/>WinRAR 6.22 CVE-2023-38831"]
   PC -->|"리버스셸 (C2)"| K
   PC -->|"③ SharpHound · Kerberoasting<br/>Mimikatz · PtH"| DC["SKY-DC01<br/>Domain Admin 장악"]
   W -->|"4 포털 양식 교체 (워터링홀)"| W
@@ -71,7 +71,7 @@ flowchart LR
 
 | ID | 내용 | 확정 기한 |
 | --- | --- | --- |
-| O-01 | 피싱 메일 전달 경로 | 12/10 |
+| ~~O-01~~ | ~~피싱 메일 전달 경로~~ → **D-36** 웹 EC2 경유 `swaks` + `OPT_WG` G3-1 확정 | 종결 |
 | O-02 | 5단계 고객정보 덤프 경로 | 12/10 |
 | ~~O-03~~ | ~~피싱 수신 직원~~ → **D-33** `EMP-014` 강현우 확정 | 종결 |
 | ~~O-04~~ | ~~LSASS 덤프용 로컬 관리자 확보 경로~~ → **D-35** `GG_ITOps` → 로컬 Administrators (크랙한 `EMP-011`) 확정 | 종결 |
