@@ -59,7 +59,7 @@ sequenceDiagram
 | A2-04 | 수신자가 Thunderbird에서 첨부 저장 → WinRAR로 열기 → 미끼 파일 더블클릭 | `SKY-PC01` (사용자 역할 팀원이 수행) | 시각 기록 |
 | A2-05 | `WinRAR.exe` → `cmd.exe` → `powershell.exe` 실행 체인, 리버스셸 연결 | `SKY-PC01` → `SKY-FW01` WAN → Kali | Suricata `WORK`에서 관측 |
 | A2-06 | 셸 정찰: `whoami /all`, `ipconfig /all`, `nltest /dclist:skylogis.local`, `net group "Domain Admins" /domain` | `SKY-PC01` → `SKY-DC01` | 4688·4104·LDAP/SMB |
-| A2-07 | 자격증명 확보 시도 (현재 사용자 토큰·브라우저 저장 자격증명 등) | `SKY-PC01` | LSASS 덤프는 3단계(로컬 관리자 필요, O-04) |
+| A2-07 | 자격증명 확보 시도 (현재 사용자 토큰·브라우저 저장 자격증명 등) | `SKY-PC01` | LSASS 덤프는 3단계(로컬 관리자 필요, D-35) |
 
 ## 5. 남는 증거
 

@@ -103,7 +103,7 @@ FLUSH PRIVILEGES;
 | 내부 발신 위조 허용 | hMailServer 로컬→로컬 SMTP 인증 요구, 외부 출처 메일 표시 | 위조 메일 거부 |
 | 첨부 통제 미흡 | 압축 첨부 격리·경고, MOTW 유지 정책 | 정책 캡처 |
 | Credential Guard·LSA 보호 미적용 | LSA 보호(`RunAsPPL=1`), 가능 시 Credential Guard | Mimikatz 실패 |
-| 로컬 관리자 과다 (`[O-04]`) | 일반 사용자 권한, LAPS(Windows LAPS)로 로컬 관리자 암호 개별화 | 권한 확인 |
+| 로컬 관리자 과다 (D-35) | 일반 사용자 권한, LAPS(Windows LAPS)로 로컬 관리자 암호 개별화, `GG_ITOps` 로컬 Administrators 제거 | 권한 확인 |
 | C2 출구 | pfSense P1(업무망 인터넷 포트 제한) | Suricata·filterlog |
 
 ## 5. Active Directory (3단계 원인)

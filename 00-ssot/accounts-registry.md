@@ -137,7 +137,7 @@ flowchart LR
 | `SKY-DB01` OS | 콘솔 / SSH | `skyadmin` | `Sky@1234` | Ubuntu 관리자. 노션 '계정 정보' 반영, 사용자 확정 2026-12-05 |
 | `SKY-API01` OS | 콘솔 / SSH | `skyapi` | `Sky@1234` | 앱 경로 `/home/skyapi/skylogis-api`. 사용자 확정 2026-12-05 |
 | `SKY-PC01` 도메인 로그온 (**주 사용**) | 콘솔 (도메인 로그인) | `SKYLOGIS\Administrator` (도메인) | `Sky@1234` | **평상시 주로 사용하는 계정.** 도메인 `Administrator`(§1.2)와 동일. 사용자 확정 2026-12-05 |
-| `SKY-PC01` 로컬 | 콘솔 | `localadmin` (로컬) | `kisec123` | `[미정 O-04]` 로컬 관리자 구성 (보조). 사용자 확정 2026-12-05 |
+| `SKY-PC01` 로컬 | 콘솔 | `localadmin` (로컬) | `kisec123` | 보조 로컬 관리자. 공격 경로: `GG_ITOps` → 로컬 Administrators (D-35), 크랙한 `EMP-011`로 획득. 사용자 확정 2026-12-05 |
 | `skylogis-web-ec2` | **SSM Session Manager 전용** (SSH 22 차단) | IAM `skylogis-web-role` | 해당 없음 (키 없음) | 앱 서비스 계정 `skylogis` (uid/gid 1500, nologin) |
 | `skylogis-gw-ec2` | SSM Session Manager | IAM `skylogis-gw-role` | 해당 없음 | WireGuard 개인키는 SSM `/skylogis/*` |
 | 배송 포털 데모 로그인 | `https://skylogis.co/login` | `partner01` | `SkyPartner2026!` | DB 비의존 데모 인증 (JAR 기본값) |

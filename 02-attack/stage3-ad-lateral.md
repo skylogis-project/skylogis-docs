@@ -20,7 +20,7 @@
 | `WORK` W3: PC → DC `P_AD`(53·88·135·389·445·636·3268·RPC) 허용 | 기준선 |
 | `EMP-011` 활성 + SPN + RC4 + rockyou 암호, `svc_backup` Domain Admins + SPN + RC4 + rockyou 암호 | `accounts-registry.md` §1.2~1.3 |
 | DC 감사 정책 4769·4662·4624·4776 | `onprem-servers-dc-db-api.md` §1.3 |
-| `[미정 O-04]` LSASS 덤프용 로컬 관리자 확보 경로 | **확정 필요** — 후보: ① `GG_ITOps`가 PC 로컬 Administrators(크랙한 `EMP-011` 사용) ② 수신 직원 로컬 관리자 ③ IT 관리자 세션 잔존 |
+| `GG_ITOps` → `SKY-PC01` 로컬 Administrators (D-35, GPO 제한 그룹) | 확정. Kerberoasting으로 크랙한 `EMP-011`(`GG_ITOps`)의 자격증명으로 `runas` → 로컬 관리자 획득 |
 | Defender 실시간 보호 끔 (D-34, GPO `DisableRealtimeMonitoring`) | 확정 |
 
 ## 3. 수행 절차 (권장 순서)
@@ -32,7 +32,7 @@ flowchart LR
   KR --> HC["A3-04 hashcat 오프라인 크랙"]
   HC --> K11["EMP-011 암호"]
   HC --> SB["svc_backup 암호<br/>Domain Admins"]
-  K11 -->|"미정 O-04 · 로컬 관리자"| LS["A3-05 LSASS 덤프"]
+  K11 -->|"EMP-011 GG_ITOps<br/>로컬 Administrators D-35"| LS["A3-05 LSASS 덤프"]
   LS --> NT["NT 해시"]
   NT -->|"A3-06 Pass-the-Hash"| DC["SKY-DC01"]
   SB -->|"A3-06 PtH 또는 로그온"| DC
@@ -45,7 +45,7 @@ flowchart LR
 | A3-02 | 수집 결과를 Kali BloodHound로 분석 (Kerberoastable·Shortest Path to DA) | BloodHound | Kali (오프라인) |
 | A3-03 | SPN 계정 TGS 요청 (RC4) | Rubeus `kerberoast` 또는 Impacket `GetUserSPNs` | `SKY-PC01` → DC 88 |
 | A3-04 | 오프라인 크랙 (hashcat mode 13100, rockyou) | hashcat | Kali (오프라인) — 네트워크 증거 없음, 시각만 기록 |
-| A3-05 | 로컬 관리자 획득 (`[미정 O-04]`) 후 LSASS 덤프 | Mimikatz `sekurlsa::logonpasswords` (또는 덤프 후 오프라인 분석) | `SKY-PC01` 로컬 |
+| A3-05 | `EMP-011`(`GG_ITOps` → 로컬 Administrators, D-35)로 `runas` 후 LSASS 덤프 | Mimikatz `sekurlsa::logonpasswords` (또는 덤프 후 오프라인 분석) | `SKY-PC01` 로컬 |
 | A3-06 | PtH로 DC 접근 (`svc_backup` 또는 획득한 관리자 해시) | Mimikatz `sekurlsa::pth` / Impacket `wmiexec`·`psexec` | `SKY-PC01` → DC 445/135 |
 | A3-07 | 도메인 장악 확인: `whoami /groups`, `net group "Domain Admins" /domain`, DC 공유 열람 | — | DC |
 

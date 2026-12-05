@@ -13,7 +13,7 @@
 | 네트워크 | `10.20.20.10/24`, GW `10.20.20.1`, DNS `10.20.30.10` (D-13) |
 | 사용자 | 경영지원팀 강현우 `EMP-014` / `kang.hw@skylogis.co` (`GG_Finance`, D-33) — 일상 로그온 |
 | 주 사용 관리자 | `SKYLOGIS\Administrator` (도메인). 평상시 주 로그온 (`accounts-registry.md` §4) |
-| 로컬 관리자 (보조) | `localadmin` (로컬, `accounts-registry.md` §4). `[미정 O-04]` LSASS 덤프용 로컬 관리자 확보 경로 |
+| 로컬 관리자 (보조) | `localadmin` (로컬, `accounts-registry.md` §4). `GG_ITOps` → 로컬 Administrators (GPO 제한 그룹, D-35). 크랙한 `EMP-011`(`GG_ITOps`)로 권한 획득 |
 
 ## 2. 의도적 취약 구성 (룰 OFF 기준선)
 
@@ -23,7 +23,7 @@
 | 메일 클라이언트 | Thunderbird → `SKY-DC01` hMailServer (IMAP 143 / SMTP 587) | 피싱 수신 | 첨부 차단 정책 |
 | Credential Guard / LSA 보호 | 미적용 | 3단계 Mimikatz LSASS | 적용 |
 | Microsoft Defender | GPO `DisableRealtimeMonitoring = 1` — **실시간 보호 끔** (D-34). 보안 솔루션 미도입 중소기업 재현 | Mimikatz·SharpHound 등 도구 실행 가능 (2~3단계) | 실시간 보호 복원 + GPO 감사 |
-| 로컬 관리자 | `[미정 O-04]` | LSASS 접근 | LAPS·권한 축소 |
+| 로컬 관리자 | `GG_ITOps` → 로컬 Administrators (D-35, GPO 제한 그룹). 크랙한 `EMP-011`로 `runas` | LSASS 접근 | LAPS·권한 축소 + `GG_ITOps` 제거 |
 | SMB 서명·NTLM | 기본값 (NTLM 허용) | 3단계 PtH | NTLM 제한 |
 
 > WinRAR 6.22 설치 파일은 공식 배포 아카이브에서 받고 SHA-256을 기록한 뒤 설치한다. 설치 파일은 레포에 커밋하지 않는다.
