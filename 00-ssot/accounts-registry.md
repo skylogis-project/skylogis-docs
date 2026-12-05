@@ -26,7 +26,7 @@
 | `EMP-001` | 이준호 / `lee.jh@skylogis.co` | 물류운영팀, `GG_Logistics` | 활성 | `<미정: R-WIN>` | 2단계 **발신자 사칭 대상** (주소만 위조, 계정 자체는 미사용) |
 | `EMP-014` | 강현우 / `kang.hw@skylogis.co` (D-33) | 경영지원팀, `GG_Finance` | 활성 | `<미정: R-WIN>` | 2단계 **피싱 수신자**, `SKY-PC01` 일상 로그온 사용자. 결산 실무 담당 |
 | `EMP-011` | 김정훈 / `kim.jh2@skylogis.co` | IT운영팀, `GG_ITOps` (퇴사 처리 누락) | **활성 유지** (미삭제·미비활성) | `<미정>` — **rockyou.txt에 있는 약한 암호 필수** | 3단계 Kerberoasting 크랙 대상 (퇴사자 SPN) |
-| `svc_backup` | 백업 서비스 | **Domain Admins** (과도 권한), SPN 등록 | 활성, 암호 만료 없음 | `<미정>` — **rockyou.txt에 있는 약한 암호 필수** | 3단계 Kerberoasting → DC 장악. `[미정 O-02]` 백업 작업 연계 |
+| `svc_backup` | 백업 서비스 | **Domain Admins** (과도 권한), SPN 등록 | 활성, 암호 만료 없음 | `<미정>` — **rockyou.txt에 있는 약한 암호 필수** | 3단계 Kerberoasting → DC 장악. 예약작업 `SkyLogis_DB_Backup`에 `backup_admin` 평문 credential 보관 (D-39) |
 | `svc_wms` | WMS 연동 서비스 | Domain Users, SPN 등록 | 활성 | `<미정>` — **25자 이상 무작위(크랙 불가)** | 정상 서비스 4769 기준선, 크랙 실패 대조군 |
 
 ### 1.3 SPN·암호화 설정 (제안 — R-WIN 확정)
@@ -121,7 +121,7 @@ flowchart LR
 | 로컬 관리자 (`sudo mysql`, auth_socket) | 전체 | — | 소켓 인증 (암호 없음) | `SKY-DB01` 로컬 관리 전용 |
 | `'webapp_user'@'%'` | `shipments`, `shipment_events`, `partners`, `partner_contacts`, `logistics_centers`, `employees`, `portal_downloads` | `shipment_recipients` | `W3bApp2025!` | 웹 EC2 `/etc/skylogis/application.properties` **평문 저장**(①-2 조회 표적). 5단계에 `@'10.30.20.10'` + 최소권한 + 교체 |
 | `'customer_api'@'10.20.30.30'` | `shipment_recipients` | 그 외 | `CustApi#2025` | `SKY-API01` 전용 (`api.env`) |
-| `[미정 O-02]` 백업 계정 | — | — | — | 5단계 덤프 경로가 ①안이면 추가 |
+| `'backup_admin'@'10.20.30.10'` | `skylogis_db` 전체 (`ALL PRIVILEGES`) — 과도 권한 | — | `BkUp@Sky2025!` | DC `svc_backup` 예약작업 명령줄에 평문 보관 (D-39). 5단계에 최소 권한(`SELECT` 한정, `shipment_recipients` 제외) + 비밀번호 교체 |
 
 > 웹서버 설계서 V1.2의 `sky_portal_app` / `SkyLogis!2026#DbProd`는 폐기(D-06). 문서·코드에서 발견하면 고치기 전에 보고한다(`AGENTS.md` §3).
 

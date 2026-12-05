@@ -61,6 +61,7 @@ flowchart LR
 | D-36 | 피싱 메일 전달 경로 | 1단계에서 장악한 웹 EC2(`skylogis` 셸, `10.30.20.10`)에서 `swaks`로 hMailServer(`SKY-DC01`, `10.20.30.10:25`)에 직접 발송. `OPT_WG` 방화벽 규칙 G3-1(`H_WEB → H_DC : 25/TCP` Pass) 추가 — 포털 알림 메일 업무로 정당화되는 "설정 미흡" 기준선. hMailServer IP 허용 범위에 `10.30.20.10` 추가. 5단계 재발방지: `OPT_WG` 25 규칙 삭제 + hMailServer SMTP 인증 필수화 | ② `SKY-FW01` WAN 25 포트포워딩(계획서 v2.0 "WAN 노출 금지" 위반), ③ 업무망 내부 발송 모사(외부 공격자 경로 재현 불가, 단계 간 연결 소멸) | 사용자 확정(2026-12-05). 1단계(웹 셸)→2단계(피싱)의 단계 간 의존이 킬체인 핵심 연결고리. 공격자가 정상 인프라를 악용하는 현실적 시나리오 |
 | D-37 | 코드 레포 운영 방식 | 통합 코드 레포 `skylogis-project/`는 마지막에 하나로 합친다. 그 전까지 파트별 개인 레포로 운영하되, 레포 안의 경로를 처음부터 통합 레포의 최종 경로로 둔다. 클라우드 파트: `infra/cloud/terraform/`·`infra/cloud/bootstrap/`(레포 `skylogis-cloud-terraform`), `infra/cloud/portal/`(레포 `skylogis-cloud-portal`). `.gitignore`·`.gitattributes`는 레포 루트가 아니라 파트 폴더 안에 둔다(병합 시 충돌 방지). `.github/workflows/`만 GitHub 규칙상 루트 | 레포 `skylogis-infra`(`terraform/`·`bootstrap/`)·`skylogis-portal`(루트에 바로 소스) | 사용자 확정(2026-12-05) |
 | D-38 | 모기업 제출 결산 파일 위치 | `\\SKY-DC01\Finance` SMB 공유 폴더. NTFS: `GG_Finance` 읽기·쓰기, `Domain Admins` 모든 권한. 더미 파일 `모기업_결산_202612.xlsx`. 4단계 A4-05에서 DA로 SMB 접근 → 오염본 교체. Wazuh FIM(syscheck) 실시간 감시 대상. 5단계 `.SKYLOCK` 대상에도 포함. 제출 모사: 랩 내부 메일 또는 폴더 이동(실제 외부 발송 금지) | ② `SKY-PC01` 로컬(stage5 랜섬웨어 대상과 역할 중복, 중요 제출 파일을 PC에만 두는 것은 비현실적), ③ 메일 첨부 발송 모사(구현 과도, 외부 발송 불가) | 사용자 확정(2026-12-05). 중소기업이 DC 공유 폴더로 부서 문서를 관리하는 현실적 패턴. DC 접근 로그(5140·4663) + FIM 변경 탐지로 룰 ON 검증 가능 |
+| D-39 | 5단계 DB 덤프 경로 | DC `svc_backup` 예약작업(`SkyLogis_DB_Backup`)에 MySQL 백업 계정(`backup_admin`) 평문 credential 보관. DA 권한으로 `schtasks /query /tn "SkyLogis_DB_Backup" /xml` → 평문 발견 → `SKY-DB01:3306` 직접 접속 → `SELECT * FROM shipment_recipients` 덤프. `backup_admin`은 `skylogis_db` 전체 `ALL PRIVILEGES`(과도 권한). `ufw`에 `10.20.30.10 → 3306` 허용(백업 업무 정당화). 5단계 재발방지: 평문 제거(자격 증명 관리자), `backup_admin` 최소 권한, 3306 출발지 한정 | ② `SKY-API01` `api.env`의 `customer_api` 탈취(1단계 `application.properties`와 패턴 중복), ③ `SKY-DB01` OS 직접 접근(경로 단순, 증거·교훈 적음) | 사용자 확정(2026-12-05). 예약작업 평문 credential은 실무에서 흔한 취약점이며 ISMS-P 2.5.4(접근권한 관리)·2.9.1(접근통제) 갭을 명확히 시연 |
 
 ## 2. 미정 사항 (O-xx) — 담당자 확정 필요
 
@@ -79,7 +80,7 @@ stateDiagram-v2
 | ID | 항목 | 담당 | 후보안 | 영향 문서 | 상태 |
 | --- | --- | --- | --- | --- | --- |
 | O-01 | 2단계 피싱 메일 전달 경로 (외부 Kali → `SKY-DC01` hMailServer SMTP) | R-ATK | ① 장악한 웹 EC2 경유 + `OPT_WG` `10.30.20.10→10.20.30.10:25` 허용(포털 알림 메일 업무로 정당화) ② `SKY-FW01` WAN 25 포트포워딩(계획서 v2.0 10장 'WAN 직접 노출 금지'와 충돌) ③ 업무망 내부 발송 모사 | `02-attack/stage2`, `01-infra/onprem-pfsense-suricata` | 종결 → D-36 |
-| O-02 | 5단계 고객정보 덤프 경로 (DA 장악 후 `shipment_recipients` 접근) | R-ATK | ① DC의 `svc_backup` 백업 예약작업에 DB 백업 계정 평문 → 서버망에서 3306 직접 덤프 ② `SKY-API01`의 `customer_api` 자격증명 탈취 ③ `SKY-DB01` OS 접근 후 로컬 관리자 덤프 | `02-attack/stage5`, `01-infra/onprem-servers-dc-db-api` | 미정 |
+| O-02 | 5단계 고객정보 덤프 경로 (DA 장악 후 `shipment_recipients` 접근) | R-ATK | ① DC의 `svc_backup` 백업 예약작업에 DB 백업 계정 평문 → 서버망에서 3306 직접 덤프 ② `SKY-API01`의 `customer_api` 자격증명 탈취 ③ `SKY-DB01` OS 접근 후 로컬 관리자 덤프 | `02-attack/stage5`, `01-infra/onprem-servers-dc-db-api` | 종결 → D-39 |
 | O-03 | 피싱 수신 직원 (`SKY-PC01` 사용자) | R-ATK | — | `accounts-registry`, `stage2` | 종결 → D-33 |
 | O-04 | 업무 PC에서 LSASS 덤프에 필요한 로컬 관리자 권한 확보 경로 | R-ATK + R-WIN | ① `GG_ITOps`(→ `EMP-011`)가 PC 로컬 Administrators ② 수신 직원에게 로컬 관리자 부여(설정 미흡) ③ IT 관리자 도메인 세션 잔존 | `stage3`, `onprem-workstation-sky-pc01` | 종결 → D-35 |
 | O-05 | 모기업 제출 결산 파일 위치·제출 경로 | R-ATK | ① `\\SKY-DC01\Finance` 공유 폴더 ② `SKY-PC01` 로컬 ③ 메일 첨부 발송 모사 | `stage4`, `integrity-wateringhole` | 종결 → D-38 |
@@ -122,3 +123,4 @@ stateDiagram-v2
 | 2026-12-05 | D-36 피싱 메일 전달 경로 확정(O-01 종결): 웹 EC2 경유 `swaks` + `OPT_WG` G3-1 25/TCP | R-DOC |
 | 2026-12-05 | D-37 코드 레포 운영 방식 확정: 파트별 개인 레포 + 최종 경로 선배치, 클라우드는 `infra/cloud/{terraform,bootstrap,portal}/` | R-DOC |
 | 2026-12-05 | D-38 결산 파일 위치 확정(O-05 종결): `\\SKY-DC01\Finance` SMB 공유 | R-DOC |
+| 2026-12-05 | D-39 DB 덤프 경로 확정(O-02 종결): DC `svc_backup` 예약작업 평문 `backup_admin` → `SKY-DB01:3306` 직접 덤프 | R-DOC |
