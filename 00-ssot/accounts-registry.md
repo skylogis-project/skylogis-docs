@@ -22,7 +22,7 @@
 
 | 계정 | 이름 / 메일 | 소속·권한 | 상태 | 비밀번호 (실습용) | 시나리오 용도 |
 | --- | --- | --- | --- | --- | --- |
-| `Administrator` | — | Domain Admins | 활성 | `<미정: R-WIN>` | AD 구축·관리. 3단계 PtH 최종 목표 |
+| `Administrator` | — | Domain Admins | 활성 | `Sky@1234` | AD 구축·관리. 3단계 PtH 최종 목표. DC DSRM 복구 암호 동일(`Sky@1234`). 노션 '계정 정보' 반영, 사용자 확정 2026-12-05 |
 | `EMP-001` | 이준호 / `lee.jh@skylogis.co` | 물류운영팀, `GG_Logistics` | 활성 | `<미정: R-WIN>` | 2단계 **발신자 사칭 대상** (주소만 위조, 계정 자체는 미사용) |
 | `[미정 O-03]` | 경영지원팀 `EMP-013`~`EMP-017` 중 1명 | 경영지원팀, `GG_Finance` | 활성 | `<미정: R-WIN>` | 2단계 **피싱 수신자**, `SKY-PC01` 로그온 사용자 |
 | `EMP-011` | 김정훈 / `kim.jh2@skylogis.co` | IT운영팀, `GG_ITOps` (퇴사 처리 누락) | **활성 유지** (미삭제·미비활성) | `<미정>` — **rockyou.txt에 있는 약한 암호 필수** | 3단계 Kerberoasting 크랙 대상 (퇴사자 SPN) |
@@ -129,14 +129,14 @@ flowchart LR
 
 | 자산 | 접속 방식 / URL | 계정 | 비밀번호 (실습용) | 비고 |
 | --- | --- | --- | --- | --- |
-| `SKY-FW01` | Web UI `https://10.20.40.1` (관리자 호스트 `10.20.40.201`에서만) | `admin` | `<미정: R-NET>` | FW/IDS·WireGuard |
-| `SKY-SIEM01` | Dashboard `https://10.20.40.10` | `admin` | `<미정: R-SIEM>` | SIEM |
+| `SKY-FW01` | Web UI `https://10.20.40.1` (관리자 호스트 `10.20.40.201`에서만) | `admin` | `Sky@1234` | FW/IDS·WireGuard. 노션 '계정 정보' 반영, 사용자 확정 2026-12-05 |
+| `SKY-SIEM01` | Dashboard `https://10.20.40.10` | `admin` | `9gq2p+O?eqC4G1QsXAbCPv6EENGvy?38` | Wazuh 대시보드. 노션 '계정 정보'(Wazuh admin) 반영, 사용자 확정 2026-12-05 |
 | `SKY-SIEM01` AI 수집 계정 | SSH `10.20.40.10:22` (`SKY-AI01`에서) | **현재 `skysiem`** (Wazuh VM 관리자 계정을 겸용, `wazuh` 그룹 추가로 `alerts.json` 읽기 — 12/04 확인) | 비밀번호 인증, 값은 아래 `SKY-SIEM01` OS 행과 같음 | 설계 원칙(읽기 전용 전용 계정)과 다름 → `[미정 O-11]` |
-| `SKY-SIEM01` OS | 콘솔 / SSH (관제망 내부) | `skysiem` (sudo 가능, `wazuh` 그룹) | `<미정: R-SIEM>` | Ubuntu 관리자. OS 호스트명 `skysiem` |
+| `SKY-SIEM01` OS | 콘솔 / SSH (관제망 내부) | `skysiem` (sudo 가능, `wazuh` 그룹) | `rapa6074` | Ubuntu 관리자. OS 호스트명 `skysiem`. 노션 '계정 정보' 반영, 사용자 확정 2026-12-05 |
 | `SKY-AI01` OS | 노트북 C 콘솔 (관제망 격리 모드에서는 원격 접속 차단) | `sky-ai01` | `<미정: R-AI>` | Ubuntu 관리자. OS 호스트명 `sky-ai01`, 작업 폴더 `/home/sky-ai01/skylogis-ai` |
-| `SKY-DB01` OS | 콘솔 / SSH | `<미정>` | `<미정>` | Ubuntu 관리자 |
+| `SKY-DB01` OS | 콘솔 / SSH | `skyadmin` | `Sky@1234` | Ubuntu 관리자. 노션 '계정 정보' 반영, 사용자 확정 2026-12-05 |
 | `SKY-API01` OS | 콘솔 / SSH | `skyapi` | `<미정>` | 앱 경로 `/home/skyapi/skylogis-api` |
-| `SKY-PC01` 로컬 | 콘솔 | `Administrator` (로컬) | `<미정>` | `[미정 O-04]` 로컬 관리자 구성 |
+| `SKY-PC01` 로컬 | 콘솔 | `Administrator` (로컬) | `kisec123` | `[미정 O-04]` 로컬 관리자 구성. ⚠️ 노션 '계정 정보'는 계정명 `localadmin`으로 기재(레포는 `Administrator`) — 계정명 불일치, 실제 구축본 확인 필요(`AGENTS.md` §2.2). 비밀번호는 노션값 반영, 사용자 확정 2026-12-05 |
 | `skylogis-web-ec2` | **SSM Session Manager 전용** (SSH 22 차단) | IAM `skylogis-web-role` | 해당 없음 (키 없음) | 앱 서비스 계정 `skylogis` (uid/gid 1500, nologin) |
 | `skylogis-gw-ec2` | SSM Session Manager | IAM `skylogis-gw-role` | 해당 없음 | WireGuard 개인키는 SSM `/skylogis/*` |
 | 배송 포털 데모 로그인 | `https://skylogis.co/login` | `partner01` | `SkyPartner2026!` | DB 비의존 데모 인증 (JAR 기본값) |
