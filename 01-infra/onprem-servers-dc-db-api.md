@@ -81,7 +81,7 @@ DC에도 Sysmon(`SKY-PC01`과 같은 설정)과 Wazuh Agent(`SKY-DC01`, Security
 | --- | --- | --- |
 | 로컬→로컬 SMTP 인증 요구 | **끔** | 내부 주소(`lee.jh@skylogis.co`) 발신 위조 허용 (2단계) |
 | 첨부 차단 | 없음 | `.zip` 수신 허용 |
-| IP 범위 | 업무망·서버망 내부 SMTP 허용, `[미정 O-01]`에 따라 `10.30.20.10` 추가 | 전달 경로 |
+| IP 범위 | 업무망·서버망 내부 + `10.30.20.10`(웹 EC2, D-36) SMTP 허용 | 포털 알림 메일 업무 정당화 — 공격자가 악용 |
 | 로그 | SMTP·IMAP 로그 켬 (`C:\Program Files (x86)\hMailServer\Logs\`) → Wazuh `localfile` | 수신 시각·발신 IP 증거 |
 
 ## 2. SKY-DB01 (Ubuntu 24.04 + MySQL 8.x, `10.20.30.20`)

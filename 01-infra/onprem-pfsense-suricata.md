@@ -96,10 +96,9 @@ flowchart TB
 | G1 | Pass | TCP | `H_WEB` | `H_DB` | 3306 | | 정상 배송 조회 (F-03) |
 | G2 | Pass | TCP | `H_WEB` | `H_API` | 5000 | | 고객조회 API (F-04, D-23) |
 | G3 | Pass | TCP | `H_WEB` | `H_WAZUH` | 1514:1515 | | 웹 에이전트 (F-05) |
+| G3-1 | Pass | TCP | `H_WEB` | `H_DC` | 25 | ✔ | 피싱 메일 전달 — 포털 알림 메일 업무 정당화 (D-36, F-15). Suricata `OPT_WG`에서 SMTP 관측 |
 | G4 | Pass | ICMP | `10.30.10.10`, `10.99.0.1` | `H_DB`, `H_WAZUH` | — | | (선택) 경로 진단 |
 | G5 | Block | any | any | any | * | ✔ | 기본 차단 — AWS 측 스캔이 Suricata 대신 `filterlog`에 남음 |
-
-> `[미정 O-01]` 피싱 전달 경로가 웹 EC2 경유로 확정되면 G3 아래에 `H_WEB → H_DC : 25` Pass를 추가하고 `decision-log.md`에 기록한다.
 
 **`WAN`** — 인바운드 전부 차단 유지. GUI·SSH·서비스 포트포워딩 금지.
 

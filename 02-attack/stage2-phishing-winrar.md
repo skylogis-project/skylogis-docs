@@ -19,7 +19,7 @@
 | --- | --- |
 | `SKY-PC01` WinRAR 6.22, Thunderbird ↔ hMailServer | `onprem-workstation-sky-pc01.md` |
 | hMailServer 로컬→로컬 인증 미요구 (발신 위조 허용) | `onprem-servers-dc-db-api.md` §1.4 |
-| `[미정 O-01]` Kali → hMailServer SMTP 전달 경로 | **확정 필요** — 후보: ① 웹 EC2 경유 릴레이(+`OPT_WG` 25 허용) ② WAN 포트포워딩(안전 원칙 충돌) ③ 내부 발송 모사 |
+| 피싱 메일 전달: 웹 EC2 경유 (D-36) | 확정. 1단계 셸(`skylogis@10.30.20.10`)에서 `swaks` → `10.20.30.10:25`. `OPT_WG` G3-1 허용, hMailServer IP 범위에 `10.30.20.10` 추가 |
 | Defender 실시간 보호 끔 (D-34, GPO `DisableRealtimeMonitoring`) | 확정 |
 | C2 출구: `WORK` W6(인터넷 허용) → Kali 리스너 | 기준선 |
 
@@ -40,7 +40,7 @@ sequenceDiagram
   participant U as 경영지원팀 사용자
   participant PC as SKY-PC01
   participant FW as SKY-FW01
-  K->>M: swaks 발송 From lee.jh · 경로 미정 O-01
+  K->>M: swaks 발송 From lee.jh · 웹 EC2 경유 (D-36)
   M-->>U: 결산 누락분 긴급 요청 메일
   U->>PC: 첨부 zip 저장 · MOTW
   U->>PC: WinRAR 6.22로 열고 미끼 파일 더블클릭
@@ -55,7 +55,7 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | A2-01 | 모사 압축 생성, 해시 기록 | Kali | 공개 PoC 구조 참고, 페이로드는 위 원칙 |
 | A2-02 | C2 리스너 기동 | Kali | 포트·프로토콜 기록 |
-| A2-03 | `swaks`로 사칭 메일 발송 (`From: lee.jh@skylogis.co`, `To: <수신자>@skylogis.co`, 첨부) | `[미정 O-01]` 경로 → `SKY-DC01:25` | SMTP 세션 로그가 hMailServer에 남음 |
+| A2-03 | `swaks`로 사칭 메일 발송 (`From: lee.jh@skylogis.co`, `To: kang.hw@skylogis.co`, 첨부) | 웹 EC2 셸 → `10.20.30.10:25` (D-36, `OPT_WG` G3-1) | SMTP 세션 로그가 hMailServer에 남음. 출발지 `10.30.20.10` |
 | A2-04 | 수신자가 Thunderbird에서 첨부 저장 → WinRAR로 열기 → 미끼 파일 더블클릭 | `SKY-PC01` (사용자 역할 팀원이 수행) | 시각 기록 |
 | A2-05 | `WinRAR.exe` → `cmd.exe` → `powershell.exe` 실행 체인, 리버스셸 연결 | `SKY-PC01` → `SKY-FW01` WAN → Kali | Suricata `WORK`에서 관측 |
 | A2-06 | 셸 정찰: `whoami /all`, `ipconfig /all`, `nltest /dclist:skylogis.local`, `net group "Domain Admins" /domain` | `SKY-PC01` → `SKY-DC01` | 4688·4104·LDAP/SMB |
