@@ -10,6 +10,8 @@
 ```mermaid
 flowchart TB
   K["Kali (교육장 Wi-Fi)"] -->|"① Log4Shell<br/>HTTPS 443 → ALB"| W["skylogis-web-ec2<br/>10.30.20.10"]
+  K -.->|"SSH 리버스 터널<br/>1389·8888·4444"| C2["skylogis-c2-ec2<br/>10.30.10.20 (D-32)"]
+  W -->|"JNDI 콜백<br/>VPC 로컬"| C2
   W -->|"application.properties<br/>webapp_user 평문"| W
   W -->|"①-2 WireGuard → SKY-FW01<br/>3306 employees 조회"| DB["SKY-DB01"]
   DB -.->|"직원 이메일·부서"| K
@@ -74,7 +76,7 @@ flowchart LR
 | O-03 | 피싱 수신 직원 | 12/08 (AD 구성 전) |
 | O-04 | LSASS 덤프용 로컬 관리자 확보 경로 | 12/10 |
 | O-05 | 모기업 결산 파일 위치 | 12/10 |
-| O-06 | 1단계 콜백 수신 경로 (Kali NAT) | 12/09 (사전 테스트 C-8 전) |
+| ~~O-06~~ | ~~1단계 콜백 수신 경로~~ → **D-32** C2 EC2 + SSH 리버스 터널 확정 | 종결 |
 | O-07 | 유출 채널 | 12/10 |
 
 확정되면 `decision-log.md`의 O 항목을 D 항목으로 옮기고, 각 단계 문서의 `[미정]` 표시를 실제 값으로 바꾼다.

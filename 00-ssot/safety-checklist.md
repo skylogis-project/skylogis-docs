@@ -48,6 +48,7 @@ sequenceDiagram
 | 1 | 오늘 교육장 공인 IP 확인 후 `allowed_cidrs` 갱신 | `checkip.amazonaws.com` → `terraform.tfvars` + CI Secret `TFVARS` 갱신 | R-AWS | ☐ |
 | 2 | ALB SG에 `0.0.0.0/0` 없음 | `aws ec2 describe-security-groups --group-ids <alb-sg>` | R-AWS | ☐ |
 | 3 | 기동 순서: `gw` → 상태 OK → SSM Online → WireGuard 핸드셰이크 `< 180초` → `web` | `wg show`, SSM 콘솔 | R-AWS (WireGuard 핸드셰이크 R-NET) | ☐ |
+| 3-1 | 공격 수행일: C2 EC2 기동 + SG `skylogis-c2-sg`에 오늘 Kali 공인 IP `/32` 갱신 | EC2 콘솔 `running`, SG 확인 | R-AWS | ☐ |
 | 4 | 관제망 스위치 업링크 미연결, A·B·C 호스트 유선에 기본 게이트웨이 없음 | 육안 + `route print -4` | R-NET | ☐ |
 | 5 | 전 자산 시각 오프셋 `< 1s` (UTC) | `hosts-and-network.md` §7 | R-SIEM | ☐ |
 | 6 | Wazuh 에이전트 전부 `Active` | `/var/ossec/bin/agent_control -l` | R-SIEM | ☐ |
@@ -59,7 +60,8 @@ sequenceDiagram
 | # | 항목 | 확인 방법 | 담당 | 결과 |
 | --- | --- | --- | --- | --- |
 | 1 | 중지 순서: `web` 완전 중지 → `gw` 중지 (실습 외 시간 EC2 Stop) | EC2 콘솔 `stopped` | R-AWS | ☐ |
-| 2 | 리버스셸·리스너·C2 세션 종료 | Kali 프로세스 확인 | R-ATK | ☐ |
+| 2 | 리버스셸·리스너·C2 세션 종료 + **C2 EC2 SSH 터널 해제** | Kali 프로세스 확인, `ssh` 세션 종료 | R-ATK | ☐ |
+| 2-1 | C2 EC2 중지 (실습 외 시간 Stop) | EC2 콘솔 `stopped` | R-AWS | ☐ |
 | 3 | 모사 악성 파일이 랩 밖(개인 PC 다운로드 폴더, 메신저, 클라우드 드라이브)에 없음 | 파일 검색 | R-ATK | ☐ |
 | 4 | 비용 확인 (Budgets 8~24시간 지연 → Billing 콘솔 병행) | `$30` / `$60` / `$100` 경보 | R-AWS | ☐ |
 | 5 | 당일 증거·캡처를 증거 보관소로 이동하고 해시 기록 | `03-dfir/triage-and-wazuh-logs.md` §4 | R-DFIR | ☐ |
@@ -82,6 +84,7 @@ sequenceDiagram
 | 4 | S3 증거 버킷 비우기 후 `list-object-versions` 빈 상태 확인 | undefined | ☐ |
 | 5 | `terraform destroy` | undefined | ☐ |
 | 6 | 도메인 등록처 네임서버를 기본값으로 원복 (dangling delegation 방지) | undefined | ☐ |
+| 6-1 | C2 EC2(`skylogis-c2-ec2`) terminate + EIP 릴리스 + SG 삭제 (테라폼 미관리 시 수동) | 인스턴스·EIP·SG 0개 확인 | ☐ |
 | 7 | 스냅샷·임시 볼륨·인스턴스·SSM WireGuard 키 0개 확인 | undefined | ☐ |
 | 8 | 원격 State 버킷 비우고 삭제 | undefined | ☐ |
 | 9 | 온프레미스: 모사 악성 파일 삭제, VM 스냅샷·메모리 덤프는 팀 합의된 보관소로 이동 후 노트북에서 삭제 | undefined | ☐ |

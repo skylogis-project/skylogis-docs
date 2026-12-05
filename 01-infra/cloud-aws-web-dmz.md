@@ -10,6 +10,7 @@
 | `skylogis-alb` | 외부 HTTPS(443) 종단, 화이트리스트 SG | 정상 이용자·공격자 모두 이 경로로 유입 |
 | `skylogis-gw-ec2` (`10.30.10.10`) | WireGuard 서버(`10.99.0.1`) + Private 아웃바운드 NAT | 웹→온프레미스 터널, 웹의 인터넷 출구 |
 | `skylogis-web-ec2` (`10.30.20.10`) | 배송 포털 (Nginx → Spring Boot, Log4j 2.14.1) | 1단계 침투·자격증명 탈취, 4단계 워터링홀, 재발방지 검증 |
+| `skylogis-c2-ec2` (`10.30.10.20`) | SSH 리버스 터널 C2 릴레이 (D-32) | 1단계 JNDI 콜백·리버스셸 수신. Kali 도구를 웹 EC2에 중계 |
 | S3 증거 버킷 | ALB·Flow·DNS·CloudTrail 로그 원격 보존 | 호스트 로그 삭제와 무관한 2중 증거 |
 
 ## 2. 아키텍처
@@ -19,6 +20,7 @@ flowchart LR
   EXT["거래처·고객 / Kali<br/>(허용 공인 IP /32)"] -->|HTTPS 443| ALB["skylogis-alb<br/>pub-2a·2c"]
   ALB -->|HTTP 80| WEB["skylogis-web-ec2 10.30.20.10<br/>Nginx → Spring Boot 127.0.0.1:8080"]
   WEB -->|"10.20.0.0/16 · 0.0.0.0/0"| GW["skylogis-gw-ec2 10.30.10.10<br/>WireGuard 10.99.0.1 + SNAT"]
+  WEB -.->|"1389 · 8888 · 4444<br/>JNDI 콜백 (D-32)"| C2["skylogis-c2-ec2 10.30.10.20<br/>SSH 리버스 터널 ← Kali"]
   GW <==>|"WireGuard UDP 51820<br/>무 NAT (원 IP 보존)"| FW["SKY-FW01 (온프레미스)"]
   FW --> DB["SKY-DB01 :3306"]
   FW --> API["SKY-API01 :5000"]
@@ -49,6 +51,9 @@ flowchart LR
 | `skylogis-web-sg` | In | TCP 80 | `skylogis-alb-sg` | SSH 22 없음 |
 | | Out (1~4단계) | ALL | `0.0.0.0/0` | 콜백 허용 (취약 기준선) |
 | | Out (5단계 잠금) | TCP 443 / 3306 / 5000 / 1514-1515 | `0.0.0.0/0`(443) / `10.20.30.20` / `10.20.30.30` / `10.20.40.10` | `enable_stage5_egress_lockdown = true` |
+| `skylogis-c2-sg` | In | TCP 22 | Kali 공인 IP `/32` | SSH 리버스 터널 (D-32) |
+| | In | TCP 1389, 8888, 4444 | `skylogis-web-sg` | JNDI LDAP·HTTP 페이로드·리버스셸 콜백 |
+| | Out | ALL | `0.0.0.0/0` | SSH 응답·터널 트래픽 |
 
 - SG·규칙 `description`은 ASCII만 허용(한글 입력 시 API 오류).
 - VPC DNS·IMDS·Time Sync는 SG·Flow Logs 이전에 처리되므로 DNS 가시성은 Route 53 Resolver Query Logging(`r53-query/`)으로 확보한다.

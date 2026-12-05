@@ -34,6 +34,7 @@ flowchart TB
   subgraph AWS["AWS VPC 10.30.0.0/16 · ap-northeast-2"]
     subgraph PUBA["pub-2a 10.30.10.0/24"]
       GW["skylogis-gw-ec2<br/>10.30.10.10 + EIP<br/>wg0 10.99.0.1"]
+      C2["skylogis-c2-ec2<br/>10.30.10.20 + EIP<br/>SSH 리버스 터널"]
       ALBA["ALB 노드 A"]
     end
     subgraph PUBC["pub-2c 10.30.11.0/24"]
@@ -61,6 +62,7 @@ flowchart TB
   ALBA --> WEB
   ALBC --> WEB
   WEB --> GW
+  WEB -.->|"1389 · 8888 · 4444<br/>JNDI 콜백"| C2
   GW <==>|"WireGuard UDP 51820"| FW
   FW ---|".1"| WORKN
   FW ---|".1"| SRVN
@@ -72,6 +74,7 @@ flowchart TB
 | AWS | `skylogis-alb` | Public 2a/2c | AWS Managed | ALB | `443/TCP`, `80→443` 리다이렉트. SG는 팀·Kali·거래처 핫스팟 공인 IP `/32`만 허용 |
 | AWS | `skylogis-gw-ec2` | Public 2a | `10.30.10.10` + 고정 EIP | Ubuntu 24.04 `t3.micro` | `51820/UDP` WireGuard 서버(`10.99.0.1`), Private 아웃바운드 SNAT. Wazuh 미설치(GW ENI Flow Logs로 대체) |
 | AWS | `skylogis-web-ec2` | Private 2a (DMZ) | `10.30.20.10` | Ubuntu 24.04 `t3.small`, EBS 30GB | Nginx `80` ← ALB, Spring Boot `127.0.0.1:8080`, Log4j 2.14.1. 공인 IP·SSH 없음(SSM 전용) |
+| AWS | `skylogis-c2-ec2` | Public 2a | `10.30.10.20` + 고정 EIP | Ubuntu 24.04 `t3.micro`, EBS 8GB | **공격 시나리오 전용 C2 릴레이**(D-32). SSH 리버스 터널로 Kali 도구 중계(`1389` LDAP, `8888` HTTP, `4444` 리버스셸). `sshd_config` `GatewayPorts yes`. IAM 역할 없음. SG `skylogis-c2-sg`: `22/TCP` ← Kali IP `/32`, `1389·8888·4444/TCP` ← `skylogis-web-sg`. 실습 종료 후 terminate |
 | 경계 | `SKY-FW01` | 온프레미스 경계 | `10.20.20.1` / `10.20.30.1` / `10.20.40.1` / `10.99.0.2` | pfSense (FreeBSD) + Suricata | WireGuard 종단, 망분리 FW, IDS, NTP 기준원, `filterlog`→Wazuh |
 | 업무망 | `SKY-PC01` | `WORK` | `10.20.20.10` | Windows 10 22H2 | 경영지원팀 업무 PC. Thunderbird, WinRAR 6.22, Sysmon, Wazuh Agent |
 | 서버망 | `SKY-DC01` | `DC` | `10.20.30.10` | Windows Server 2022 | AD DS·DNS(53)·Kerberos(88)·LDAP(389/636/3268)·SMB(445), hMailServer SMTP(25/587)·IMAP(143) |
@@ -120,6 +123,8 @@ flowchart LR
 | F-10 | `10.20.40.20` | `10.20.40.10` | `22/TCP` (SSH/SCP로 `alerts.json` 읽기 전용 수집), `443/TCP` (대시보드 비교) | 관제망 L2 직접 | AI 분석 데이터 수집 |
 | F-11 | 관리자 호스트 `10.20.40.201`·`10.20.40.202` | `10.20.40.1:443`, `10.20.40.10:443` | `443/TCP` | `SIEM` / Wazuh 호스트 방화벽 | pfSense·Wazuh 관리 |
 | F-12 | 각 내부망 | 인터넷 | any | 각 탭 마지막 | 업데이트 (`SIEM`은 차단 권장, NIC1로 별도) |
+| F-13 | Kali 공인 IP | `skylogis-c2-ec2` EIP | `22/TCP` | `skylogis-c2-sg` | SSH 리버스 터널 수립 (D-32) |
+| F-14 | `10.30.20.10` | `10.30.10.20` | `1389`, `8888`, `4444/TCP` | `skylogis-c2-sg` | JNDI·HTTP·리버스셸 콜백 (VPC 로컬 경로, D-32) |
 | B-01 | 내부망 간 그 외 전부 | `10.20.0.0/16` | any | 각 탭 (Log 체크) | 세그먼트 간 기본 차단 |
 | B-02 | `OPT_WG` 그 외 전부 | any | any | `OPT_WG` 기본 차단 (Log) | 클라우드→내부 확산 차단 |
 | B-03 | 업무망·서버망 | `10.20.40.0/24` | `22`, `443` | `WORK`, `DC` (Log) | 관제망 관리 포트 보호 |
