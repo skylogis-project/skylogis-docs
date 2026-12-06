@@ -275,7 +275,7 @@ CREATE USER IF NOT EXISTS 'customer_api'@'10.20.30.30' IDENTIFIED BY 'CustApi#20
 GRANT SELECT ON skylogis_db.shipment_recipients TO 'customer_api'@'10.20.30.30';
 
 -- backup_admin: DC svc_backup — ALL PRIVILEGES is intentional over-permission
-CREATE USER IF NOT EXISTS 'backup_admin'@'10.20.30.10' IDENTIFIED BY 'BkUp@Sky2025!';
+CREATE USER IF NOT EXISTS 'backup_admin'@'10.20.30.10' IDENTIFIED BY 'Backup@Sky2026!';
 GRANT ALL PRIVILEGES ON skylogis_db.* TO 'backup_admin'@'10.20.30.10';
 
 FLUSH PRIVILEGES;
