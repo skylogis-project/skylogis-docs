@@ -1,0 +1,74 @@
+<Sysmon schemaversion="4.90">
+  <HashAlgorithms>md5,sha256,IMPHASH</HashAlgorithms>
+  <CheckRevocation>false</CheckRevocation>
+
+  <EventFiltering>
+
+    <!-- Event ID 1: Process Creation — 전부 기록 (WinRAR→cmd/PowerShell 체인 포함) -->
+    <RuleGroup name="ProcessCreate" groupRelation="or">
+      <ProcessCreate onmatch="exclude">
+        <!-- 노이즈 최소 제외 -->
+        <Image condition="is">C:\Windows\System32\conhost.exe</Image>
+        <Image condition="is">C:\Windows\System32\wermgr.exe</Image>
+      </ProcessCreate>
+    </RuleGroup>
+
+    <!-- Event ID 3: Network Connection -->
+    <RuleGroup name="NetworkConnect" groupRelation="or">
+      <NetworkConnect onmatch="include">
+        <DestinationPort condition="is">80</DestinationPort>
+        <DestinationPort condition="is">443</DestinationPort>
+        <DestinationPort condition="is">4444</DestinationPort>
+        <DestinationPort condition="is">8080</DestinationPort>
+        <DestinationPort condition="is">8443</DestinationPort>
+        <Image condition="end with">powershell.exe</Image>
+        <Image condition="end with">cmd.exe</Image>
+        <Image condition="end with">rundll32.exe</Image>
+        <Image condition="end with">regsvr32.exe</Image>
+        <Image condition="end with">mshta.exe</Image>
+        <Image condition="end with">curl.exe</Image>
+        <Image condition="end with">certutil.exe</Image>
+      </NetworkConnect>
+    </RuleGroup>
+
+    <!-- Event ID 10: Process Access — lsass.exe 대상 전부 -->
+    <RuleGroup name="ProcessAccess" groupRelation="or">
+      <ProcessAccess onmatch="include">
+        <TargetImage condition="is">C:\Windows\System32\lsass.exe</TargetImage>
+      </ProcessAccess>
+    </RuleGroup>
+
+    <!-- Event ID 11: File Create — WinRAR 임시 추출 + SKYLOCK -->
+    <RuleGroup name="FileCreate" groupRelation="or">
+      <FileCreate onmatch="include">
+        <TargetFilename condition="contains">Rar$</TargetFilename>
+        <TargetFilename condition="contains">.SKYLOCK</TargetFilename>
+        <Image condition="end with">WinRAR.exe</Image>
+      </FileCreate>
+    </RuleGroup>
+
+    <!-- Event ID 15: FileCreateStreamHash — Zone.Identifier/MOTW -->
+    <RuleGroup name="FileCreateStreamHash" groupRelation="or">
+      <FileCreateStreamHash onmatch="include">
+        <TargetFilename condition="contains">Zone.Identifier</TargetFilename>
+      </FileCreateStreamHash>
+    </RuleGroup>
+
+    <!-- Event ID 22: DNS Query -->
+    <RuleGroup name="DnsQuery" groupRelation="or">
+      <DnsQuery onmatch="exclude">
+        <QueryName condition="end with">.microsoft.com</QueryName>
+        <QueryName condition="end with">.windowsupdate.com</QueryName>
+        <QueryName condition="end with">.bing.com</QueryName>
+      </DnsQuery>
+    </RuleGroup>
+
+    <!-- WinRAR ParentImage 전부 포함 (Event 1 보강) -->
+    <RuleGroup name="ProcessCreate_WinRAR" groupRelation="or">
+      <ProcessCreate onmatch="include">
+        <ParentImage condition="end with">WinRAR.exe</ParentImage>
+      </ProcessCreate>
+    </RuleGroup>
+
+  </EventFiltering>
+</Sysmon>
