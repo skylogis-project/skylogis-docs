@@ -102,11 +102,11 @@
 | **2** | **피해 환경 구축 (룰 OFF)** | | | | 12/03–12/11 | | | |
 | 2.1 | 테라폼 기반 구축 (VPC·SG·IAM·GW·Web·ALB·ACM·S3 로그) | R-AWS | 구건호 | 심수용 | 12/03–12/08 | 1.4 | `cloud-aws-web-dmz.md` | 🔄 |
 | 2.2 | 배송 포털 배포 (Nginx·Spring·Log4j 2.14.1·auditd·Wazuh Agent) | R-AWS | 구건호 | 심수용 | 12/07–12/10 | 2.1, 2.5 | 동일 | ⏳ |
-| 2.3 | `SKY-FW01` 망분리 룰·WireGuard·NTP·filterlog·Suricata 로깅 | R-NET | 심수용 | 최락영 | 12/03–12/09 | — | `onprem-pfsense-suricata.md` | 🔄 (인터페이스 생성 완료, 탭별 any 허용 → 목적 기반 룰 전환 예정) |
-| 2.4 | `SKY-DC01` AD·DNS·hMailServer·감사 정책·계정/SPN | R-WIN | 심수용 | 최락영 | 12/03–12/09 | — | `onprem-servers-dc-db-api.md` §1 | 🔄 (OU·그룹 1차 구성 → 명부 재적용 필요, D-12) |
-| 2.5 | `SKY-DB01` MySQL 스키마·시드·계정·`general_log` | R-DB | 최락영 | 심수용 | 12/03–12/08 | — | 동일 §2 | 🔄 (8테이블 36,773행 스크립트 확정, `general_log`·`bind-address` 확인 필요) |
-| 2.6 | `SKY-API01` FastAPI·`customer_api`·auditd | R-DB | 최락영 | 심수용 | 12/04–12/09 | 2.5 | 동일 §3 | 🔄 (VM·라우팅 확인, 501 임시 응답, auditd 규칙 수정 대기) |
-| 2.7 | `SKY-PC01` 도메인 가입·Thunderbird·WinRAR 6.22·Sysmon | R-WIN | 심수용 | 최락영 | 12/07–12/10 | 2.3, 2.4 | `onprem-workstation-sky-pc01.md` | ⏳ |
+| 2.3 | `SKY-FW01` 망분리 룰·WireGuard·NTP·filterlog·Suricata 로깅 | R-NET | 심수용 | 최락영 | 12/03–12/09 | — | `onprem-pfsense-suricata.md` | 🔄 (Alias·WORK W1~W6·DC S1~S4·SIEM M1~M3 완료. OPT_WG·WireGuard·Suricata 미착수 — AWS 준비 후) |
+| 2.4 | `SKY-DC01` AD·DNS·hMailServer·감사 정책·계정/SPN | R-WIN | 심수용 | 최락영 | 12/03–12/09 | — | `onprem-servers-dc-db-api.md` §1 | 🔄 (AD·DNS·GPO(감사정책+Defender OFF)·hMailServer(도메인+계정)·Sysmon·Wazuh Agent 완료. SPN 등록 미착수) |
+| 2.5 | `SKY-DB01` MySQL 스키마·시드·계정·`general_log` | R-DB | 최락영 | 심수용 | 12/03–12/08 | — | 동일 §2 | ✅ (8테이블 36,773행 시드 완료, DB 계정 3개 생성, ufw 적용) |
+| 2.6 | `SKY-API01` FastAPI·`customer_api`·auditd | R-DB | 최락영 | 심수용 | 12/04–12/09 | 2.5 | 동일 §3 | ✅ (FastAPI 서비스 Running, curl 정상 응답, auditd·ufw 적용) |
+| 2.7 | `SKY-PC01` 도메인 가입·Thunderbird·WinRAR 6.22·Sysmon | R-WIN | 심수용 | 최락영 | 12/07–12/10 | 2.3, 2.4 | `onprem-workstation-sky-pc01.md` | ✅ (도메인가입·IP변경·WinRAR 6.22·Sysmon·GPO감사정책·Defender OFF·Wazuh Agent·Thunderbird·더미결산파일25개 완료. 브라우저 히스토리·SMB Finance 공유 미착수) |
 | 2.8 | 관제망 물리 연결 (A·B·C ↔ L2 스위치) | R-NET | 심수용 | 최락영 | 12/04–12/08 | — | `hosts-and-network.md` §6 | 🔄 (노트북 C → Wazuh SSH 접속은 확인, 12/04) |
 | 2.9 | `SKY-SIEM01` 수집 구성 (에이전트·syslog·EVE·archives·가시화 룰) | R-SIEM | 최락영 | 심수용 | 12/04–12/10 | 2.8 | `onprem-wazuh-siem.md` | 🔄 |
 | 2.10 | `SKY-AI01` 로컬 LLM 노드 구축 | R-AI | 구건호 | 최락영 | 12/03–12/09 | 2.8 | `04-ai/local-llm-setup-guide.md`, `local-llm-build-log.md` | 🔄 (Ubuntu·드라이버·Ollama·모델 3종·가상환경·관제망 전환 스크립트 완료, `alerts.json` 6,075건 수집 확인. 분석 파이프라인·대시보드 미착수) |

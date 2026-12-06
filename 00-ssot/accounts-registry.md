@@ -99,6 +99,8 @@ flowchart LR
 
 ## 2. 메일 계정 (`SKY-DC01` hMailServer, 도메인 `skylogis.co`)
 
+> hMailServer 관리자 비밀번호: `Skymail@1234`
+
 | 메일박스 | 용도 | 비밀번호 (실습용) |
 | --- | --- | --- |
 | `kang.hw@skylogis.co` (EMP-014 강현우, D-33) | `SKY-PC01` Thunderbird IMAP | `SkyMail14!` |
