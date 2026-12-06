@@ -1,0 +1,70 @@
+-- verify.sql — SKY-DB01 skylogis_db post-seed verification
+-- Expected: row counts match, inconsistent_shipments = 0, dept breakdown 6/5/3/3/3
+
+USE skylogis_db;
+
+-- 1. Row counts
+SELECT '=== Row Counts ===' AS '';
+SELECT 'partners'             AS tbl, COUNT(*) AS cnt, 200   AS expected FROM partners
+UNION ALL SELECT 'partner_contacts',   COUNT(*), 300   FROM partner_contacts
+UNION ALL SELECT 'logistics_centers',  COUNT(*), 2     FROM logistics_centers
+UNION ALL SELECT 'shipments',          COUNT(*), 5000  FROM shipments
+UNION ALL SELECT 'shipment_recipients',COUNT(*), 5000  FROM shipment_recipients
+UNION ALL SELECT 'shipment_events',    COUNT(*), 26250 FROM shipment_events
+UNION ALL SELECT 'portal_downloads',   COUNT(*), 1     FROM portal_downloads
+UNION ALL SELECT 'employees',          COUNT(*), 20    FROM employees;
+
+-- 2. Consistency: every shipment has a matching recipient
+SELECT '=== Consistency ===' AS '';
+SELECT 'inconsistent_shipments (expect 0)' AS chk,
+       COUNT(*) AS cnt
+FROM shipments s
+LEFT JOIN shipment_recipients r ON s.shipment_id = r.shipment_id
+WHERE r.shipment_id IS NULL;
+
+SELECT 'orphan_recipients (expect 0)' AS chk,
+       COUNT(*) AS cnt
+FROM shipment_recipients r
+LEFT JOIN shipments s ON r.shipment_id = s.shipment_id
+WHERE s.shipment_id IS NULL;
+
+-- 3. Department breakdown (expect 6/5/3/3/3)
+SELECT '=== Dept Breakdown ===' AS '';
+SELECT department, COUNT(*) AS cnt
+FROM employees
+GROUP BY department
+ORDER BY cnt DESC;
+
+-- 4. Shipment status distribution
+SELECT '=== Shipment Status ===' AS '';
+SELECT current_status, COUNT(*) AS cnt,
+       ROUND(COUNT(*) * 100.0 / 5000, 1) AS pct
+FROM shipments
+GROUP BY current_status
+ORDER BY FIELD(current_status,
+  'ACCEPTED','PICKUP_DONE','HUB_ARRIVAL',
+  'HUB_DEPARTURE','OUT_FOR_DELIVERY','DELIVERED');
+
+-- 5. Event count per status (should average ~5.25)
+SELECT '=== Event Stats ===' AS '';
+SELECT COUNT(*) AS total_events,
+       ROUND(COUNT(*) / 5000.0, 2) AS avg_per_shipment
+FROM shipment_events;
+
+-- 6. Partner contract status
+SELECT '=== Partner Status ===' AS '';
+SELECT contract_status, COUNT(*) AS cnt FROM partners
+GROUP BY contract_status;
+
+-- 7. Access control verification
+SELECT '=== Access Control ===' AS '';
+SELECT 'webapp_user grants' AS chk, COUNT(*) AS grant_count
+FROM information_schema.TABLE_PRIVILEGES
+WHERE GRANTEE LIKE "'webapp_user'%";
+
+-- 8. webapp_user must NOT have access to shipment_recipients
+SELECT 'webapp_user shipment_recipients access (expect 0)' AS chk,
+       COUNT(*) AS cnt
+FROM information_schema.TABLE_PRIVILEGES
+WHERE GRANTEE LIKE "'webapp_user'%"
+  AND TABLE_NAME = 'shipment_recipients';
