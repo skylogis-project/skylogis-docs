@@ -121,7 +121,7 @@ flowchart LR
 | 로컬 관리자 (`sudo mysql`, auth_socket) | 전체 | — | 소켓 인증 (암호 없음) | `SKY-DB01` 로컬 관리 전용 |
 | `'webapp_user'@'%'` | `shipments`, `shipment_events`, `partners`, `partner_contacts`, `logistics_centers`, `employees`, `portal_downloads` | `shipment_recipients` | `W3bApp2025!` | 웹 EC2 `/etc/skylogis/application.properties` **평문 저장**(①-2 조회 표적). 5단계에 `@'10.30.20.10'` + 최소권한 + 교체 |
 | `'customer_api'@'10.20.30.30'` | `shipment_recipients` | 그 외 | `CustApi#2025` | `SKY-API01` 전용 (`api.env`) |
-| `'backup_admin'@'10.20.30.10'` | `skylogis_db` 전체 (`ALL PRIVILEGES`) — 과도 권한 | — | `BkUp@Sky2025!` | DC `svc_backup` 예약작업 명령줄에 평문 보관 (D-39). 5단계에 최소 권한(`SELECT` 한정, `shipment_recipients` 제외) + 비밀번호 교체 |
+| `'backup_admin'@'10.20.30.10'` | `skylogis_db` 전체 (`ALL PRIVILEGES`) — 과도 권한 | — | `Backup@Sky2026!` | DC `svc_backup` 예약작업 명령줄에 평문 보관 (D-39). 5단계에 최소 권한(`SELECT` 한정, `shipment_recipients` 제외) + 비밀번호 교체 |
 
 > 웹서버 설계서 V1.2의 `sky_portal_app` / `SkyLogis!2026#DbProd`는 폐기(D-06). 문서·코드에서 발견하면 고치기 전에 보고한다(`AGENTS.md` §3).
 
