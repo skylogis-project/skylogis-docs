@@ -1,6 +1,6 @@
 # 온프레미스 경계 — SKY-FW01 (pfSense + Suricata + WireGuard)
 
-> **담당:** R-NET · **코드:** `infra/onprem/pfsense-suricata/` (`wireguard-peer.conf`, `pfsense-base-rules.xml`, `suricata-logging.yaml`) · **상태:** Alias·WORK(W1~W6)·DC(S1~S4)·SIEM(M1~M3) 방화벽 룰 적용 완료 (2026-12-06). OPT_WG·WireGuard·Suricata 미착수 — AWS 준비 후
+> **담당:** R-NET · **코드:** `infra/onprem/pfsense-suricata/` (`wireguard-peer.conf`, `pfsense-base-rules.xml`, `suricata-logging.yaml`) · **상태:** Alias·방화벽 룰(WORK W1~W6·DC S1~S4·SIEM M1~M3)·Suricata IDS(WORK_IDS+SRV_IDS, Blocking OFF) 적용 완료 (2026-12-06). OPT_WG·WireGuard 미착수 — AWS 준비 후
 > 이 문서는 **룰 OFF 기준선**(기본 방화벽·망분리·로깅)만 다룬다. 팀이 추가할 탐지·차단 룰은 `05-remediation/suricata-wazuh-rules.md`에 분리한다.
 
 ## 1. 역할
