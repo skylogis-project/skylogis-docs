@@ -1,6 +1,6 @@
 # AI 활용 모듈 — 온프레미스 로컬 LLM 보안분석 (SKY-AI01)
 
-> **담당:** R-AI · **코드:** `ai/` (장비 작업 폴더 `~/skylogis-ai/`) · **근거:** `../00-ssot/project-plan.md` §5.2 · **상태:** 노드 구축·`alerts.json` 수집 확인 완료, 분석 파이프라인·대시보드 미착수 (기준일 2026-12-05)
+> **담당:** R-AI · **코드:** `ai/` (레포 `skylogis-ai`, 장비 작업 폴더 `~/skylogis-ai/`) · **근거:** `../00-ssot/project-plan.md` §5.2 · **상태:** 노드 구축·`alerts.json` 수집 확인 완료, 분석 파이프라인·대시보드 미착수 (기준일 2026-12-05)
 > 원본 "05 로컬 LLM 보안분석 도입 세부계획서 V1.2"를 이 문서로 합쳤다. 설치 절차는 [`local-llm-setup-guide.md`](local-llm-setup-guide.md), 실측값은 [`local-llm-build-log.md`](local-llm-build-log.md).
 > 문서 작성 보조가 아니라 **분석 파이프라인에 직접 결합**한다. AI 출력은 언제나 **초안**이며, 근거 ID가 확인된 항목만 보고서에 들어간다.
 
