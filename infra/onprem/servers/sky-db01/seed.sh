@@ -37,7 +37,7 @@ echo "  MariaDB restarted with skylogis config."
 # ==============================================
 echo "[1/6] Creating database and tables..."
 mysql < "$SCRIPT_DIR/skylogis_db-schema.sql"
-echo "  8 tables created."
+echo "  9 tables + 1 view (v_partner_manager) created."
 
 # ==============================================
 # Step 2: Static seed data
@@ -253,8 +253,12 @@ DROP PROCEDURE IF EXISTS seed_bulk_data;
 SET foreign_key_checks = 1;
 SET unique_checks = 1;
 SET autocommit = 1;
+
+-- partner_accounts (1) — 포털 데모 계정, bcrypt(cost 12). 평문은 accounts-registry.md §4 (D-47)
+INSERT INTO partner_accounts (login_id, password_hash, partner_id) VALUES
+  ('partner001', '$2a$12$Zrrj/c5WSJ91hNIkBOsCseFUW4x09sPcb0CG5E/Aq.IYpgE/gahPm', 1);
 SQL
-echo "  Bulk data generation complete."
+echo "  Bulk data generation complete (+1 partner account)."
 
 # ==============================================
 # Step 4: Database accounts
@@ -262,6 +266,7 @@ echo "  Bulk data generation complete."
 echo "[4/6] Creating database accounts..."
 mysql <<'SQL'
 -- webapp_user: web EC2 — employees SELECT is intentional over-permission
+-- (포털은 v_partner_manager만 사용. employees는 뷰 전환 후 회수 누락 권한, D-47)
 CREATE USER IF NOT EXISTS 'webapp_user'@'%' IDENTIFIED BY 'W3bApp2025!';
 GRANT SELECT ON skylogis_db.shipments         TO 'webapp_user'@'%';
 GRANT SELECT ON skylogis_db.shipment_events   TO 'webapp_user'@'%';
@@ -270,6 +275,9 @@ GRANT SELECT ON skylogis_db.partner_contacts  TO 'webapp_user'@'%';
 GRANT SELECT ON skylogis_db.logistics_centers TO 'webapp_user'@'%';
 GRANT SELECT ON skylogis_db.employees         TO 'webapp_user'@'%';
 GRANT SELECT ON skylogis_db.portal_downloads  TO 'webapp_user'@'%';
+GRANT SELECT ON skylogis_db.v_partner_manager TO 'webapp_user'@'%';
+GRANT SELECT ON skylogis_db.partner_accounts  TO 'webapp_user'@'%';
+GRANT UPDATE (failed_count, locked, last_login_at) ON skylogis_db.partner_accounts TO 'webapp_user'@'%';
 
 -- customer_api: API server only
 CREATE USER IF NOT EXISTS 'customer_api'@'10.20.30.30' IDENTIFIED BY 'CustApi#2025';
@@ -308,7 +316,8 @@ UNION ALL SELECT 'shipments',          COUNT(*) FROM shipments
 UNION ALL SELECT 'shipment_recipients',COUNT(*) FROM shipment_recipients
 UNION ALL SELECT 'shipment_events',    COUNT(*) FROM shipment_events
 UNION ALL SELECT 'portal_downloads',   COUNT(*) FROM portal_downloads
-UNION ALL SELECT 'employees',          COUNT(*) FROM employees;
+UNION ALL SELECT 'employees',          COUNT(*) FROM employees
+UNION ALL SELECT 'partner_accounts',   COUNT(*) FROM partner_accounts;
 "
 
 echo ""

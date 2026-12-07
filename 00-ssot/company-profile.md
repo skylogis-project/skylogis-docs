@@ -102,6 +102,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | 수취인 이름·전화·주소 (`shipment_recipients`) | `SKY-DB01` | 5,000건 | `customer_api` (API 서버 전용) |
 | 거래처 담당자 (`partner_contacts`) | `SKY-DB01` | 300명 | `webapp_user` |
+| 파트너 포털 계정 (`partner_accounts`) | `SKY-DB01` | 1개 (bcrypt 해시) | `webapp_user` (로그인 검증, D-47) |
 | 직원 명부 (`employees`) | `SKY-DB01` | 20명 | `webapp_user` (최소권한 위반 — 1단계 수집 대상) |
 
 모든 개인정보는 합성값(`테스트수취인00001`, `TEST-R-00001`, `example.com`)이며 실존 개인정보를 쓰지 않는다.
@@ -112,7 +113,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | 배송 포털 | Log4j 2.14.1 (CVE-2021-44228), `trustURLCodebase=true` | 기술(패치) | 1 |
 | 웹 설정파일 | DB 계정 평문 저장 (`application.properties`) | 설정 | 1 |
-| DB 권한 | 웹 앱 계정이 업무에 불필요한 `employees` 조회 가능, 출발지 `%` | 설정 | 1 |
+| DB 권한 | 포털 담당자 표시를 뷰(`v_partner_manager`, 물류운영팀만)로 바꾼 뒤 웹 앱 계정의 `employees` 테이블 전체 SELECT를 회수하지 않음(변경관리 미흡, D-47) → 경영지원팀까지 조회 가능, 출발지 `%` | 설정·관리 | 1 |
 | 업무 PC | WinRAR 6.22 (CVE-2023-38831), Windows 10 22H2 EOL, Credential Guard 미적용 | 기술(패치) | 2·3 |
 | 메일 | 내부 도메인 발신 위조 미차단, 첨부 필터링 미흡 | 관리 | 2 |
 | AD | 퇴사자 계정·SPN 잔존(`EMP-011`), 서비스 계정 약한 암호·RC4 허용, `svc_backup` Domain Admins | 설정·관리 | 3 |
@@ -121,6 +122,6 @@ flowchart LR
 
 ## 7. 더미 데이터 요약
 
-- `skylogis_db` 8테이블 36,773행 (상세: `01-infra/onprem-servers-dc-db-api.md` §3)
+- `skylogis_db` 9테이블 36,774행 + 뷰 1개 (D-47) (상세: `01-infra/onprem-servers-dc-db-api.md` §3)
 - 포털 다운로드 원본: `/var/www/skylogis/downloads/skylogis_waybill_form.zip` — 승인 원본 SHA-256을 사전에 기록 (`03-dfir/integrity-wateringhole.md`)
 - 업무 PC: 결산 업무 문서, 메일, 브라우저 기록 (랜섬웨어 모사 대상)

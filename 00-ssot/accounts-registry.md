@@ -123,8 +123,9 @@ ACL 엣지: `GG_Helpdesk`→(ForceChangePassword)→`decoy-itadmin01`→(Generic
 
 ```mermaid
 flowchart LR
-  WEB["웹 EC2<br/>webapp_user@%"] -->|SELECT| T1["shipments · shipment_events<br/>partners · partner_contacts<br/>logistics_centers · portal_downloads"]
-  WEB -->|"SELECT · 최소권한 위반"| T2["employees"]
+  WEB["웹 EC2<br/>webapp_user@%"] -->|SELECT| T1["shipments · shipment_events<br/>partners · partner_contacts<br/>logistics_centers · portal_downloads<br/>v_partner_manager"]
+  WEB -->|"SELECT · UPDATE 3열"| T4["partner_accounts"]
+  WEB -->|"SELECT · 최소권한 위반<br/>(뷰 전환 후 회수 누락)"| T2["employees"]
   WEB -.->|"ERROR 1142"| T3[("shipment_recipients<br/>고객 개인정보")]
   API["SKY-API01<br/>customer_api@10.20.30.30"] -->|SELECT| T3
   LOCAL["로컬 관리자<br/>sudo mysql"] --> ALL["skylogis_db 전체"]
@@ -133,7 +134,7 @@ flowchart LR
 | DB 계정@호스트 | 허용 (SELECT) | 차단 | 비밀번호 (실습용) | 사용처 / 비고 |
 | --- | --- | --- | --- | --- |
 | 로컬 관리자 (`sudo mysql`, auth_socket) | 전체 | — | 소켓 인증 (암호 없음) | `SKY-DB01` 로컬 관리 전용 |
-| `'webapp_user'@'%'` | `shipments`, `shipment_events`, `partners`, `partner_contacts`, `logistics_centers`, `employees`, `portal_downloads` | `shipment_recipients` | `W3bApp2025!` | 웹 EC2 `/etc/skylogis/application.properties` **평문 저장**(①-2 조회 표적). 5단계에 `@'10.30.20.10'` + 최소권한 + 교체 |
+| `'webapp_user'@'%'` | `shipments`, `shipment_events`, `partners`, `partner_contacts`, `logistics_centers`, `employees`, `portal_downloads`, `v_partner_manager`, `partner_accounts` (+ `UPDATE (failed_count, locked, last_login_at)`) | `shipment_recipients` | `W3bApp2025!` | 웹 EC2 `/etc/skylogis/application.properties` **평문 저장**(①-2 조회 표적). 5단계에 `@'10.30.20.10'` + 최소권한 + 교체 |
 | `'customer_api'@'10.20.30.30'` | `shipment_recipients` | 그 외 | `CustApi#2025` | `SKY-API01` 전용 (`api.env`) |
 | `'backup_admin'@'10.20.30.10'` | `skylogis_db` 전체 (`ALL PRIVILEGES`) — 과도 권한 | — | `Backup@Sky2026!` | DC `svc_backup` 예약작업 명령줄에 평문 보관 (D-39). 5단계에 최소 권한(`SELECT` 한정, `shipment_recipients` 제외) + 비밀번호 교체 |
 
@@ -154,7 +155,8 @@ flowchart LR
 | `SKY-PC01` 로컬 | 콘솔 | `localadmin` (로컬) | `kisec123` | 보조 로컬 관리자. 공격 경로: `GG_ITOps` → 로컬 Administrators (D-35), 크랙한 `EMP-011`로 획득. 사용자 확정 2026-12-05 |
 | `skylogis-web-ec2` | **SSM Session Manager 전용** (SSH 22 차단) | IAM `skylogis-web-role` | 해당 없음 (키 없음) | 앱 서비스 계정 `skylogis` (uid/gid 1500, nologin) |
 | `skylogis-gw-ec2` | SSM Session Manager | IAM `skylogis-gw-role` | 해당 없음 | WireGuard 개인키는 SSM `/skylogis/*` |
-| 배송 포털 데모 로그인 | `https://skylogis.co/login` | `partner01` | `SkyPartner2026!` | DB 비의존 데모 인증 (JAR 기본값) |
+| 배송 포털 데모 로그인 | `https://skylogis.co/login` | `partner01` | `SkyPartner2026!` | DB 비의존 데모 인증 (JAR 기본값). 포털 로그인 연동 배포 후 아래 `partner001`로 대체 (D-47) |
+| 파트너 포털 계정 (`partner_accounts`) | `https://skylogis.co/login` | `partner001` (`partner_id` 1 세종물류-001) | `SkyPartner2026!` | DB에는 bcrypt(cost 12) 해시만 저장. 5회 실패 시 `locked = 1` (D-47) |
 | AWS 계정 | 콘솔 / CLI | `<PLACEHOLDER>` | — | Access Key 기록 금지. CI는 OIDC Role만 사용 |
 | `kali-attacker` | 로컬 | `kali` | `<미정: R-ATK>` | 공격자 머신 |
 
