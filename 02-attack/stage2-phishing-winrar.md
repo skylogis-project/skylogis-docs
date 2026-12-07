@@ -1,6 +1,7 @@
 # 2단계 — 결산 사칭 표적 피싱 · 업무 PC 거점 확보 (②)
 
-> **담당:** R-ATK (+ R-WIN 지원) · **코드:** `attack/stage2-phishing-winrar/` (`swaks-send-phishing.sh`, `build-cve-2023-38831.py`, `c2-listener.sh`) · **ATT&CK:** T1566.001, T1204.002, T1203, T1036.007, T1059.001, T1059.003, T1071.001
+> **담당:** R-ATK (+ R-WIN 지원) · **코드:** `attack/stage2-phishing-winrar/` (`swaks-send-phishing.sh`, `build-cve-2023-38831.py`, `c2-listener.sh`) · **근거:** `project-plan.md` §3 · **상태:** 설계 확정 (기준일 2026-12-07)
+> **ATT&CK:** T1566.001, T1204.002, T1203, T1036.007, T1059.001, T1059.003, T1071.001
 
 ## 1. 시나리오
 
@@ -10,7 +11,7 @@
 | 피해자 역할 (사람) | `SKY-PC01` 앞에서 메일을 열고 압축을 실행하는 팀원. 공격 실행자와 다른 사람이 맡는다(`../00-ssot/wbs-schedule.md` §1.4) |
 | 수신자 | 경영지원팀 강현우 `kang.hw@skylogis.co` (`EMP-014`, D-33), `SKY-PC01` 일상 로그온 사용자 |
 | 프리텍스트 | "하늘그룹 재무팀에서 결산 누락분 긴급 요청 — 첨부 패키지 확인 후 오늘 중 회신 바랍니다" (모기업 `finance@skygroup.co` 요청을 전달하는 형식) |
-| 첨부 | `2025년 12월 결산 제출 패키지.zip` (계획서 v2.0 표기 그대로) |
+| 첨부 | `2026년 12월 결산 제출 패키지.zip` |
 | 취약점 | WinRAR 6.22 **CVE-2023-38831** — 압축 안의 무해해 보이는 파일(예: `결산 요청서.pdf `)과 같은 이름의 폴더에 실행 스크립트를 넣어, 사용자가 파일을 더블클릭하면 스크립트가 실행되는 확장자 스푸핑 |
 
 ## 2. 전제 조건
@@ -40,7 +41,7 @@ sequenceDiagram
   participant U as 경영지원팀 사용자
   participant PC as SKY-PC01
   participant FW as SKY-FW01
-  K->>M: swaks 발송 From lee.jh · 웹 EC2 경유 (D-36)
+  K->>M: swaks 발송 From lee.jh<br/>웹 EC2 셸에서 실행 (D-36)
   M-->>U: 결산 누락분 긴급 요청 메일
   U->>PC: 첨부 zip 저장 · MOTW
   U->>PC: WinRAR 6.22로 열고 미끼 파일 더블클릭
@@ -59,7 +60,7 @@ sequenceDiagram
 | A2-04 | 수신자가 Thunderbird에서 첨부 저장 → WinRAR로 열기 → 미끼 파일 더블클릭 | `SKY-PC01` (사용자 역할 팀원이 수행) | 시각 기록 |
 | A2-05 | `WinRAR.exe` → `cmd.exe` → `powershell.exe` 실행 체인, 리버스셸 연결 | `SKY-PC01` → `SKY-FW01` WAN → Kali | Suricata `WORK`에서 관측 |
 | A2-06 | 셸 정찰: `whoami /all`, `ipconfig /all`, `nltest /dclist:skylogis.local`, `net group "Domain Admins" /domain` | `SKY-PC01` → `SKY-DC01` | 4688·4104·LDAP/SMB |
-| A2-07 | 자격증명 확보 시도 (현재 사용자 토큰·브라우저 저장 자격증명 등) | `SKY-PC01` | LSASS 덤프는 3단계(로컬 관리자 필요, D-35) |
+| A2-07 | 자격증명 확보 시도: `cmdkey /list`로 저장된 자격증명 확인, Thunderbird 프로필 패스워드 파일(`logins.json`, `key4.db`) 존재 확인 | `SKY-PC01` | LSASS 덤프는 3단계(로컬 관리자 필요, D-35) |
 
 ## 5. 남는 증거
 

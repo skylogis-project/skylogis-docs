@@ -1,6 +1,7 @@
 # 4단계 — 워터링홀을 통한 공급망 확산
 
-> **담당:** R-ATK (+ R-AWS 지원) · **코드:** `attack/stage4-wateringhole-supply/` (`replace-portal-download.sh`, `tamper-skygroup-closing.md`) · **ATT&CK:** T1189, T1080, T1565.001
+> **담당:** R-ATK (+ R-AWS 지원) · **코드:** `attack/stage4-wateringhole-supply/` (`replace-portal-download.sh`, `tamper-skygroup-closing.md`) · **근거:** `project-plan.md` §3 · **상태:** 설계 확정 (기준일 2026-12-07)
+> **ATT&CK:** T1189, T1080, T1565.001
 > 용어: 포털 파일 변조를 통한 2차 확산은 엄밀히 **워터링홀**이며, 거래처로 파급된다는 점에서 "워터링홀을 통한 공급망 확산"으로 표기한다(`../00-ssot/project-plan.md` §3).
 
 ## 1. 목표와 성공 조건
@@ -14,10 +15,10 @@
 
 | 항목 | 상태 |
 | --- | --- |
-| 웹 EC2 셸 (`skylogis`, 1단계) | 유지 또는 재획득 |
+| 웹 EC2 셸 (`skylogis`, 1단계) | 유지 중이면 그대로 사용. 끊겼으면 C2 EC2 상시 가동(D-43) 상태에서 동일 JNDI 페이로드 재전송으로 재획득 |
 | `downloads/` `skylogis:www-data 2775`(SGID), 파일 `0664` — WAS 계정 쓰기 가능 | 기준선 |
 | 승인 원본 SHA-256 사전 기록 (`portal_downloads.sha256`, `03-dfir/integrity-wateringhole.md` §2) | 구축 시 |
-| 정상 거래처 역할 단말: **휴대폰 핫스팟 등 Kali와 다른 공인 IP**. 역할 담당은 `../00-ssot/wbs-schedule.md` §1.4 (ALB 허용 목록 `/32` 라벨 등록) | 실습일 준비 |
+| 정상 거래처 역할 단말: 구건호가 휴대폰 핫스팟 IP로 접속. ALB SG에 해당 IP `/32`를 `partner-ghk` 라벨로 등록. 다운로드 2~3회 (다른 시각) | 실습일 준비 |
 | Domain Admin 권한 (3단계) — 결산 파일 접근 | 3단계 결과 |
 
 ## 3. 모사 파일 원칙
