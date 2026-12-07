@@ -196,16 +196,25 @@ flowchart TB
 
 ## 6. AI 서버 연동
 
-`SKY-AI01`은 인덱서(9200)를 쓰지 않고 `alerts.json` 파일을 SSH/SCP로 가져간다(D-31). Wazuh 설정은 바꾸지 않는다.
+`SKY-AI01`은 인덱서(9200)를 쓰지 않고 `alerts.json`(판정 대상)과 `archives.json`(판정 맥락)을 SSH로 **증분 수집**해 상시 트리아지한다(D-31, D-53). Wazuh 설정·룰은 바꾸지 않는다.
 
 | 항목 | 값 |
 | --- | --- |
-| 수집 대상 | `/var/ossec/logs/alerts/alerts.json`, 일별 `.json.gz` |
-| 방식 | `SKY-AI01`(`10.20.40.20`) → `SKY-SIEM01` `22/TCP`, `scp`/`rsync` |
+| 수집 대상 | `/var/ossec/logs/alerts/alerts.json`, `/var/ossec/logs/archives/archives.json`, 일별 `.json.gz` |
+| 방식 | `SKY-AI01`(`10.20.40.20`) → `SKY-SIEM01` `22/TCP`, 주기적 증분 수집(읽은 위치부터 이어 받기, 파일 전체 반복 전송 금지) |
 | 계정 | 전용 읽기 계정 `alertfetch` (`wazuh` 그룹만, sudo 없음, SSH 키 인증 전용). `alerts.json`은 `-rw-r----- wazuh:wazuh`이므로 `wazuh` 그룹 소속으로 읽기 가능. 비밀번호 로그인 비활성. 계정 상세는 `accounts-registry.md` §4. (D-44, 기존 `skysiem` 겸용에서 전환) |
 | 방화벽 | §1 호스트 방화벽에서 22는 `10.20.40.20`과 관리자 호스트만 허용 |
 | 12/04 실측 | 관제망 격리 모드에서 SSH 접속 성공, `alerts.json` 6,075건 수집·파싱 실패 0 |
-| 주의 | AI 입력은 경보(level 3 이상)뿐이다. AI가 봐야 할 이벤트가 경보가 되지 않으면 §5.4처럼 가시화 룰을 추가한다 |
+| 주의 | AI 판정 대상은 경보(level 3 이상)다. 경보가 안 되는 이벤트는 `archives.json`에서 판정 근거로만 조회한다. 판정 대상으로 올려야 하면 §5.4처럼 가시화 룰을 추가한다 |
+
+`archives.json` 선행 확인 (D-53, 미실행):
+
+```bash
+sudo grep -n logall_json /var/ossec/etc/ossec.conf                  # yes 인지
+ls -lh /var/ossec/logs/archives/                                     # 파일 존재·크기
+sudo wc -l /var/ossec/logs/archives/archives.json                   # 오늘 누적 건수
+sudo -u alertfetch head -c 200 /var/ossec/logs/archives/archives.json  # 읽기 권한
+```
 
 ## 7. 구축 검수
 
@@ -216,5 +225,5 @@ flowchart TB
 | SOC-03 | 출처별 식별 가능한 정상 이벤트 1건씩 (웹 배송 조회, PC 로그온 4624, DC 4769, DB 쿼리, API 요청, FW 차단, Suricata 테스트 경보) | 발생지 원본과 `archives.json`·대시보드 사본이 시각·식별자로 1:1 대조 (ONP-04) |
 | SOC-04 | 가시화 룰 | `rule.id:100090`, `audit.key:web_app_exec` 검색 결과 ≥ 1 |
 | SOC-05 | 재부팅 전후 경로·수신 | 정적 경로 유지, 에이전트 재연결 (ONP-05) |
-| SOC-06 | `SKY-AI01`에서 AI 수집 계정으로 `alerts.json` `scp` | 수집 성공, 같은 계정으로 쓰기 시도 거부 |
+| SOC-06 | `SKY-AI01`에서 AI 수집 계정으로 `alerts.json`·`archives.json` 수집 | 수집 성공, 같은 계정으로 쓰기 시도 거부 |
 | SOC-07 | 디스크 여유 | archives 활성 후 하루 증가량 기록, 실습 기간 여유 확인 |

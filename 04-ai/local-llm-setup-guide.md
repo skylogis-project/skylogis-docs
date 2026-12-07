@@ -7,7 +7,7 @@
 > 2. `powerprofilesctl set performance`는 `sudo`가 필요하다(없으면 권한 거부가 `|| true`에 가려져 미적용).
 > 3. Foundation-Sec는 가이드의 저장소가 없어 `Foundation-Sec-1.1-8B-Instruct-Q4_K_M-GGUF`를 받고, 채팅 템플릿을 넣은 Modelfile이 필요하다.
 > 4. Modelfile에 `PARAMETER num_gpu 99`가 없으면 `100% GPU` 상주가 안 된다(32/37층만 GPU).
-> 5. AI 입력은 Wazuh `alerts.json` 단일이므로 `data/s3_logs/`는 쓰지 않는다.
+> 5. AI 입력은 Wazuh(`alerts.json`·`archives.json`, D-53)뿐이므로 `data/s3_logs/`는 쓰지 않는다.
 > 6. 다른 PC에서 SSH로 접속하려면 `openssh-server`가 필요하다(관제망 격리 모드에서는 수신 차단).
 > 7. 구축·개발 중에는 전환 스크립트 대신 USB 유선랜 무-게이트웨이(`10.20.40.20/24`) + Wi-Fi 동시 연결과 상시 UFW를 쓰고, 분석·시연 시 Wi-Fi OFF로 격리한다(D-46).
 
@@ -275,7 +275,7 @@ ollama ps   # PROCESSOR 항목이 "100% GPU" (또는 90%+ GPU)로 찍히는지 �
 
 ```bash
 # 1. 작업 디렉터리 구조 생성 (DuckDB 대용량 정렬용 임시 폴더 tmp 포함)
-# (실측 보정) data/s3_logs는 사용하지 않음 — AI 입력은 Wazuh alerts.json 단일 (D-31)
+# (실측 보정) data/s3_logs는 사용하지 않음 — AI 입력은 Wazuh alerts.json·archives.json뿐 (D-31, D-53)
 mkdir -p ~/skylogis-ai/{data/s3_logs,data/wazuh_logs,data/forensics,data/tmp,src,reports,templates,.streamlit}
 cd ~/skylogis-ai
 

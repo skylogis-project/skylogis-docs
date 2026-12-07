@@ -1,18 +1,18 @@
 # AI 활용 모듈 — 온프레미스 로컬 LLM 보안분석 (SKY-AI01)
 
-> **담당:** R-AI · **코드:** `ai/` (레포 `skylogis-ai`, 장비 작업 폴더 `~/skylogis-ai/`) · **근거:** `../00-ssot/project-plan.md` §5.2 · **상태:** 노드 구축 및 Phase 2 전체 파이프라인·ONP-09 검증·보고서 추출·Streamlit 3탭 대시보드 구현 완료, `pytest` 52/52 PASS(개발 PC·`SKY-AI01`), AI-05·AI-07 실장비 PASS, AI-06 샘플 검증 완료(12/16 실데이터 Wazuh 대조 대기) (기준일 2026-12-07)
+> **담당:** R-AI · **코드:** `ai/` (레포 `skylogis-ai`, 장비 작업 폴더 `~/skylogis-ai/`) · **근거:** `../00-ssot/project-plan.md` §5.2 · **상태:** 노드 구축 및 Phase 2 전체 파이프라인·ONP-09 검증·보고서 추출·Streamlit 3탭 대시보드 구현 완료, `pytest` 52/52 PASS(개발 PC·`SKY-AI01`), AI-05·AI-07 실장비 PASS, AI-06 샘플 검증 완료(12/16 실데이터 Wazuh 대조 대기). D-53으로 상시 경보 트리아지(§4.1) 설계 전환, 트리아지 구현 미착수 (기준일 2026-12-07)
 > 원본 "05 로컬 LLM 보안분석 도입 세부계획서 V1.2"를 이 문서로 합쳤다. 설치 절차는 [`local-llm-setup-guide.md`](local-llm-setup-guide.md), 실측값은 [`local-llm-build-log.md`](local-llm-build-log.md).
-> 문서 작성 보조가 아니라 **분석 파이프라인에 직접 결합**한다. AI 출력은 언제나 **초안**이며, 근거 ID가 확인된 항목만 보고서에 들어간다.
+> 문서 작성 보조가 아니라 **관제·분석 파이프라인에 직접 결합**한다. 사람이 실행하지 않고 **상시 자동으로 돌며 Wazuh 경보를 1차 판정(트리아지)** 한다(D-53). AI 출력은 언제나 **초안**이며, 근거 ID가 확인된 항목만 보고서에 들어간다.
 
 ## 1. 도입 목적과 원칙
 
 ### 1.1 왜 로컬 LLM인가
 
-DFIR 원시 로그에는 고객·임직원 개인정보(`shipment_recipients`, `employees`), 노출된 자격증명(설정파일 DB 계정, 탈취된 AD 해시), 사내 네트워크 구조와 AD 계정 체계가 그대로 들어 있다. 실제 기업에서 이를 외부 클라우드 AI에 올리면 개인정보 제3자 제공·국외 이전과 방어 체계 노출 문제가 생긴다. 또 폐쇄 관제망에서는 외부 API 호출 자체가 안 된다. 그래서 관제망 스위치에 직결한 독립 로컬 LLM 노드에서 **외부 송신 0바이트**로 초동 분석과 보고서 초안을 자동화한다.
+DFIR 원시 로그에는 고객·임직원 개인정보(`shipment_recipients`, `employees`), 노출된 자격증명(설정파일 DB 계정, 탈취된 AD 해시), 사내 네트워크 구조와 AD 계정 체계가 그대로 들어 있다. 실제 기업에서 이를 외부 클라우드 AI에 올리면 개인정보 제3자 제공·국외 이전과 방어 체계 노출 문제가 생긴다. 또 폐쇄 관제망에서는 외부 API 호출 자체가 안 된다. 그래서 관제망 스위치에 직결한 독립 로컬 LLM 노드에서 **외부 송신 0바이트**로 경보 트리아지·초동 분석·보고서 초안을 자동화한다. 경보와 그 주변 맥락(계정, 내부 IP, AD 구조)을 상시로 넣어야 하므로 마스킹 후 외부 API로 보내는 방식으로는 대체할 수 없다(D-49 ①은 분석을 위해 계정명·업무 메일·`EMP-xxx`를 일부러 남긴다).
 
 ### 1.2 솔루션 분류
 
-보안 솔루션 3종 제한 원칙을 지킨다. 로컬 LLM 노드는 인라인 차단 솔루션이 아니라 Volatility 3·EZ Tools와 같은 **읽기 전용 사후·초동 분석 보조 도구**다(`project-plan.md` §2.1).
+보안 솔루션 3종 제한 원칙을 지킨다. 로컬 LLM 노드는 인라인 차단 솔루션이 아니라 Volatility 3·EZ Tools와 같은 **읽기 전용 관제·분석 보조 도구**다(`project-plan.md` §2.1). 경보를 차단·삭제하지 않고 Wazuh 설정도 바꾸지 않으며, 판정 라벨과 룰 초안만 낸다(D-53 ⑤).
 
 ### 1.3 역할 분담 — 결정론적 코드 + 로컬 LLM
 
@@ -21,7 +21,7 @@ DFIR 원시 로그에는 고객·임직원 개인정보(`shipment_recipients`, `
 | 구성 | 맡는 일 |
 | --- | --- |
 | **결정론적 전처리** (Python + DuckDB, CPU 16스레드) | UTC 정규화·정렬, 식별 키(`trace_id`, `request_id`, 원 IP `10.30.20.10`, 계정명) 확정 조인, 반복 이벤트 버스트 압축(폴딩), 피해 지표 정확 집계(워터링홀 다운로드 건수, `shipment_recipients` 유출 행 수, `.SKYLOCK` 변경 파일 수), 민감정보 1차 마스킹 |
-| **로컬 LLM** (8B, RTX 4050 6GB) | 압축된 사건 번들(1~3K 토큰)을 받아 ① 클라우드↔온프레미스 인과 가설·침투 서사 요약 ② ATT&CK 기법 매핑 ③ 경영진 요약·ISMS-P 대조 문안 ④ 난독화 명령·스크립트 해설 |
+| **로컬 LLM** (8B, RTX 4050 6GB) | ⓪ 처음 보는 경보 패턴의 트리아지 판정(정상·의심·판단 불가, §4.1) — 코드가 고른 원본 줄을 읽고 조회 도구로 추가 증거를 요청. 압축된 사건 번들(1~3K 토큰)을 받아 ① 클라우드↔온프레미스 인과 가설·침투 서사 요약 ② ATT&CK 기법 매핑 ③ 경영진 요약·ISMS-P 대조 문안 ④ 난독화 명령·스크립트 해설 |
 | **Citation & Numeric Guard** | LLM 출력의 모든 주장에 원본 로그 고유 ID(`request_id`, `eventRecordID` 등) 인용을 강제한다. 입력 번들과 사실 지표(`facts.json`)에 없는 ID·숫자·시각은 자동으로 찾아 제거한다 |
 
 ## 2. 설계 결정
@@ -31,13 +31,14 @@ DFIR 원시 로그에는 고객·임직원 개인정보(`shipment_recipients`, `
 | 장비 | **노트북 C = ASUS TUF Gaming A14 (`FA401UU-RG032`)** AI 전용. Windows 11 Home과 멀티부팅, Ubuntu 24.04 LTS를 142GB `ext4` 단일 파티션에 **직접 설치**(VM 아님) | D-31 |
 | 호스트명 | 문서 `SKY-AI01`, OS `sky-ai01` (설치 화면이 소문자만 허용) | 명명 규칙 D-10 |
 | 네트워크 | USB 유선랜 → 관제망 L2 스위치, `10.20.40.20/24`, 게이트웨이·DNS 없음. 구축·개발 중 Wi-Fi 동시 연결 + 상시 UFW 적용, 분석·시연 시 **Wi-Fi OFF로 관제망 단독 격리** | `hosts-and-network.md` §4·§6, D-46 |
-| 입력 데이터 | **Wazuh `alerts.json` 단일 입력**(일별 `.json.gz` 포함), SSH/SCP로 읽기 전용 수집 | D-31 |
+| 입력 데이터 | Wazuh `alerts.json`(판정 대상) + `archives.json`(판정 맥락 조회), 일별 `.json.gz` 포함. SSH 읽기 전용 **증분 수집** | D-31, D-53 ② |
+| 실행 | **상시 자동 실행**(주기적 증분 수집 → 트리아지 → 사건 분석·보고서 갱신). 사람 수동 실행 없음. 주기는 `settings.yaml`, 구현 실측 후 기록 `<미정>` | D-53 ① |
 | S3 증거 로그 | AI 입력에서 제외. 웹 로그는 웹 EC2 Wazuh 에이전트로 이미 들어온다. `r53-query` 등 S3 전용 증거는 보고서에 사람이 직접 인용 | D-31 |
 | 추론 엔진 | Ollama, `127.0.0.1:11434`에만 바인딩 | §7 |
 | 모델 | 2모델 역할 분리(안 B): AI-1·AI-3 주력 `skylogis-gemma4:e4b`(16K), AI-2 한국어 보고서 `skylogis-exaone:7.8b`(8K), 선택적 교차 확인(`--crosscheck`, 기본 OFF) `skylogis-fsec:8b`(8K). `settings.yaml` 1줄 무코드 전환 지원 | §7, D-48 |
-| 결과물 | Streamlit 3탭 대시보드(`127.0.0.1:8501`) + Markdown·HTML 추출(`skylogis-ai-report`, D-50) | §8 |
+| 결과물 | Streamlit 트리아지 큐 + 3탭 대시보드(`127.0.0.1:8501`) + Markdown·HTML 추출(`skylogis-ai-report`, D-50) | §8 |
 
-> **입력 범위 주의:** `alerts.json`에는 룰에 매칭된 level 3 이상 이벤트만 들어간다. 따라서 AI가 볼 수 있는 범위 = Wazuh 기본 룰 + 가시화 룰(`100090`/`100091`, audit-keys CDB)의 범위다. pfSense 단일 차단 패킷(기본 룰 `87700`, level 0)처럼 경보가 안 되는 이벤트는 AI 입력에 없다. 필요하면 R-SIEM이 level 3 가시화 자식 룰을 추가한다(`01-infra/onprem-wazuh-siem.md` §5.4).
+> **입력 범위 주의:** `alerts.json`에는 룰에 매칭된 level 3 이상 이벤트만 들어간다. 따라서 **판정 대상**(무엇을 검사할지) = Wazuh 기본 룰 + 가시화 룰(`100090`/`100091`, audit-keys CDB)의 범위다. 경보가 안 되는 이벤트(pfSense 단일 차단 패킷 `87700` level 0, 정상 프로세스 생성 등)는 `archives.json`에만 있으며 **판정 근거**로만 조회한다(D-53 ②). 경보가 안 되는 이벤트 자체를 판정 대상으로 올리려면 R-SIEM이 level 3 가시화 자식 룰을 추가한다(`01-infra/onprem-wazuh-siem.md` §5.4).
 
 ## 3. 하드웨어와 자원 배치
 
@@ -60,6 +61,47 @@ DFIR 원시 로그에는 고객·임직원 개인정보(`shipment_recipients`, `
 | **AI-2** | 사고 타임테이블 · 경영진 요약 · ISMS-P 미흡 통제 대조표 (4단계 보고서, 6단계 연계) | 사고 타임테이블(코드/Jinja2 고정, LLM 미사용) · 경영진 5줄 요약(`E0` 집계 별칭 + 확장 라벨 Guard) · ISMS-P 17개 통제 대조표(`06-compliance` §3 정본 앵커링 + 통제별 관련 근거 사전 필터링으로 `cross_control_ref` 차단) | 1순위 (패키지 2) |
 | **AI-3** | 난독화 스크립트·피싱 압축·모사 파일 정적 해설 (4단계 단말·악성 파일 분석) | 난독화 스크립트·페이로드 정적 해설 — URL·중첩 JNDI·PowerShell `-enc` Base64 디코딩은 100% 결정론적 코드(`decode.py`) 전담, LLM은 풀린 문자열 기능 요약·원문 일치 IOC(G-06)·`detection_points` 토큰 검증 해설만 수행. 패키지 3(포렌식 CSV `dfir-*`)은 `forensics.py` 어댑터 인터페이스만 예약(4.3 이후 확장, `.E01`/`.raw` 영구 금지) | 기본 + 2순위 확장 (패키지 3) |
 
+### 4.1 상시 경보 트리아지 (AI-0, D-53)
+
+**목표:** 기본 탐지 룰이 꺼진 1~4단계에 낮은 레벨로 묻힌 공격 경보를 찾고, 높은 레벨 오탐(`92213` 등)을 걸러 관제 피로를 줄인다. 실무 1차 관제 분석가(Tier-1) 역할이다.
+
+**검사 대상은 레벨이 아니라 새로움이다.** 기준선에서 level 15는 전부 `92213` 오탐(57건)이고, 공격 흔적은 level 3~5(`100090`·`100091`, 4624·4769·Sysmon 1)로 들어온다. 레벨로 자르면 공격을 빼고 오탐만 보게 된다.
+
+```mermaid
+flowchart LR
+  F["증분 수집<br/>alerts.json · archives.json"] --> G["패턴 묶기<br/>룰 · 호스트 · 프로세스 · 계정 · 경로 패턴"]
+  G -->|"이미 판정한 패턴"| C["캐시 판정 재사용<br/>(LLM 미호출)"]
+  G -->|"처음 보는 패턴"| B["증거 묶음<br/>경보 원문 + archives 맥락 + facts"]
+  B --> L["LLM 판정<br/>정상 · 의심 · 판단 불가"]
+  L -->|"추가 증거 요청"| T["조회 도구<br/>(읽기 전용, 고정)"]
+  T --> L
+  L --> GU["Guard<br/>근거 ID 실재 확인"]
+  GU --> Q["트리아지 큐<br/>의심 우선"]
+  GU --> R["억제 룰 초안<br/>(5단계 적용)"]
+```
+
+| 단계 | 담당 | 내용 |
+| --- | --- | --- |
+| 패턴 묶기 | 코드 | 전 레벨 경보를 (`rule.id`, `agent.name`, 프로세스, 계정, 랜덤 부분을 정규화한 경로)로 묶는다. 예: `__PSScriptPolicyTest_0dnlx32e.c2n.ps1` → `__PSScriptPolicyTest_<8>.<3>.ps1` |
+| 캐시 | 코드 | 같은 패턴은 같은 판정을 재사용한다(판정 일관성, LLM 호출량은 새 패턴 수에 비례) |
+| 증거 묶음 | 코드 | 경보 원문 + `archives.json`에서 키(`processGuid`, 로그온 세션, 호스트 ±N분)로 고른 원본 줄 + 코드 집계(`baseline_freq`, 기준선 등장 여부, 이후 연결 수) |
+| 판정 | LLM | `정상`·`의심`·`판단 불가` + 근거 `evidence_ref` + ATT&CK(허용목록) + 한 줄 이유. 애매하면 `의심` |
+| 반복 조사 | LLM + 코드 | LLM이 아래 도구로 추가 증거를 요청한다. 횟수 상한을 넘으면 `판단 불가`로 사람에게 넘긴다 |
+| 검증 | Guard | 인용한 근거 ID가 묶음·조회 결과에 실재하는지 확인, 없으면 판정을 `판단 불가`로 강등 |
+
+| 조회 도구 | 반환 |
+| --- | --- |
+| `process_tree(guid)` | 부모·자식·형제 프로세스와 명령줄 (Sysmon 1·5) |
+| `logon_session(host, user, t)` | 해당 시점 로그온 유형·출발지 IP (4624·4672) |
+| `network_after(host, guid, minutes)` | 이후 연결 (Sysmon 3, Suricata, pfSense) |
+| `file_history(path_or_hash)` | 같은 파일·해시의 생성·변경·실행 이력 (Sysmon 11·23, FIM) |
+| `cross_host(ip_or_user, window)` | 다른 호스트의 같은 IP·계정 활동 (웹 → DB → PC 연결) |
+| `baseline_freq(pattern)` | 기준선 기간 패턴 빈도 |
+
+**안전 규칙:** 도구는 고정 조회만 하며 LLM이 SQL을 직접 쓰지 않는다. 로그 내용은 데이터로만 다루고 인젝션 문자열은 §4 보안 필터로 표시한다. AI는 경보를 지우거나 Wazuh를 바꾸지 않는다(D-53 ⑤). 억제 룰 초안은 공격 기간에 적용하지 않고 5단계에 적용·검증한다(D-53 ⑥, `05-remediation/suricata-wazuh-rules.md` §6).
+
+**선행 검증:** 8B 모델의 다단계 도구 호출 안정성은 미검증이다. 기존 `bench` 구조로 `skylogis-gemma4:e4b`·`skylogis-qwen3:8b`·`skylogis-exaone:7.8b`를 비교하고, 기준 미달이면 코드가 묶음을 크게 만들어 1회 판정으로 대체한다(D-53 ④).
+
 | 패키지 | 입력 | 완성 목표 |
 | --- | --- | --- |
 | **패키지 2** (1순위) | Wazuh `alerts.json` (웹 `100090`·`100091`, auditd, FIM whodata, `general_log`, Windows 4624·4625·4662·4769·4104·1102, Sysmon 1·10·11, pfSense, Suricata) | AI-1 + AI-2 + AI-3(웹·PS 난독화) + Streamlit + 보고서 추출 |
@@ -70,15 +112,16 @@ DFIR 원시 로그에는 고객·임직원 개인정보(`shipment_recipients`, `
 ```mermaid
 flowchart LR
   subgraph SOC["관제망 10.20.40.0/24 · L2 스위치 직결"]
-    WAZUH["SKY-SIEM01 Wazuh 4.14.11<br/>10.20.40.10<br/>alerts.json · 일별 json.gz"]
+    WAZUH["SKY-SIEM01 Wazuh 4.14.11<br/>10.20.40.10<br/>alerts.json · archives.json · 일별 json.gz"]
     AI["SKY-AI01 · sky-ai01<br/>10.20.40.20 USB 유선랜<br/>DuckDB 전처리 · 보안 필터<br/>Ollama 127.0.0.1:11434<br/>Streamlit 127.0.0.1:8501"]
   end
-  WAZUH -->|"SSH · SCP 읽기 전용 22/TCP"| AI
-  AI --> OUT["보고서 추출<br/>Markdown · HTML"]
+  WAZUH -->|"SSH 증분 수집 · 읽기 전용 22/TCP"| AI
+  AI --> OUT["트리아지 큐 · 보고서 추출<br/>Markdown · HTML"]
   AI -.->|"화면 비교 443/TCP"| WAZUH
 ```
 
-- **Wazuh 무변경 수집:** 인덱서(9200) 바인딩·인증서를 건드리지 않고 `/var/ossec/logs/alerts/alerts.json`과 일별 `.json.gz`를 `scp`/`rsync`로 가져와 DuckDB에 적재한다. 수집 계정은 `accounts-registry.md` §4.
+- **Wazuh 무변경 수집:** 인덱서(9200) 바인딩·인증서를 건드리지 않고 `/var/ossec/logs/alerts/alerts.json`·`/var/ossec/logs/archives/archives.json`과 일별 `.json.gz`를 **읽은 위치부터 증분**으로 가져와 DuckDB에 적재한다(D-53). 파일 전체 반복 전송은 하지 않는다. 수집 계정은 `accounts-registry.md` §4.
+- **`archives.json` 선행 확인(미실행):** `logall_json` 활성 여부, `alertfetch` 읽기 권한, 하루 증가량. 명령은 `01-infra/onprem-wazuh-siem.md` §6.
 - **12/04 실측:** 관제망 격리 모드에서 `alerts.json` 6,075건 수집, 파싱 실패 0건.
 - **룰 OFF 기간 점검 포인트:**
   - Suricata는 커스텀 룰 OFF에서 `alert` 0건이 정상이다. 공격 전에 테스트 패킷으로 EVE 연동만 1회 확인한다. 유출량 집계는 `eve.json`의 `flow`, DNS 터널링은 `dns` 이벤트를 쓴다(Flows는 기준선에서 꺼져 있으므로 쓰려면 R-NET이 해당 회차에 켠다).
@@ -88,7 +131,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  SRC["alerts.json<br/>(SCP 수집)"] --> DUCK["DuckDB 전처리<br/>UTC 정규화 · 키 조인 · 버스트 폴딩"]
+  SRC["alerts.json · archives.json<br/>(증분 수집)"] --> DUCK["DuckDB 전처리<br/>UTC 정규화 · 키 조인 · 버스트 폴딩"]
   DFIR["포렌식 결과 CSV<br/>(패키지 3)"] --> DUCK
   DUCK --> FACT["facts.json<br/>확정 집계치"]
   DUCK --> FILT["보안 필터<br/>마스킹 · 인젝션 탐지"]
@@ -154,6 +197,7 @@ flowchart LR
 
 | 탭 | 내용 |
 | --- | --- |
+| 트리아지 큐 (D-53) | 수집 주기마다 갱신. `의심` → `판단 불가` → `정상` 순. 패턴별 판정·근거 `evidence_ref`·조사 경로(도구 호출 기록)·억제 룰 초안. Wazuh 레벨별 건수 대비 `의심` 건수 비교 |
 | Tab 1 — 사고 요약 & 로그 압축 깔때기 | 원본 수만 줄 → 폴딩 수백 건 → 핵심 사건 수십 건 → 공격 캠페인 1건 깔때기 차트. 확정 KPI(유출 행 수, 워터링홀 고유 다운로드 IP 수, `.SKYLOCK` 파일 수, 최초 침투 UTC, 72시간 기한) + 경영진 5줄 요약 |
 | Tab 2 — 2-레인 상관 타임라인 & ATT&CK | 클라우드/온프레미스 레인을 1~5단계 시간축에 배치. 실선 브리지(`request_id`, `10.30.20.10`), 로그 삭제 배지, AI 점선 가설(승인/기각 토글), ATT&CK 태그, AI-3 해독 패널 |
 | Tab 3 — 보고서 미리보기·추출 | 타임테이블·경영진 요약·ISMS-P 대조표 미리보기, `[Markdown]` `[HTML]` 다운로드(`skylogis-ai-report.md/.html`, PDF는 HTML 브라우저 인쇄) |
@@ -199,13 +243,16 @@ AI-1의 점선 가설은 Streamlit Tab 2의 승인/기각 토글로 같은 절�
 | 환각 건수 | Guard 또는 사람 검증으로 기각된 항목 수 |
 | 압축률 | 원본 이벤트 수 → 핵심 사건 수 (Tab 1 깔때기) |
 | 시간 절감 | 사람 단독 타임라인 작성 대비 소요 시간 (가능 시 측정) |
+| 트리아지 압축 | 공격 기간 경보 수(레벨별) → `의심` 판정 패턴 수 |
+| 트리아지 놓침 | 공격 기록(`02-attack/`) 행위의 경보 중 `정상`으로 잘못 판정된 건수 (목표 0) |
+| 오탐 판정 정확도 | `정상` 판정 중 사람 검증으로 정상이 맞은 비율 |
 
 ## 11. 보안·운영 규칙
 
 - **구축·개발 단계(D-46):** 노트북 A·B 호스트와 동일하게 USB 유선랜(`10.20.40.20/24`, 게이트웨이·DNS 없음, `never-default`)과 Wi-Fi 동시 연결을 허용한다(`net.ipv4.ip_forward = 0`, 유선↔Wi-Fi 공유·브리지 금지 — `safety-checklist.md` S-05 준수). UFW 기본 차단(`deny in/out`)을 상시 유지하며 유선은 `10.20.40.10:22`(수집)·`10.20.40.10:443`(대시보드 비교)·`10.20.40.1:123/UDP`(NTP)만, Wi-Fi는 개발용 송신과 원격 SSH(`22/TCP`)만 허용한다.
 - **분석·시연 단계(D-46):** Wi-Fi를 꺼서 관제망 단독 격리 상태로 전환한다(UFW 증적에서 Wi-Fi 규칙까지 제거할 경우 `wlp3s0` 규칙 2건을 삭제하거나 `enable_soc_mode.sh`를 실행한다).
 - Ollama·Streamlit은 `127.0.0.1`에만 바인딩한다(`ss -tlnp`로 확인).
-- Wazuh 데이터는 읽기만 한다. 수집 계정에 쓰기 권한을 주지 않는다.
+- Wazuh 데이터는 읽기만 한다. 수집 계정에 쓰기 권한을 주지 않는다. AI는 경보 삭제·억제·Wazuh 룰 적용을 하지 않는다(D-53 ⑤·⑥).
 - 산출물에 실제 공인 IP가 들어가면 보고서 반영 전에 마스킹한다.
 - 프롬프트·코드·모델을 바꾸면 이 문서의 §4·§7과 `ai/` 코드를 함께 갱신한다. 실행마다 모델 프로필·프롬프트·입력 파일 해시를 실행 기록(`outputs/run-<UTC>.json`)에 남긴다.
 
@@ -222,5 +269,6 @@ AI-1의 점선 가설은 Streamlit Tab 2의 승인/기각 토글로 같은 절�
 | AI-05 | 테스트 로그로 2-레인 JSON 생성 | AI-1 출력 JSON 스키마 통과, `evidence_ref` 100% 채움 | ✅ (`SKY-AI01` 단독 합성 E2E `run-20261207T074135Z.json` 실측: 16/16 호출 스키마 `100%` 통과·재시도 `0`·한자 `0`·띄어쓰기 `0`·전 호출 `100% GPU`, `events.evidence_ref` NULL `0건`, AI-1 49항목·AI-2·AI-3 `evidence_ref` `100%` 채움, `--mode real` 온라인 차단 exit `2`, 2026-12-07) |
 | AI-06 | Streamlit 3탭 구동·보고서 2종 추출 | Wazuh 화면과 대조 가능, MD·HTML 생성(`skylogis-ai-report`, D-50) | ⏳ (샘플 E2E 실측 완료 2026-12-07: Streamlit `127.0.0.1:8501` 단독 바인딩·`/_stcore/health` `ok`, ONP-09 검증 후 보고서 생성 확인. 이후 D-50으로 MD·HTML 2종으로 축소; 12/16 실데이터 Wazuh 화면 대조 대기) |
 | AI-07 | Guard 동작 | 입력에 없는 ID·숫자·라벨 불일치·타 통제 별칭 오결합 제거 + G-07 과잉 삭제 0건 | ✅ (`pytest tests/test_guard.py` G-01~G-07 + 확장 라벨 불일치·ISMS-P `cross_control_ref`·AI-3 `detection_points` 검증 12/12 PASS; 전체 `pytest` 52/52 PASS — 개발 PC·`SKY-AI01`, 2026-12-07) |
+| AI-08 | 상시 트리아지 (D-53) | 증분 수집 자동 실행, 새 패턴만 LLM 호출, 기준선 `92213` 패턴 `정상` 판정, 주입 공격(`ground_truth.json`) 경보 `정상` 판정 0건 | ⏳ (설계만, 구현 미착수) |
 
 일정은 `../00-ssot/wbs-schedule.md` WBS 2.10·2.11·4.5.
