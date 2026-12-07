@@ -102,7 +102,7 @@
 | **2** | **피해 환경 구축 (룰 OFF)** | | | | 12/03–12/11 | | | |
 | 2.1 | 테라폼 기반 구축 (VPC·SG·IAM·GW·Web·ALB·ACM·S3 로그) | R-AWS | 구건호 | 심수용 | 12/03–12/08 | 1.4 | `cloud-aws-web-dmz.md` | 🔄 (12/07 등록처 NS 위임 후 CI apply 완료 — run `47722306030` 64개 추가·0개 삭제. `gw`·`web` `running`, SSM Online, ACM `ISSUED`, `https://skylogis.co/` 200. 이후 상시 가동 D-42. 남은 것: C2 `TFVARS` 적용(Kali 공개키 대기, D-43), WireGuard 키 교환(2.3과 함께)) |
 | 2.2 | 배송 포털 배포 (Nginx·Spring·Log4j 2.14.1·auditd·Wazuh Agent) | R-AWS | 구건호 | 심수용 | 12/07–12/10 | 2.1, 2.5 | 동일 | 🔄 (포털 코드 8테이블 스키마·고객조회 API 연동·배포 설정·설치 스크립트 main 병합. 로컬 빌드(log4j-core 2.14.1)·임시 DB 연동 시험 통과, 웹 EC2 미배포(인프라 재생성 대기), 12/07) |
-| 2.3 | `SKY-FW01` 망분리 룰·WireGuard·NTP·filterlog·Suricata 로깅 | R-NET | 심수용 | 최락영 | 12/03–12/09 | — | `onprem-pfsense-suricata.md` | 🔄 (Alias·WORK W1~W6·DC S1~S4·SIEM M1~M3·Suricata IDS(WORK+DC) 완료. OPT_WG·WireGuard 미착수 — AWS 준비 후) |
+| 2.3 | `SKY-FW01` 망분리 룰·WireGuard·NTP·filterlog·Suricata 로깅 | R-NET | 심수용 | 최락영 | 12/03–12/09 | — | `onprem-pfsense-suricata.md` | ✅ (Alias·WORK W1~W6·DC S1~S4·SIEM M1~M3·OPT_WG G1~G5·Suricata IDS(WORK+DC)·WireGuard 터널(핸드셰이크 정상·GW_AWS·Static Route·Outbound NAT) 완료) |
 | 2.4 | `SKY-DC01` AD·DNS·hMailServer·감사 정책·계정/SPN | R-WIN | 심수용 | 최락영 | 12/03–12/09 | — | `onprem-servers-dc-db-api.md` §1 | ✅ (AD·DNS·GPO(감사정책+Defender OFF)·hMailServer(도메인+계정)·SPN 3개·Finance SMB 공유·Sysmon·Wazuh Agent 완료) |
 | 2.5 | `SKY-DB01` MySQL 스키마·시드·계정·`general_log` | R-DB | 최락영 | 심수용 | 12/03–12/08 | — | 동일 §2 | ✅ (8테이블 36,773행 시드 완료, DB 계정 3개 생성, ufw 적용, `general_log=ON` 확인) |
 | 2.6 | `SKY-API01` FastAPI·`customer_api`·auditd | R-DB | 최락영 | 심수용 | 12/04–12/09 | 2.5 | 동일 §3 | ✅ (FastAPI 서비스 Running, curl 정상 응답, auditd·ufw 적용) |
