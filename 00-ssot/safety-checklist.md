@@ -78,13 +78,13 @@ sequenceDiagram
 
 | 순서 | 작업 | 결과 |
 | --- | --- | --- |
-| 1 | 최종 증적·보고서용 로그 로컬 백업 완료 확인 | undefined | ☐ |
-| 2 | `termination_protection = false` 적용 | undefined | ☐ |
-| 3 | 로그 생산자(CloudTrail·Flow Logs·Resolver Query Log·ALB 로그) 먼저 제거 → 10분 대기 | undefined | ☐ |
-| 4 | S3 증거 버킷 비우기 후 `list-object-versions` 빈 상태 확인 | undefined | ☐ |
-| 5 | `terraform destroy` | undefined | ☐ |
-| 6 | 도메인 등록처 네임서버를 기본값으로 원복 (dangling delegation 방지) | undefined | ☐ |
+| 1 | 최종 증적·보고서용 로그 로컬 백업 완료 확인 | ☐ |
+| 2 | `termination_protection = false` 적용 | ☐ |
+| 3 | 로그 생산자(CloudTrail·Flow Logs·Resolver Query Log·ALB 로그) 먼저 제거 → 10분 대기 | ☐ |
+| 4 | S3 증거 버킷 비우기 후 `list-object-versions` 빈 상태 확인 | ☐ |
+| 5 | `terraform destroy` | ☐ |
+| 6 | 도메인 등록처 네임서버를 기본값으로 원복 (dangling delegation 방지) | ☐ |
 | 6-1 | C2 EC2 제거: `enable_c2 = false`로 `terraform apply` (`skylogis-c2-ec2`·EIP·`skylogis-c2-sg` 함께 삭제. 테라폼 관리, D-32) | 인스턴스·EIP·SG 0개 확인 | ☐ |
-| 7 | 스냅샷·임시 볼륨·인스턴스·SSM WireGuard 키 0개 확인 | undefined | ☐ |
-| 8 | 원격 State 버킷 비우고 삭제 | undefined | ☐ |
-| 9 | 온프레미스: 모사 악성 파일 삭제, VM 스냅샷·메모리 덤프는 팀 합의된 보관소로 이동 후 노트북에서 삭제 | undefined | ☐ |
+| 7 | 스냅샷·임시 볼륨·인스턴스·SSM WireGuard 키 0개 확인 | ☐ |
+| 8 | 원격 State 버킷 비우고 삭제 | ☐ |
+| 9 | 온프레미스: 모사 악성 파일 삭제, VM 스냅샷·메모리 덤프는 팀 합의된 보관소로 이동 후 노트북에서 삭제 | ☐ |
