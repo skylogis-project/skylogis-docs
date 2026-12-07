@@ -64,7 +64,7 @@ EOF
 
 systemctl daemon-reload
 systemctl enable skylogis-api
-systemctl start skylogis-api
+systemctl restart skylogis-api   # restart: 재배포 시에도 새 ExecStart(main:app)로 교체됨
 echo "  Service started."
 
 # ==============================================
