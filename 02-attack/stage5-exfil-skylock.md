@@ -19,7 +19,7 @@
 | Domain Admin 권한 (3단계) | 3단계 결과 |
 | DC `svc_backup` 예약작업에 `backup_admin` 평문 credential (D-39) | DA 권한으로 `schtasks /query /tn "SkyLogis_DB_Backup" /xml` → 평문 발견 → `SKY-DB01:3306` 직접 덤프 |
 | `curl` HTTP 전송, 출발 `SKY-DC01` → Kali 수신 서버 (D-40) | `SKY-FW01` 서버망→WAN 아웃바운드 허용 "설정 미흡" 기준선 |
-| 랜섬웨어 모사 대상 더미 파일 (`SKY-PC01` `Documents\결산\`, `\\SKY-DC01\Finance` D-38) | 구축 시 준비 |
+| 랜섬웨어 모사 대상 더미 파일 (`SKY-PC01` `Documents\결산\`, `\\SKY-FS01\Finance` D-53) | 구축 시 준비 |
 | 각 자산 VM 스냅샷 (복구용) | 공격 직전 |
 
 ## 3. 수행 절차
