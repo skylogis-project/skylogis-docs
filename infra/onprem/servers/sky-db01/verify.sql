@@ -89,19 +89,28 @@ FROM partners p
 LEFT JOIN v_partner_manager v ON v.employee_no = p.assigned_employee_no
 WHERE v.employee_no IS NULL;
 
--- 11. webapp_user 포털 권한 (D-47): 뷰 SELECT 1, partner_accounts UPDATE 열 3개
+-- 11. 포털 담당자 뷰: webapp_user v_partner_manager SELECT (D-47)
 SELECT 'webapp_user v_partner_manager SELECT (expect 1)' AS chk, COUNT(*) AS cnt
 FROM information_schema.TABLE_PRIVILEGES
 WHERE GRANTEE LIKE "'webapp_user'%"
   AND TABLE_NAME = 'v_partner_manager' AND PRIVILEGE_TYPE = 'SELECT';
 
-SELECT 'webapp_user partner_accounts UPDATE columns (expect 3)' AS chk, COUNT(*) AS cnt
-FROM information_schema.COLUMN_PRIVILEGES
-WHERE GRANTEE LIKE "'webapp_user'%"
-  AND TABLE_NAME = 'partner_accounts' AND PRIVILEGE_TYPE = 'UPDATE';
-
--- 12. partner_accounts 전체 SELECT = 의도된 1단계 과다권한 (D-52). 기준선(OFF)에선 존재, 5단계에 회수
-SELECT 'webapp_user partner_accounts full SELECT (baseline expect 1, revoked in stage5)' AS chk, COUNT(*) AS cnt
+-- 12. partner_accounts는 API 서버 전용 계정(partner_api)으로만 접근 (D-52).
+--     webapp_user는 직접 권한 없음, 포털 로그인은 API에 위임 (shipment_recipients/customer_api와 동일 패턴)
+SELECT 'webapp_user partner_accounts table privs (expect 0)' AS chk, COUNT(*) AS cnt
 FROM information_schema.TABLE_PRIVILEGES
-WHERE GRANTEE LIKE "'webapp_user'%"
+WHERE GRANTEE LIKE "'webapp_user'%" AND TABLE_NAME = 'partner_accounts';
+
+SELECT 'webapp_user partner_accounts column privs (expect 0)' AS chk, COUNT(*) AS cnt
+FROM information_schema.COLUMN_PRIVILEGES
+WHERE GRANTEE LIKE "'webapp_user'%" AND TABLE_NAME = 'partner_accounts';
+
+SELECT 'partner_api partner_accounts SELECT (expect 1)' AS chk, COUNT(*) AS cnt
+FROM information_schema.TABLE_PRIVILEGES
+WHERE GRANTEE LIKE "'partner_api'%"
   AND TABLE_NAME = 'partner_accounts' AND PRIVILEGE_TYPE = 'SELECT';
+
+SELECT 'partner_api partner_accounts UPDATE columns (expect 3)' AS chk, COUNT(*) AS cnt
+FROM information_schema.COLUMN_PRIVILEGES
+WHERE GRANTEE LIKE "'partner_api'%"
+  AND TABLE_NAME = 'partner_accounts' AND PRIVILEGE_TYPE = 'UPDATE';

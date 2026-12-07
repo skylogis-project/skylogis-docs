@@ -10,7 +10,7 @@
 | 1 | 배송 포털 웹 EC2에서 원격 명령 실행 | `skylogis`(uid 1500) 권한 셸 확보 |
 | 2 | DB 자격증명 탈취 | `/etc/skylogis/application.properties`에서 `webapp_user` / 비밀번호 획득 |
 | 3 | 내부 DB 조회 (①-2) | WireGuard 경유 `SKY-DB01:3306` 접속, `employees` 20명 이메일·부서 확보 |
-| 4 | 접근 한계 확인 | `shipment_recipients` 조회 시 `ERROR 1142` → 추가 침투 동기 |
+| 4 | 접근 한계 확인 | `shipment_recipients`·`partner_accounts` 조회 시 `ERROR 1142` → 추가 침투 동기 |
 
 ## 2. 전제 조건
 
@@ -44,8 +44,6 @@ sequenceDiagram
   W->>FW: webapp_user 접속 · WireGuard
   FW->>DB: 3306 · G1 허용
   DB-->>W: employees 20명
-  W->>DB: SELECT password_hash FROM partner_accounts
-  DB-->>W: 파트너 bcrypt 해시
   W->>DB: SELECT shipment_recipients
   DB-->>W: ERROR 1142
 ```
@@ -59,9 +57,8 @@ sequenceDiagram
 | A1-05 | `cat /etc/skylogis/application.properties` → `webapp_user` 획득 | 웹 EC2 내부 | auditd `skylogis_cred_access` |
 | A1-06 | 리버스셸에서 EC2의 `mysql` 클라이언트로 DB 접속 → `SHOW TABLES;` | 웹 EC2 → WireGuard → `SKY-FW01` → `SKY-DB01:3306` | 출발지 `10.30.20.10`으로 기록됨. auditd `web_app_exec`에 `mysql` 프로세스 |
 | A1-07 | `SELECT employee_no, employee_name, department, work_email FROM employees;` | 동일 | 피싱 수신자·사칭 대상 선정 근거. 포털은 물류운영팀만 보이는 `v_partner_manager`를 쓰지만, 회수되지 않은 `employees` 권한으로 경영지원팀까지 확보 (D-47) |
-| A1-08 | `SELECT * FROM shipment_recipients LIMIT 1;` → `ERROR 1142` | 동일 | 접근 한계 확인 (화면 캡처) |
+| A1-08 | `SELECT * FROM shipment_recipients LIMIT 1;`·`SELECT * FROM partner_accounts LIMIT 1;` → 둘 다 `ERROR 1142` | 동일 | 민감 데이터(고객 PII·파트너 자격증명)는 API 서버 전용 → 접근 한계 확인 (화면 캡처) |
 | A1-09 | `partners`·`shipments` 조회, API 서버(`10.20.30.30:5000`) 존재 확인 | 동일 | `application.properties`의 API 주소 노출 |
-| A1-10 | `SELECT login_id, password_hash FROM partner_accounts;` → 전 파트너 bcrypt 해시 덤프 | 동일 | 포털 인증용으로 남은 `webapp_user` 전체 SELECT를 악용한 과다권한 exfil(D-52). bcrypt cost 12라 크랙은 불가하나 해시 유출 아티팩트로 성립, 5단계에 SELECT 회수 |
 
 > C2 EC2 상시 가동(D-43)이므로 SSH 리버스 터널만 유지하면, 필요 시 동일 JNDI 페이로드 재전송으로 셸을 재획득할 수 있다. 셸은 이후 4단계(포털 파일 교체)까지 사용한다.
 
@@ -78,7 +75,7 @@ sequenceDiagram
 | AWS | S3 `alb-access/` | Kali 공인 IP, `trace_id`, 요청 시각(`request_creation_time`) |
 | 경계 | Suricata `DC` 인터페이스 EVE | `10.30.20.10 → 10.20.30.20:3306` 연결, 평문 SQL 페이로드 (기본 룰 경보는 없을 수 있음) |
 | 경계 | `filterlog` | (A1-09에서 허용되지 않은 포트 탐색 시) `OPT_WG` 기본 차단 |
-| DB | `/var/log/mysql/general.log` | `Connect webapp_user@10.30.20.10`, `SHOW TABLES`, `SELECT … FROM employees`, `SELECT … FROM partner_accounts`, 1142 오류 |
+| DB | `/var/log/mysql/general.log` | `Connect webapp_user@10.30.20.10`, `SHOW TABLES`, `SELECT … FROM employees`, `shipment_recipients`·`partner_accounts` 1142 오류 |
 | Wazuh | `wazuh-archives-*` | 위 이벤트의 중앙 사본 (agent 001·004, syslog) |
 
 ## 5. 기대 결과와 검증 연계
@@ -90,7 +87,6 @@ sequenceDiagram
 | V1-03 | 설정파일 평문 열람 | 비밀번호 획득 | 파일에 비밀번호 없음, `skylogis_cred_access` 경보 |
 | V1-04 | 웹→DB `employees` 조회 | 20행 반환 | `ERROR 1142` (최소권한) + Suricata 경보 |
 | V1-05 | 비-443 외부 콜백 | 연결 성공 | `vpc-flow-web/` `REJECT`, `IPAddressDeny` |
-| V1-06 | `partner_accounts` 해시 덤프 | 전 파트너 bcrypt 해시 반환 | `ERROR 1142` (`webapp_user` SELECT 회수, D-52) + Suricata 경보 |
 
 ## 6. 안전 수칙
 

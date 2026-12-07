@@ -276,15 +276,17 @@ GRANT SELECT ON skylogis_db.logistics_centers TO 'webapp_user'@'%';
 GRANT SELECT ON skylogis_db.employees         TO 'webapp_user'@'%';
 GRANT SELECT ON skylogis_db.portal_downloads  TO 'webapp_user'@'%';
 GRANT SELECT ON skylogis_db.v_partner_manager TO 'webapp_user'@'%';
--- partner_accounts 전체 SELECT = password_hash 노출. 인증은 앱 레이어 bcrypt라 필요하나,
--- webapp_user 탈취 시 전 파트너 해시 벌크 덤프가 되는 의도된 1단계 과다권한 (D-52, 5단계 회수)
-GRANT SELECT ON skylogis_db.partner_accounts  TO 'webapp_user'@'%';
--- (아래 UPDATE 3열은 로그인 부기용 정상 권한)
-GRANT UPDATE (failed_count, locked, last_login_at) ON skylogis_db.partner_accounts TO 'webapp_user'@'%';
+-- partner_accounts(파트너 로그인 자격증명)는 webapp_user에 부여하지 않는다.
+-- shipment_recipients/customer_api 패턴과 동일하게 API 서버 전용 계정으로만 접근 (D-52)
 
--- customer_api: API server only
+-- customer_api: API server only — 고객 수취인 조회 전담
 CREATE USER IF NOT EXISTS 'customer_api'@'10.20.30.30' IDENTIFIED BY 'CustApi#2025';
 GRANT SELECT ON skylogis_db.shipment_recipients TO 'customer_api'@'10.20.30.30';
+
+-- partner_api: API server only — 파트너 로그인 인증 전담 (D-52, shipment_recipients 격리와 동일 패턴)
+CREATE USER IF NOT EXISTS 'partner_api'@'10.20.30.30' IDENTIFIED BY 'PartApi#2026';
+GRANT SELECT ON skylogis_db.partner_accounts TO 'partner_api'@'10.20.30.30';
+GRANT UPDATE (failed_count, locked, last_login_at) ON skylogis_db.partner_accounts TO 'partner_api'@'10.20.30.30';
 
 -- backup_admin: DC svc_backup — ALL PRIVILEGES is intentional over-permission
 CREATE USER IF NOT EXISTS 'backup_admin'@'10.20.30.10' IDENTIFIED BY 'Backup@Sky2026!';
@@ -292,7 +294,7 @@ GRANT ALL PRIVILEGES ON skylogis_db.* TO 'backup_admin'@'10.20.30.10';
 
 FLUSH PRIVILEGES;
 SQL
-echo "  3 accounts created (webapp_user, customer_api, backup_admin)."
+echo "  4 accounts created (webapp_user, customer_api, partner_api, backup_admin)."
 
 # ==============================================
 # Step 5: UFW firewall rules

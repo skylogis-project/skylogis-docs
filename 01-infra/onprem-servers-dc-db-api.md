@@ -117,7 +117,7 @@ log_error           = /var/log/mysql/error.log
 | `partner_accounts` | 1 | `login_id`(PK), `password_hash`(bcrypt, `CHAR(60)` ascii_bin), `partner_id`(FK), `failed_count`, `locked`, `last_login_at` | 파트너 포털 로그인 계정. 데모 `partner001` → `partner_id` 1 (D-47) |
 | 뷰 `v_partner_manager` | 6 | `employee_no`, `employee_name`, `work_email`, `extension_no` (`employees` 중 `물류운영팀`만, DEFINER `root@localhost`) | 포털의 담당자 표시는 이 뷰로만 조회 (D-47) |
 
-생성·시드·검수 스크립트(①~⑤)는 `infra/onprem/servers/sky-db01/`에 둔다(`skylogis_db-schema.sql`, `seed.sh`, `verify.sql`). 이미 구축된 DB에는 D-47 변경분 `migrate-partner-login.sql`을 한 번 실행한다(재실행 안전). 검수 기대값: 행 수 일치, `inconsistent_shipments = 0`, 부서별 6·5·3·3·3.
+생성·시드·검수 스크립트(①~⑤)는 `infra/onprem/servers/sky-db01/`에 둔다(`skylogis_db-schema.sql`, `seed.sh`, `verify.sql`). 이미 구축된 DB에는 D-47 변경분 `migrate-partner-login.sql`, 이어서 D-52 변경분 `migrate-partner-api-segregation.sql`을 한 번씩 실행한다. 검수 기대값: 행 수 일치, `inconsistent_shipments = 0`, 부서별 6·5·3·3·3.
 
 ### 2.3 DB 계정·권한 (기준선)
 
@@ -131,11 +131,14 @@ GRANT SELECT ON skylogis_db.logistics_centers TO 'webapp_user'@'%';
 GRANT SELECT ON skylogis_db.employees         TO 'webapp_user'@'%';   -- 최소권한 위반 (의도): 포털은 뷰만 쓰는데 회수 누락 (D-47)
 GRANT SELECT ON skylogis_db.portal_downloads  TO 'webapp_user'@'%';
 GRANT SELECT ON skylogis_db.v_partner_manager TO 'webapp_user'@'%';   -- 포털 담당자 표시
-GRANT SELECT ON skylogis_db.partner_accounts  TO 'webapp_user'@'%';   -- 포털 로그인 검증. 전체 SELECT=password_hash 노출, 의도된 과다권한 (D-52, 5단계 회수)
-GRANT UPDATE (failed_count, locked, last_login_at) ON skylogis_db.partner_accounts TO 'webapp_user'@'%';
+-- partner_accounts(로그인 자격증명)는 webapp_user에 부여하지 않는다 — API 서버 전용 (D-52)
 
 CREATE USER 'customer_api'@'10.20.30.30' IDENTIFIED BY '<accounts-registry §3: customer_api>';
-GRANT SELECT ON skylogis_db.shipment_recipients TO 'customer_api'@'10.20.30.30';
+GRANT SELECT ON skylogis_db.shipment_recipients TO 'customer_api'@'10.20.30.30';   -- 고객 수취인 조회 전담
+
+CREATE USER 'partner_api'@'10.20.30.30' IDENTIFIED BY '<accounts-registry §3: partner_api>';
+GRANT SELECT ON skylogis_db.partner_accounts TO 'partner_api'@'10.20.30.30';   -- 파트너 로그인 인증 전담 (D-52)
+GRANT UPDATE (failed_count, locked, last_login_at) ON skylogis_db.partner_accounts TO 'partner_api'@'10.20.30.30';
 FLUSH PRIVILEGES;
 ```
 

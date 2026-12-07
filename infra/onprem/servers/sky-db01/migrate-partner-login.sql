@@ -30,8 +30,9 @@ CREATE OR REPLACE DEFINER = 'root'@'localhost' SQL SECURITY DEFINER VIEW v_partn
 
 -- 4. webapp_user 기준선 권한 추가. employees SELECT는 회수하지 않는다 (의도된 1단계 취약점)
 GRANT SELECT ON skylogis_db.v_partner_manager TO 'webapp_user'@'%';
--- partner_accounts 전체 SELECT = password_hash 노출. webapp_user 탈취 시 해시 벌크 덤프가 되는
--- 의도된 1단계 과다권한 (D-52, 5단계 회수). 아래 UPDATE 3열은 로그인 부기용 정상 권한
+-- 아래 webapp_user partner_accounts 권한은 D-47 당시의 것으로, D-52에서 폐기됐다.
+-- partner_accounts는 API 서버 전용(partner_api)으로 격리 → migrate-partner-api-segregation.sql로 회수한다.
+-- (이 파일을 이미 실행한 DB는 그 마이그레이션을 이어서 실행. 신규 구축은 seed.sh가 최종 상태를 만든다.)
 GRANT SELECT ON skylogis_db.partner_accounts  TO 'webapp_user'@'%';
 GRANT UPDATE (failed_count, locked, last_login_at) ON skylogis_db.partner_accounts TO 'webapp_user'@'%';
 FLUSH PRIVILEGES;

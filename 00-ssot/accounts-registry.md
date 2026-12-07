@@ -124,18 +124,20 @@ ACL 엣지: `GG_Helpdesk`→(ForceChangePassword)→`decoy-itadmin01`→(Generic
 ```mermaid
 flowchart LR
   WEB["웹 EC2<br/>webapp_user@%"] -->|SELECT| T1["shipments · shipment_events<br/>partners · partner_contacts<br/>logistics_centers · portal_downloads<br/>v_partner_manager"]
-  WEB -->|"SELECT · UPDATE 3열"| T4["partner_accounts"]
   WEB -->|"SELECT · 최소권한 위반<br/>(뷰 전환 후 회수 누락)"| T2["employees"]
   WEB -.->|"ERROR 1142"| T3[("shipment_recipients<br/>고객 개인정보")]
+  WEB -.->|"ERROR 1142"| T4[("partner_accounts<br/>로그인 자격증명")]
   API["SKY-API01<br/>customer_api@10.20.30.30"] -->|SELECT| T3
+  API2["SKY-API01<br/>partner_api@10.20.30.30"] -->|"SELECT · UPDATE 3열"| T4
   LOCAL["로컬 관리자<br/>sudo mysql"] --> ALL["skylogis_db 전체"]
 ```
 
 | DB 계정@호스트 | 허용 (SELECT) | 차단 | 비밀번호 (실습용) | 사용처 / 비고 |
 | --- | --- | --- | --- | --- |
 | 로컬 관리자 (`sudo mysql`, auth_socket) | 전체 | — | 소켓 인증 (암호 없음) | `SKY-DB01` 로컬 관리 전용 |
-| `'webapp_user'@'%'` | `shipments`, `shipment_events`, `partners`, `partner_contacts`, `logistics_centers`, `employees`, `portal_downloads`, `v_partner_manager`, `partner_accounts` (+ `UPDATE (failed_count, locked, last_login_at)`) | `shipment_recipients` | `W3bApp2025!` | 웹 EC2 `/etc/skylogis/application.properties` **평문 저장**(①-2 조회 표적). 5단계에 `@'10.30.20.10'` + 최소권한 + 교체 |
-| `'customer_api'@'10.20.30.30'` | `shipment_recipients` | 그 외 | `CustApi#2025` | `SKY-API01` 전용 (`api.env`) |
+| `'webapp_user'@'%'` | `shipments`, `shipment_events`, `partners`, `partner_contacts`, `logistics_centers`, `employees`, `portal_downloads`, `v_partner_manager` | `shipment_recipients`, `partner_accounts` | `W3bApp2025!` | 웹 EC2 `/etc/skylogis/application.properties` **평문 저장**(①-2 조회 표적). 5단계에 `@'10.30.20.10'` + 최소권한 + 교체 |
+| `'customer_api'@'10.20.30.30'` | `shipment_recipients` | 그 외 | `CustApi#2025` | `SKY-API01` 전용 (`api.env`) — 고객 수취인 조회 |
+| `'partner_api'@'10.20.30.30'` | `partner_accounts` (+ `UPDATE (failed_count, locked, last_login_at)`) | 그 외 | `PartApi#2026` | `SKY-API01` 전용 — 파트너 로그인 인증. 포털이 API에 위임, `webapp_user` 직접 접근 없음 (D-52, 사용자 확정 2026-12-07) |
 | `'backup_admin'@'10.20.30.10'` | `skylogis_db` 전체 (`ALL PRIVILEGES`) — 과도 권한 | — | `Backup@Sky2026!` | DC `svc_backup` 예약작업 명령줄에 평문 보관 (D-39). 5단계에 최소 권한(`SELECT` 한정, `shipment_recipients` 제외) + 비밀번호 교체 |
 
 > 웹서버 설계서 V1.2의 `sky_portal_app` / `SkyLogis!2026#DbProd`는 폐기(D-06). 문서·코드에서 발견하면 고치기 전에 보고한다(`AGENTS.md` §3).
