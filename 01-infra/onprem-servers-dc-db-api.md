@@ -102,7 +102,7 @@ log_error           = /var/log/mysql/error.log
 - `general_log`는 모든 쿼리를 남긴다 → ①-2 조회(`employees`)와 5단계 대량 `SELECT shipment_recipients`의 1차 증거. 실습 기간 디스크 사용량을 매일 확인한다.
 - 전송 암호화: AWS 구간은 WireGuard로 갈음, MySQL TLS는 끈다(Suricata 평문 가시성). 5단계 검토 항목.
 
-### 2.2 스키마 (`skylogis_db`, 8테이블 36,773행)
+### 2.2 스키마 (`skylogis_db`, 9테이블 36,774행 + 뷰 1개)
 
 | 테이블 | 행 수 | 주요 컬럼 | 비고 |
 | --- | --- | --- | --- |
@@ -114,8 +114,10 @@ log_error           = /var/log/mysql/error.log
 | `shipment_events` | 26,250 | `event_id`, `shipment_id`, `event_seq`, `event_status`, `event_at`, `center_id` | 접수→집하완료→센터입고→센터출고→배송중→배송완료 |
 | `portal_downloads` | 1 | `download_id`, `file_name`(`skylogis_waybill_form.zip`), `version`(1.0), `relative_path`, `sha256`, `published_at`, `is_current` | 승인 원본 해시 기록처 (초기 `NULL`) |
 | `employees` | 20 | `employee_no`, `employee_name`, `department`, `work_email`, `extension_no` | 1단계 수집 대상 |
+| `partner_accounts` | 1 | `login_id`(PK), `password_hash`(bcrypt, `CHAR(60)` ascii_bin), `partner_id`(FK), `failed_count`, `locked`, `last_login_at` | 파트너 포털 로그인 계정. 데모 `partner001` → `partner_id` 1 (D-47) |
+| 뷰 `v_partner_manager` | 6 | `employee_no`, `employee_name`, `work_email`, `extension_no` (`employees` 중 `물류운영팀`만, DEFINER `root@localhost`) | 포털의 담당자 표시는 이 뷰로만 조회 (D-47) |
 
-생성·시드·검수 스크립트(①~⑤)는 `infra/onprem/servers/sky-db01/`에 둔다(`skylogis_db-schema.sql`, `seed.sh`, `verify.sql`). 검수 기대값: 행 수 일치, `inconsistent_shipments = 0`, 부서별 6·5·3·3·3.
+생성·시드·검수 스크립트(①~⑤)는 `infra/onprem/servers/sky-db01/`에 둔다(`skylogis_db-schema.sql`, `seed.sh`, `verify.sql`). 이미 구축된 DB에는 D-47 변경분 `migrate-partner-login.sql`을 한 번 실행한다(재실행 안전). 검수 기대값: 행 수 일치, `inconsistent_shipments = 0`, 부서별 6·5·3·3·3.
 
 ### 2.3 DB 계정·권한 (기준선)
 
@@ -126,8 +128,11 @@ GRANT SELECT ON skylogis_db.shipment_events   TO 'webapp_user'@'%';
 GRANT SELECT ON skylogis_db.partners          TO 'webapp_user'@'%';
 GRANT SELECT ON skylogis_db.partner_contacts  TO 'webapp_user'@'%';
 GRANT SELECT ON skylogis_db.logistics_centers TO 'webapp_user'@'%';
-GRANT SELECT ON skylogis_db.employees         TO 'webapp_user'@'%';   -- 최소권한 위반 (의도)
+GRANT SELECT ON skylogis_db.employees         TO 'webapp_user'@'%';   -- 최소권한 위반 (의도): 포털은 뷰만 쓰는데 회수 누락 (D-47)
 GRANT SELECT ON skylogis_db.portal_downloads  TO 'webapp_user'@'%';
+GRANT SELECT ON skylogis_db.v_partner_manager TO 'webapp_user'@'%';   -- 포털 담당자 표시
+GRANT SELECT ON skylogis_db.partner_accounts  TO 'webapp_user'@'%';   -- 포털 로그인 검증
+GRANT UPDATE (failed_count, locked, last_login_at) ON skylogis_db.partner_accounts TO 'webapp_user'@'%';
 
 CREATE USER 'customer_api'@'10.20.30.30' IDENTIFIED BY '<accounts-registry §3: customer_api>';
 GRANT SELECT ON skylogis_db.shipment_recipients TO 'customer_api'@'10.20.30.30';
@@ -199,7 +204,7 @@ FLUSH PRIVILEGES;
 | SRV-02 | DC: 정상 서비스 티켓 요청 (예: `svc_wms` SPN 접근) | 4769(`0x12` AES) DC·Wazuh 수신 | ⏳ |
 | SRV-03 | DC: `EMP-011` SPN 티켓 요청 | 4769 암호화 유형 `0x17` 확인 (RC4 설정 검증) | ⏳ |
 | SRV-04 | DC: 메일 발송·수신 (`lee.jh` → 수신자) | Thunderbird 수신 + hMailServer 로그 | ⏳ |
-| SRV-05 | DB: 시드 검수 ⑤ | 36,773행, `inconsistent_shipments = 0` | 🔄 |
+| SRV-05 | DB: 시드 검수 ⑤ | 36,774행, `inconsistent_shipments = 0`, 담당자 미배정·뷰 밖 담당자 0 (D-47) | 🔄 |
 | SRV-06 | DB: `webapp_user`로 `shipment_recipients` 조회 | `ERROR 1142` | ⏳ |
 | SRV-07 | DB: `general_log`에 웹 EC2 쿼리 | 클라이언트 `10.30.20.10`, 계정 `webapp_user` | ⏳ |
 | SRV-08 | API: 로컬·웹 EC2에서 `curl -i http://10.20.30.30:5000/api/customer/1` | `501` + `api.log` 기록 | 🔄 (로컬 실행 옵션 수정 후 재시험) |

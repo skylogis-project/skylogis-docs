@@ -73,7 +73,7 @@ flowchart LR
 | 1 | `100102` | Wazuh | `api_version_hdr`에 JNDI 패턴 | 경보 L12 | T1190 | V1-01 |
 | 1 | `100103` | Wazuh | auditd `web_app_exec`에서 `java` 자식이 셸·`curl`·`wget`·`nc` | 경보 L12 | T1059.004 | V1-01 |
 | 1 | `100104` | Wazuh | auditd `skylogis_cred_access` (서비스 프로세스 외 열람) | 경보 L10 | T1552.001 | V1-03 |
-| 1 | `9000101` | Suricata | `10.30.20.10 → 10.20.30.20:3306` 페이로드에 `employees` 또는 `information_schema` | 경보 | T1213 | V1-04 |
+| 1 | `9000101` | Suricata | `10.30.20.10 → 10.20.30.20:3306` 페이로드에 `employees` 또는 `information_schema`. 정상 포털 쿼리는 `v_partner_manager`만 조회하므로 걸리지 않는다 (D-47) | 경보 | T1213 | V1-04 |
 | 2 | `100200` | Wazuh | hMailServer 로그: 외부/비인가 IP에서 `MAIL FROM` 내부 도메인 | 경보 L8 | T1566.001 | V2-01 |
 | 2 | `100201` | Wazuh | Sysmon 1 `ParentImage=WinRAR.exe` & `Image ∈ {cmd, powershell, wscript, mshta}` | 경보 L13 | T1203 | V2-02 |
 | 2 | `100202` | Wazuh | Sysmon 1 이미지 경로 `%TEMP%\Rar$DI*` 내 스크립트 실행 | 경보 L12 | T1204.002 | V2-02 |
