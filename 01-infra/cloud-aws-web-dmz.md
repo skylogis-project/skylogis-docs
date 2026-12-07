@@ -1,6 +1,6 @@
 # AWS 대외 DMZ · 배송 포털 웹 EC2 설계
 
-> **담당:** R-AWS · **코드:** `infra/cloud/` (`terraform/` 테라폼·게이트웨이 · `bootstrap/` OIDC·state 버킷 · `portal/` 배송 포털. 통합 전에는 레포 `skylogis-cloud-terraform`·`skylogis-cloud-portal`, D-37) · **상태:** 설계 확정, 구축 진행 중 (2026-12-05)
+> **담당:** R-AWS · **코드:** `infra/cloud/` (`terraform/` 테라폼·게이트웨이 · `bootstrap/` OIDC·state 버킷 · `portal/` 배송 포털. 통합 전에는 레포 `skylogis-cloud-terraform`·`skylogis-cloud-portal`, D-37) · **상태:** 구축 완료, C-1~C-9 전체 PASS (2026-12-07)
 > **원본 상세 설계:** 클라우드 세부계획서 V1.2 / 테라폼 인프라 설계서 V1.2 / 배송포털 웹서버 설계서 V1.2 (담당자 보관). 이 문서는 그 요약이며 **V1.2 원본과 다른 값은 이 문서와 `00-ssot/`가 우선**한다(§9).
 
 ## 1. 역할과 시나리오 연결
@@ -227,6 +227,22 @@ flowchart LR
 | C-7 | S3 6개 경로 | `alb-access/`, `alb-conn/`, `vpc-flow-web/`, `vpc-flow-gw/`, `r53-query/`, `cloudtrail/` 객체 생성 |
 | C-8 | 공격 입력 기록 | `X-Api-Version` 헤더·URL 인코딩 쿼리가 `app.log`·`skylogis_access.json`에 기록 |
 | C-9 | GW 재기동 회귀 | `gw` stop/start 후 웹 SSM Online·Wazuh 재연결 |
+
+### 사전 테스트 결과 (2026-12-07 12:08 KST, R-AWS 구건호 실행)
+
+| # | 결과 | 확인 내용 |
+| --- | --- | --- |
+| C-1 | ✅ | `cloud-init status` = done, `/swapfile` 1G, `chronyc sources` `^* 169.254.169.123` 오프셋 +5 µs, TZ `Etc/UTC` |
+| C-2 | ✅ | `s3:DeleteBucket`·`ec2:TerminateInstances`·`iam:CreateUser` 모두 `implicitDeny`, `https://skylogis.co/` 200 OK |
+| C-3 | ✅ | `/track?trackingNo=SL-202612-000003` 200, `CustomerApiClient` `result=ok` (WireGuard 경유 DB·API 조회) |
+| C-4 | ✅ | `skylogis_access.json` `request_id` ↔ `app.log` `req=` 1:1 상관, `client_ip`·`trace_id` 기록 |
+| C-5 | ✅ | `auditctl -l`: `wazuh_fim`·`web_app_exec`·`skylogis_cred_access`·`skylogis_log_tamper`·`web_proxy_exec`·`user_exec` 공존, `lost 0` |
+| C-6 | ✅ | `dmesg` OOM 0건, `remoted.verify_msg_id=0` |
+| C-7 | ✅ | S3 `alb-access/`(26)·`alb-conn/`(26)·`vpc-flow-web/`(332)·`vpc-flow-gw/`(331)·`r53-query/`(188)·`cloudtrail/`(633) 객체 존재 |
+| C-8 | ✅ | `X-Api-Version: EVIL-C8-TEST` → `skylogis_access.json` `api_version_hdr:"EVIL-C8-TEST"` 기록 |
+| C-9 | ✅ | GW `i-01ee062e94a58aeaf` stop→start 후 웹 SSM `Online`, Wazuh 5프로세스 running, WireGuard handshake 복구(35 s) |
+
+**9항목 전체 PASS.**
 
 9항목 PASS 후 `skylogis-web-baseline-v1` 스냅샷과 원본 `SHA256SUMS`(S3 `baseline/`)를 만든다.
 
