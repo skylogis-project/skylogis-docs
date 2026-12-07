@@ -53,6 +53,7 @@ flowchart TB
       DC["SKY-DC01 .10"]
       DB["SKY-DB01 .20"]
       API["SKY-API01 .30"]
+      FS["SKY-FS01 .40"]
     end
     subgraph SOCN["SIEM 관제망 10.20.40.0/24"]
       SIEM["SKY-SIEM01 .10"]
@@ -80,6 +81,7 @@ flowchart TB
 | 서버망 | `SKY-DC01` | `DC` | `10.20.30.10` | Windows Server 2022 | AD DS·DNS(53)·Kerberos(88)·LDAP(389/636/3268)·SMB(445), hMailServer SMTP(25/587)·IMAP(143) |
 | 서버망 | `SKY-DB01` | `DC` | `10.20.30.20` | Ubuntu 24.04, MariaDB 10.11.14 | `3306/TCP`, DB `skylogis_db` |
 | 서버망 | `SKY-API01` | `DC` | `10.20.30.30` | Ubuntu Server 24.04 LTS (1 vCPU/2GB/10GB) | `5000/TCP` FastAPI — 고객조회(`shipment_recipients`, `customer_api`) + 파트너 로그인 인증(`partner_accounts`, `partner_api`) 전담 (D-52) |
+| 서버망 | `SKY-FS01` | `DC` | `10.20.30.40` | Ubuntu Server 24.04 LTS (1 vCPU/1GB/20GB) | `445/TCP` Samba — 파일 공유(`Finance` 결산, 포털 다운로드 양식). AD 도메인 조인, Wazuh Agent |
 | 관제망 | `SKY-SIEM01` (OS 호스트명 `skysiem`) | `SIEM` | NIC2 `10.20.40.10` (NIC1 VMware NAT) | Ubuntu 24.04, Wazuh 4.14.11 일체형 | `1514/TCP` 에이전트, `1515/TCP` 등록, `514/UDP` syslog, `443/TCP` 대시보드, `9200/TCP` 인덱서(관제망 내부 전용) |
 | 관제망 | `SKY-AI01` (OS 호스트명 `sky-ai01`) | `SIEM` | `10.20.40.20` (USB 유선랜) | Ubuntu 24.04 LTS — **노트북 C에 직접 설치**(VM 아님, ASUS TUF Gaming A14 `FA401UU-RG032`, RTX 4050 6GB, Windows 11 Home 멀티부팅) | 로컬 LLM 분석 노드. Ollama `127.0.0.1:11434`, Streamlit `127.0.0.1:8501`(외부 노출 없음) |
 | 외부 | `kali-attacker` | 교육장 Wi-Fi | `<실습 시 기입>` | Kali Linux | 공격 수행. 공인 IP는 실습마다 `allowed_cidrs`에 등록 |
@@ -102,6 +104,7 @@ flowchart LR
   FW["SKY-FW01"] -->|"F-09 514"| SIEM
   AI["SKY-AI01"] -->|"F-10 22 · 443"| SIEM
   PC -->|"F-12 인터넷"| NET(("인터넷"))
+  PC -->|"F-16 445"| FS["SKY-FS01"]
   PC -.->|"B-01 차단"| DB
   WEB -->|"F-15 SMTP 25<br/>D-36"| DC
   WEB -.->|"B-02 그 외 차단"| DC
@@ -127,11 +130,12 @@ flowchart LR
 | F-13 | Kali 공인 IP | `skylogis-c2-ec2` EIP | `22/TCP` | `skylogis-c2-sg` | SSH 리버스 터널 수립 (D-32) |
 | F-14 | `10.30.20.10` | `10.30.10.20` | `1389`, `8888`, `4444/TCP` | `skylogis-c2-sg` | JNDI·HTTP·리버스셸 콜백 (VPC 로컬 경로, D-32) |
 | F-15 | `10.30.20.10` | `10.20.30.10` | `25/TCP` | `OPT_WG` G3-1 | 피싱 메일 전달 — 웹 EC2 → hMailServer (D-36). 포털 알림 메일 업무로 정당화되는 "설정 미흡" 기준선 |
+| F-16 | `10.20.20.0/24` | `10.20.30.40` | `445/TCP` | `WORK` | 업무 PC → 파일 서버 SMB 공유 (결산·양식) |
 | B-01 | 내부망 간 그 외 전부 | `10.20.0.0/16` | any | 각 탭 (Log 체크) | 세그먼트 간 기본 차단 |
 | B-02 | `OPT_WG` 그 외 전부 | any | any | `OPT_WG` 기본 차단 (Log) | 클라우드→내부 확산 차단 |
 | B-03 | 업무망·서버망 | `10.20.40.0/24` | `22`, `443` | `WORK`, `DC` (Log) | 관제망 관리 포트 보호 |
 
-- 같은 서버망 내부 통신(`SKY-API01`↔`SKY-DB01`, `SKY-DC01`↔`SKY-DB01`)은 pfSense를 거치지 않는다 → 호스트 방화벽(`ufw`)과 MySQL 권한으로 통제하고, 증거는 호스트·DB 로그로 확보한다.
+- 같은 서버망 내부 통신(`SKY-API01`↔`SKY-DB01`, `SKY-DC01`↔`SKY-DB01`, `SKY-DC01`↔`SKY-FS01`)은 pfSense를 거치지 않는다 → 호스트 방화벽(`ufw`)과 MySQL 권한으로 통제하고, 증거는 호스트·DB 로그로 확보한다.
 - 관제망 내부 통신(호스트↔Wazuh, `SKY-AI01`↔`SKY-SIEM01`)도 L2 직접 전달 → Wazuh·AI 서버 호스트 방화벽으로 출발지를 제한한다.
 - 피싱 메일 전달 경로(D-36): 웹 EC2 경유로 확정 → `OPT_WG` G3-1에 `10.30.20.10 → 10.20.30.10:25` 추가 완료.
 
@@ -169,6 +173,7 @@ flowchart LR
     DC["SKY-DC01"]
     DB["SKY-DB01"]
     API["SKY-API01"]
+    FS["SKY-FS01"]
     ANIC["유선 NIC<br/>10.20.40.201"]
   end
   subgraph B["노트북 B · 관제"]
@@ -187,6 +192,7 @@ flowchart LR
   DC --- FW
   DB --- FW
   API --- FW
+  FS --- FW
   ANIC === SW
   BNIC === SW
   AI === SW
@@ -197,7 +203,7 @@ flowchart LR
 
 | 장비 | 구동 VM | 관제망 연결 | 호스트 유선 IP |
 | --- | --- | --- | --- |
-| 노트북 A (온프레미스 운영, 32GB) | `SKY-FW01`, `SKY-PC01`, `SKY-DC01`, `SKY-DB01`, `SKY-API01` | `SKY-FW01` `SIEM` NIC(`10.20.40.1`) → VMnet0 브리지(유선 NIC 수동 지정) | `10.20.40.201` |
+| 노트북 A (온프레미스 운영, 32GB) | `SKY-FW01`, `SKY-PC01`, `SKY-DC01`, `SKY-DB01`, `SKY-API01`, `SKY-FS01` | `SKY-FW01` `SIEM` NIC(`10.20.40.1`) → VMnet0 브리지(유선 NIC 수동 지정) | `10.20.40.201` |
 | 노트북 B (관제, 16GB) | `SKY-SIEM01` (4 vCPU / 8GiB / 80GB) | NIC2 `10.20.40.10` → VMnet0 브리지 | `10.20.40.202` |
 | 노트북 C (AI 분석, ASUS TUF A14) | `SKY-AI01` — VM이 아니라 호스트 OS(Ubuntu) 자체 | USB 유선랜 `10.20.40.20` → L2 스위치 | 해당 없음 (호스트가 `SKY-AI01`) |
 | L2 스위치 | — | 인터넷 업링크 없음. A·B·C 유선 직결 (WAN 비운 공유기 LAN 포트 대체 가능) | — |
@@ -214,6 +220,7 @@ flowchart LR
 | `SKY-DC01` | 2 / 4GiB / 64GB |
 | `SKY-DB01` | 2 / 2GiB / 32GB |
 | `SKY-API01` | 1 / 2GiB / 10GB |
+| `SKY-FS01` | 1 / 1GiB / 20GB |
 
 ## 7. 시각 동기화 기준
 
