@@ -122,7 +122,7 @@
 | Wazuh 접속 계정 | `skysiem` (Wazuh VM 관리자 계정, OS 호스트명 `skysiem`), 비밀번호 인증 |
 | `alerts.json` 권한 | `-rw-r----- wazuh wazuh` → `sudo usermod -aG wazuh skysiem` 후 재로그인해 읽기 성공 (첫 시도는 `<skysiem>` 꺾쇠 입력으로 bash 문법 오류) |
 | 수집 결과 | `scp skysiem@10.20.40.10:/var/ossec/logs/alerts/alerts.json ~/skylogis-ai/data/wazuh_logs/` → 16MB, 11.1MB/s, 로컬 권한 `-rw-r-----` |
-| 남은 결정 | AI 전용 읽기 계정 분리 여부 (`decision-log.md` O-11) |
+| 남은 결정 | ~~O-11~~ → D-44 확정: 전용 읽기 계정 `alertfetch` 신설 (`wazuh` 그룹, sudo 없음, SSH 키 인증). `scp alertfetch@10.20.40.10:…`로 전환 예정 |
 
 ## 7. 아직 하지 않은 확인 (구축 완료 시 채울 것)
 - [x] `/swap.img`(4G) 제거 여부 → **유지** (우선순위 -1이라 사실상 미사용, 디스크 여유 충분)

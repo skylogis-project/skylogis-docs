@@ -133,7 +133,7 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | `SKY-FW01` | Web UI `https://10.20.40.1` (관리자 호스트 `10.20.40.201`에서만) | `admin` | `Sky@1234` | FW/IDS·WireGuard. 노션 '계정 정보' 반영, 사용자 확정 2026-12-05 |
 | `SKY-SIEM01` | Dashboard `https://10.20.40.10` | `admin` | `9gq2p+O?eqC4G1QsXAbCPv6EENGvy?38` | Wazuh 대시보드. 노션 '계정 정보'(Wazuh admin) 반영, 사용자 확정 2026-12-05 |
-| `SKY-SIEM01` AI 수집 계정 | SSH `10.20.40.10:22` (`SKY-AI01`에서) | **현재 `skysiem`** (Wazuh VM 관리자 계정을 겸용, `wazuh` 그룹 추가로 `alerts.json` 읽기 — 12/04 확인) | 비밀번호 인증, 값은 아래 `SKY-SIEM01` OS 행과 같음 | 설계 원칙(읽기 전용 전용 계정)과 다름 → `[미정 O-11]` |
+| `SKY-SIEM01` AI 수집 계정 | SSH `10.20.40.10:22` (`SKY-AI01`에서) | `alertfetch` (`wazuh` 그룹만, sudo 없음) | SSH 키 인증 전용 (비밀번호 로그인 비활성). 키 쌍은 `SKY-AI01`에서 생성 → 공개키를 `SKY-SIEM01`에 등록 | D-44 확정(2026-12-07). 기존 `skysiem` 겸용 중단, 최소권한 원칙 |
 | `SKY-SIEM01` OS | 콘솔 / SSH (관제망 내부) | `skysiem` (sudo 가능, `wazuh` 그룹) | `rapa6074` | Ubuntu 관리자. OS 호스트명 `skysiem`. 노션 '계정 정보' 반영, 사용자 확정 2026-12-05 |
 | `SKY-AI01` OS | 노트북 C 콘솔 (관제망 격리 모드에서는 원격 접속 차단) | `sky-ai01` | `rapa6074` | Ubuntu 관리자. OS 호스트명 `sky-ai01`, 작업 폴더 `/home/sky-ai01/skylogis-ai`. 사용자 확정 2026-12-05 |
 | `SKY-DB01` OS | 콘솔 / SSH | `skyadmin` | `Sky@1234` | Ubuntu 관리자. 노션 '계정 정보' 반영, 사용자 확정 2026-12-05 |
