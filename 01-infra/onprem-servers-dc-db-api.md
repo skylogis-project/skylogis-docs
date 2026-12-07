@@ -86,7 +86,7 @@ DC에도 Sysmon(`SKY-PC01`과 같은 설정)과 Wazuh Agent(`SKY-DC01`, Security
 | IP 범위 | 업무망·서버망 내부 + `10.30.20.10`(웹 EC2, D-36) SMTP 허용 | 포털 알림 메일 업무 정당화 — 공격자가 악용 |
 | 로그 | SMTP·IMAP 로그 켬 (`C:\Program Files (x86)\hMailServer\Logs\`) → Wazuh `localfile` | 수신 시각·발신 IP 증거 |
 
-## 2. SKY-DB01 (Ubuntu 24.04 + MySQL 8.x, `10.20.30.20`)
+## 2. SKY-DB01 (Ubuntu 24.04 + MariaDB 10.11.14, `10.20.30.20`)
 
 ### 2.1 MySQL 설정 (`/etc/mysql/mysql.conf.d/mysqld.cnf`)
 
