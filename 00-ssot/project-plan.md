@@ -116,7 +116,7 @@ flowchart LR
 
 ### 2.4 안전 원칙
 
-외부 노출 최소화(ALB 허용 IP 화이트리스트, 웹 EC2 공인 IP 없음, pfSense WAN 비노출), 모사 악성 행위의 랩 외부 유포 금지, 실제 악성코드·실존 개인정보 사용 금지, 실습 외 시간 EC2 중지. 점검 항목은 [`safety-checklist.md`](safety-checklist.md).
+외부 노출 최소화(ALB 허용 IP 화이트리스트, 웹 EC2 공인 IP 없음, pfSense WAN 비노출), 모사 악성 행위의 랩 외부 유포 금지, 실제 악성코드·실존 개인정보 사용 금지, 클라우드 EC2는 12/28 해체까지 상시 가동(D-42·D-43, 비용은 크레딧 `$150` 안에서 관리). 점검 항목은 [`safety-checklist.md`](safety-checklist.md).
 
 ## 3. 시나리오
 

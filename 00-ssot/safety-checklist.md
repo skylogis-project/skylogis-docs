@@ -32,23 +32,23 @@ sequenceDiagram
   participant FW as SKY-FW01
   participant WZ as SKY-SIEM01
   T->>T: 교육장 공인 IP 확인
-  T->>TF: allowed_cidrs 갱신 · TFVARS 동기화
-  T->>GW: 기동
+  T->>TF: IP가 바뀐 날만 allowed_cidrs 갱신 · TFVARS 동기화
+  T->>GW: 상태 확인 · 상시 가동 D-42
   GW-->>T: 상태 OK · SSM Online
   FW->>GW: WireGuard 핸드셰이크 · Keepalive 25
   GW-->>FW: 핸드셰이크 성공 · 180초 이내
-  T->>WEB: 기동
+  T->>WEB: 상태 확인
   WEB->>WZ: 에이전트 재연결
   T->>WZ: 에이전트 Active · 시각 오프셋 확인
-  Note over T,WZ: 세션 종료는 역순 - 웹 중지 후 게이트웨이 중지
+  Note over T,WZ: 중지하지 않음 - 재기동이 필요할 때만 게이트웨이 다음 웹 순서
 ```
 
 | # | 항목 | 확인 방법 | 담당 | 결과 |
 | --- | --- | --- | --- | --- |
-| 1 | 오늘 교육장 공인 IP 확인 후 `allowed_cidrs` 갱신 | `checkip.amazonaws.com` → `terraform.tfvars` + CI Secret `TFVARS` 갱신 | R-AWS | ☐ |
+| 1 | 오늘 교육장 공인 IP가 `allowed_cidrs`·`c2_ssh_allowed_cidrs`와 같은지 확인, 다르면 갱신 | `checkip.amazonaws.com` → `terraform.tfvars` + CI Secret `TFVARS` 갱신 → `gh workflow run terraform -f apply=true` (main 병합·push만으로는 apply되지 않음) | R-AWS | ☐ |
 | 2 | ALB SG에 `0.0.0.0/0` 없음 | `aws ec2 describe-security-groups --group-ids <alb-sg>` | R-AWS | ☐ |
-| 3 | 기동 순서: `gw` → 상태 OK → SSM Online → WireGuard 핸드셰이크 `< 180초` → `web` | `wg show`, SSM 콘솔 | R-AWS (WireGuard 핸드셰이크 R-NET) | ☐ |
-| 3-1 | 공격 수행일: `enable_c2 = true` + `c2_ssh_allowed_cidrs = ["<오늘 Kali 공인 IP>/32"]`로 `terraform apply` → C2 EC2·SG 생성 | EC2 콘솔 `running`, `terraform output c2_public_ip` 확인 | R-AWS | ☐ |
+| 3 | `gw`·`web` `running` · SSM Online · WireGuard 핸드셰이크 `< 180초` (상시 가동 D-42. 재기동할 때만 `gw` → `web` 순서) | `wg show`, SSM 콘솔 | R-AWS (WireGuard 핸드셰이크 R-NET) | ☐ |
+| 3-1 | C2 EC2 상시 가동 확인 (D-43): `skylogis-c2-ec2` `running`. 최초 1회 `TFVARS`에 `enable_c2 = true` + `c2_ssh_allowed_cidrs = ["<Kali 공인 IP>/32"]`(`/32`만 허용) + `c2_ssh_public_key = "<Kali 공개키 한 줄>"`(개인키 금지) | EC2 콘솔 `running`, `terraform output c2_public_ip` | R-AWS | ☐ |
 | 4 | 관제망 스위치 업링크 미연결, A·B·C 호스트 유선에 기본 게이트웨이 없음 | 육안 + `route print -4` | R-NET | ☐ |
 | 5 | 전 자산 시각 오프셋 `< 1s` (UTC) | `hosts-and-network.md` §7 | R-SIEM | ☐ |
 | 6 | Wazuh 에이전트 전부 `Active` | `/var/ossec/bin/agent_control -l` | R-SIEM | ☐ |
@@ -59,9 +59,9 @@ sequenceDiagram
 
 | # | 항목 | 확인 방법 | 담당 | 결과 |
 | --- | --- | --- | --- | --- |
-| 1 | 중지 순서: `web` 완전 중지 → `gw` 중지 (실습 외 시간 EC2 Stop) | EC2 콘솔 `stopped` | R-AWS | ☐ |
+| 1 | `web`·`gw`는 12/28 해체까지 **상시 가동** — 중지·destroy하지 않고 변경은 `apply`로만 반영 (D-42) | EC2 콘솔 `running` | R-AWS | ☐ |
 | 2 | 리버스셸·리스너·C2 세션 종료 + **C2 EC2 SSH 터널 해제** | Kali 프로세스 확인, `ssh` 세션 종료 | R-ATK | ☐ |
-| 2-1 | C2 EC2 중지 (실습 외 시간 Stop) | EC2 콘솔 `stopped` | R-AWS | ☐ |
+| 2-1 | C2 EC2는 중지하지 않음 (상시 가동 D-43) — 2번 터널 해제만 확인 | Kali `ssh` 세션 0개 | R-ATK | ☐ |
 | 3 | 모사 악성 파일이 랩 밖(개인 PC 다운로드 폴더, 메신저, 클라우드 드라이브)에 없음 | 파일 검색 | R-ATK | ☐ |
 | 4 | 비용 확인 (Budgets 8~24시간 지연 → Billing 콘솔 병행) | `$30` / `$60` / `$100` 경보 | R-AWS | ☐ |
 | 5 | 당일 증거·캡처를 증거 보관소로 이동하고 해시 기록 | `03-dfir/triage-and-wazuh-logs.md` §4 | R-DFIR | ☐ |
@@ -70,9 +70,9 @@ sequenceDiagram
 
 1. Managed NAT Gateway·VPC Interface Endpoint 생성 금지 (게이트웨이 EC2로 대체)
 2. 두 EC2 모두 `cpu_credits = "standard"`, Maven 빌드는 로컬 PC에서 수행
-3. AWS Budgets `$30` / `$60` / `$100` 경보 (`include_credit = false`)
+3. AWS Budgets `$30` / `$60` / `$100` 경보 (`include_credit = false`). 상시 가동(D-42·D-43)이면 `$30` 경보는 12월 중순에 정상적으로 울린다
 4. CloudWatch Logs 대량 적재 금지 — 로그는 S3 직접 적재
-5. 예상 비용: 야간·주말 EC2 중지 시 4주 약 `$48.5` (VAT 별도)
+5. 예상 비용: 상시 가동(D-42·D-43) 12/07~12/27 21일 약 `$53~58` (VAT 별도). 웹·GW·C2 EC2 약 `$26.2`, ALB 약 `$11.3`(+LCU `$0~4`), 공인 IPv4 4개 약 `$10.1`, EBS 54GB 약 `$3.5`, 호스팅 존 `$0.5`, 로그·스냅샷 약 `$2`
 
 ## 5. 프로젝트 종료 해체 (2026-12-28)
 
@@ -84,7 +84,7 @@ sequenceDiagram
 | 4 | S3 증거 버킷 비우기 후 `list-object-versions` 빈 상태 확인 | ☐ |
 | 5 | `terraform destroy` | ☐ |
 | 6 | 도메인 등록처 네임서버를 기본값으로 원복 (dangling delegation 방지) | ☐ |
-| 6-1 | C2 EC2 제거: `enable_c2 = false`로 `terraform apply` (`skylogis-c2-ec2`·EIP·`skylogis-c2-sg` 함께 삭제. 테라폼 관리, D-32) | 인스턴스·EIP·SG 0개 확인 | ☐ |
+| 6-1 | C2 EC2 제거: `enable_c2 = false`로 `terraform apply` (`skylogis-c2-ec2`·EIP·`skylogis-c2-sg`·키 페어 함께 삭제, D-43) → 인스턴스·EIP·SG 0개 확인 | ☐ |
 | 7 | 스냅샷·임시 볼륨·인스턴스·SSM WireGuard 키 0개 확인 | ☐ |
-| 8 | 원격 State 버킷 비우고 삭제 | ☐ |
+| 8 | 원격 State 버킷 비운 뒤 bootstrap `terraform destroy` (State 버킷·OIDC Role·Route 53 호스팅 존 — 반드시 6번 NS 원복 후) | ☐ |
 | 9 | 온프레미스: 모사 악성 파일 삭제, VM 스냅샷·메모리 덤프는 팀 합의된 보관소로 이동 후 노트북에서 삭제 | ☐ |

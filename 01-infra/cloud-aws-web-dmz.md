@@ -10,7 +10,7 @@
 | `skylogis-alb` | 외부 HTTPS(443) 종단, 화이트리스트 SG | 정상 이용자·공격자 모두 이 경로로 유입 |
 | `skylogis-gw-ec2` (`10.30.10.10`) | WireGuard 서버(`10.99.0.1`) + Private 아웃바운드 NAT | 웹→온프레미스 터널, 웹의 인터넷 출구 |
 | `skylogis-web-ec2` (`10.30.20.10`) | 배송 포털 (Nginx → Spring Boot, Log4j 2.14.1) | 1단계 침투·자격증명 탈취, 4단계 워터링홀, 재발방지 검증 |
-| `skylogis-c2-ec2` (`10.30.10.20`) | SSH 리버스 터널 C2 릴레이 (D-32, 테라폼 `enable_c2` 토글·기본 off) | 1단계 JNDI 콜백·리버스셸 수신. Kali 도구를 웹 EC2에 중계 |
+| `skylogis-c2-ec2` (`10.30.10.20`) | SSH 리버스 터널 C2 릴레이 (D-32, 상시 가동 D-43) | 1단계 JNDI 콜백·리버스셸 수신. Kali 도구를 웹 EC2에 중계 |
 | S3 증거 버킷 | ALB·Flow·DNS·CloudTrail 로그 원격 보존 | 호스트 로그 삭제와 무관한 2중 증거 |
 
 ## 2. 아키텍처
@@ -43,7 +43,7 @@ flowchart LR
 
 | SG | 방향 | 포트 | 대상 | 비고 |
 | --- | --- | --- | --- | --- |
-| `skylogis-alb-sg` | In | TCP 443, 80 | `var.allowed_cidrs` (`/32`만, `0.0.0.0/0` Validation 차단) | 매 실습 공인 IP 갱신 |
+| `skylogis-alb-sg` | In | TCP 443, 80 | `var.allowed_cidrs` (`/32`만, `0.0.0.0/0` Validation 차단) | 교육장 공인 IP가 바뀌면 갱신 |
 | | Out | TCP 80 | `skylogis-web-sg` | 헬스체크·프록시 |
 | `skylogis-gw-sg` | In | UDP `var.wg_port`(51820) | `0.0.0.0/0` | WireGuard 수신 |
 | | In | ALL | `10.30.20.0/24` | 웹 포워딩 |
@@ -202,10 +202,10 @@ flowchart LR
 
 | 작업 | 절차 |
 | --- | --- |
-| 최초 배포 | 0단계 State 버킷·OIDC → NS 위임 → ACM 검증 → 전체 `apply` (테라폼 단일 루트 모듈, S3 원격 State + `use_lockfile`) |
+| 최초 배포 | 0단계 bootstrap(State 버킷·OIDC·Route 53 호스팅 존, 로컬 State) → 등록처 NS 위임(최초 1회) → `gh workflow run terraform -f apply=true`로 ACM 검증 포함 전체 `apply` (테라폼 단일 루트 모듈, S3 원격 State + `use_lockfile`). main push·PR은 plan만 한다. 호스팅 존은 bootstrap 소유라 본 모듈을 destroy·재생성해도 NS가 바뀌지 않는다 |
 | 포털 배포 | 로컬 빌드(`mvn clean package`, `mvn dependency:tree | grep log4j-core`로 2.14.1 확인) → 비공개 Release API 자산 URL(`read -rs` PAT) 또는 스테이징 S3 Pre-signed URL → `sha256sum -c -` → `install` → `systemctl restart skylogis` |
 | 양식 파일 | `/var/www/skylogis/downloads/skylogis_waybill_form.zip` 배치, 기준선 권한, SHA-256을 `03-dfir/integrity-wateringhole.md` §2와 DB `portal_downloads.sha256`에 기록 |
-| 기동 / 중지 | 기동 `gw` → SSM Online → WG 핸드셰이크 → `web` / 중지 `web` → `gw` |
+| 상시 가동 | 12/28 해체까지 `gw`·`web`·ALB·C2 중지·destroy 없음, 변경은 CI `apply`로만(D-42·D-43). `web`·`gw`는 `ignore_changes = [ami, user_data]`라 apply로 교체되지 않고, `gw`는 WG 공개키·포트 변경 때만 교체. 재기동이 필요하면 `gw` → SSM Online → WG 핸드셰이크 → `web` 순서 |
 | GW 장애 | `terraform apply -replace=aws_instance.gw` (독립 ENI·EIP 유지, 3~5분) |
 | 공격 직전 | `termination_protection = true`, 전 자산 시각 오프셋 기록 |
 | 증거 보존 | `sudo sync` → EBS 스냅샷 → `State == completed` → `chain_of_custody.csv` S3 업로드 → `auditctl -s`(`lost 0`)·OOM·buffer 경고 0건 확인 |
