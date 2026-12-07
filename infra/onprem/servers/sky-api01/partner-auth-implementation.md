@@ -90,7 +90,7 @@ def partner_auth(req: PartnerAuthReq):
         conn = get_partner_connection()
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT password_hash, failed_count, locked "
+                "SELECT password_hash, partner_id, locked "
                 "FROM partner_accounts WHERE login_id = %s",
                 (req.login_id,),
             )
@@ -108,24 +108,20 @@ def partner_auth(req: PartnerAuthReq):
                     (req.login_id,),
                 )
                 conn.commit()
-                return {"result": "SUCCESS"}
+                # 웹은 partner_accounts를 못 읽으므로 세션용 partner_id를 함께 준다 (해시는 주지 않는다)
+                return {"result": "SUCCESS", "partner_id": row["partner_id"]}
 
-            new_count = row["failed_count"] + 1
-            if new_count >= LOCK_THRESHOLD:
-                cur.execute(
-                    "UPDATE partner_accounts SET failed_count = %s, locked = 1 "
-                    "WHERE login_id = %s",
-                    (new_count, req.login_id),
-                )
-                conn.commit()
-                return {"result": "LOCKED"}
-
+            # 실패 카운트는 DB에서 원자적으로 증가 — 동시 요청이 증가분을 덮어써 잠금을 우회하지 못하게.
+            # SET은 왼쪽부터 평가되므로 locked 판단에는 증가된 failed_count가 쓰인다.
             cur.execute(
-                "UPDATE partner_accounts SET failed_count = %s WHERE login_id = %s",
-                (new_count, req.login_id),
+                "UPDATE partner_accounts SET failed_count = failed_count + 1, "
+                "locked = (failed_count >= %s) WHERE login_id = %s",
+                (LOCK_THRESHOLD, req.login_id),
             )
+            cur.execute("SELECT locked FROM partner_accounts WHERE login_id = %s", (req.login_id,))
+            locked = cur.fetchone()["locked"]
             conn.commit()
-            return {"result": "FAILURE"}
+            return {"result": "LOCKED" if locked else "FAILURE"}
     except Exception as e:
         logger.error("partner auth failed: %s", e)
         return {"result": "ERROR"}
@@ -192,7 +188,7 @@ systemctl is-active skylogis-api      # active
 curl -s -X POST http://10.20.30.30:5000/api/partner/auth \
   -H 'Content-Type: application/json' \
   -d '{"login_id":"partner001","password":"SkyPartner2026!"}'
-# 기대: {"result":"SUCCESS"}
+# 기대: {"result":"SUCCESS","partner_id":1}
 
 # 기존 고객조회가 그대로 동작하는지 (main:app 전환 회귀 확인)
 curl -s -o /dev/null -w "customer HTTP %{http_code}\n" http://10.20.30.30:5000/api/customer/1
