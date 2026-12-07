@@ -78,7 +78,7 @@ flowchart LR
 | `GET /`, `GET /track?trackingNo=` | 운송장 조회 화면 | 정상 하이브리드 통신, 복구 후 정상 조회 확인 |
 | `GET /api/shipments?trackingNo=` | `trackingNo`·`X-Api-Version`·`User-Agent`를 **Log4j2로 먼저 로깅** 후 DB 조회 JSON. DB 불가 시 `503 db_unavailable` | **1단계 Log4Shell 주입 지점**, 5단계 입력 검증 비교 |
 | `GET /resources` | 거래처 자료실 — "운송장 일괄등록 양식" → `/downloads/skylogis_waybill_form.zip` | **4단계 워터링홀**, 피해 다운로드 집계 |
-| `GET/POST /login`, `POST /logout` | 파트너 로그인 인증을 API 서버(`POST http://10.20.30.30:5000/api/partner/auth`)에 위임 — 웹은 `partner_accounts`를 직접 조회하지 않는다 (D-52). API가 bcrypt 검증·실패 카운트·잠금(5회)을 처리, 성공 시 세션 ID 재발급, 세션 30분·쿠키 전용 (D-47). 포털 PR 배포 전까지는 DB 비의존 데모 인증(`partner01`) | `Partner login attempt username= clientIp= result=`(SUCCESS·FAILURE·LOCKED·ERROR). `username` 로깅은 Log4Shell 주입 지점이기도 함 |
+| `GET/POST /login`, `POST /logout` | 파트너 로그인 인증을 API 서버(`POST http://10.20.30.30:5000/api/partner/auth`)에 위임 — 웹은 `partner_accounts`를 직접 조회하지 않는다 (D-52). API가 bcrypt 검증·실패 카운트·잠금(5회)을 처리, 성공 시 세션 ID 재발급, 세션 30분·쿠키 전용 (D-47). | `Partner login attempt username= clientIp= result=`(SUCCESS·FAILURE·LOCKED·ERROR). `username` 로깅은 Log4Shell 주입 지점이기도 함 |
 | `GET /partner` | 파트너 대시보드: 거래처 정보, 하늘로지스 담당자(`v_partner_manager`로만 조회, `employees` 미조회), 최근 운송장 5건 | 웹이 직원 명부에 닿는 업무 근거. 정상 쿼리에 `employees` 문자열이 없어 Suricata `9000101` 오탐 없음 |
 | (내부) `GET http://10.20.30.30:5000/api/customer/{id}` | 수취인 정보는 API 서버 경유로만 조회 (D-23) | 개인정보 분리 |
 | (내부) `POST http://10.20.30.30:5000/api/partner/auth` | 파트너 로그인 검증도 API 서버 경유로만 (D-52) | 자격증명 분리 |

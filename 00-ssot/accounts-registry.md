@@ -157,8 +157,7 @@ flowchart LR
 | `SKY-PC01` 로컬 | 콘솔 | `localadmin` (로컬) | `kisec123` | 보조 로컬 관리자. 공격 경로: `GG_ITOps` → 로컬 Administrators (D-35), 크랙한 `EMP-011`로 획득. 사용자 확정 2026-12-05 |
 | `skylogis-web-ec2` | **SSM Session Manager 전용** (SSH 22 차단) | IAM `skylogis-web-role` | 해당 없음 (키 없음) | 앱 서비스 계정 `skylogis` (uid/gid 1500, nologin) |
 | `skylogis-gw-ec2` | SSM Session Manager | IAM `skylogis-gw-role` | 해당 없음 | WireGuard 개인키는 SSM `/skylogis/*` |
-| 배송 포털 데모 로그인 | `https://skylogis.co/login` | `partner01` | `SkyPartner2026!` | DB 비의존 데모 인증 (JAR 기본값). 포털 로그인 연동 배포 후 아래 `partner001`로 대체 (D-47) |
-| 파트너 포털 계정 (`partner_accounts`) | `https://skylogis.co/login` | `partner001` (`partner_id` 1 세종물류-001) | `SkyPartner2026!` | DB에는 bcrypt(cost 12) 해시만 저장. 5회 실패 시 `locked = 1` (D-47) |
+| 파트너 포털 계정 (`partner_accounts`) | `https://skylogis.co/login` | `partner001` (`partner_id` 1 세종물류-001) | `SkyPartner2026!` | DB에는 bcrypt(cost 12) 해시만 저장. 5회 실패 시 `locked = 1` (D-47). 해제는 DB 로컬 관리자 SQL(`onprem-servers-dc-db-api.md` §3.2.2). DB 비의존 데모 계정 `partner01`은 포털 로그인 위임 배포(D-52)로 폐기 (사용자 확정 2026-12-08) |
 | AWS 계정 | 콘솔 / CLI | `<PLACEHOLDER>` | — | Access Key 기록 금지. CI는 OIDC Role만 사용 |
 | `kali-attacker` | 로컬 | `kali` | `<미정: R-ATK>` | 공격자 머신 |
 
