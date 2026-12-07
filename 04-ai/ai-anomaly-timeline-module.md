@@ -1,6 +1,6 @@
 # AI 활용 모듈 — 온프레미스 로컬 LLM 보안분석 (SKY-AI01)
 
-> **담당:** R-AI · **코드:** `ai/` (레포 `skylogis-ai`, 장비 작업 폴더 `~/skylogis-ai/`) · **근거:** `../00-ssot/project-plan.md` §5.2 · **상태:** 노드 구축 완료, 1차 핵심 파이프라인·Guard 구현 및 단위 테스트 22/22 PASS(AI-07 PASS), LLM 호출·Streamlit 대시보드 진행 예정 (기준일 2026-12-07)
+> **담당:** R-AI · **코드:** `ai/` (레포 `skylogis-ai`, 장비 작업 폴더 `~/skylogis-ai/`) · **근거:** `../00-ssot/project-plan.md` §5.2 · **상태:** 노드 구축 및 Phase 2 전체 파이프라인·ONP-09 검증·보고서 추출·Streamlit 3탭 대시보드 구현 완료, `pytest` 52/52 PASS(개발 PC·`SKY-AI01`), AI-05·AI-07 실장비 PASS, AI-06 샘플 검증 완료(12/16 실데이터 Wazuh 대조 대기) (기준일 2026-12-07)
 > 원본 "05 로컬 LLM 보안분석 도입 세부계획서 V1.2"를 이 문서로 합쳤다. 설치 절차는 [`local-llm-setup-guide.md`](local-llm-setup-guide.md), 실측값은 [`local-llm-build-log.md`](local-llm-build-log.md).
 > 문서 작성 보조가 아니라 **분석 파이프라인에 직접 결합**한다. AI 출력은 언제나 **초안**이며, 근거 ID가 확인된 항목만 보고서에 들어간다.
 
@@ -34,7 +34,7 @@ DFIR 원시 로그에는 고객·임직원 개인정보(`shipment_recipients`, `
 | 입력 데이터 | **Wazuh `alerts.json` 단일 입력**(일별 `.json.gz` 포함), SSH/SCP로 읽기 전용 수집 | D-31 |
 | S3 증거 로그 | AI 입력에서 제외. 웹 로그는 웹 EC2 Wazuh 에이전트로 이미 들어온다. `r53-query` 등 S3 전용 증거는 보고서에 사람이 직접 인용 | D-31 |
 | 추론 엔진 | Ollama, `127.0.0.1:11434`에만 바인딩 | §7 |
-| 모델 | 주력 `skylogis-qwen3:8b`, 한국어 문서용 `skylogis-exaone:7.8b`, 보안 용어 교차 확인용 `skylogis-fsec:8b` | §7 |
+| 모델 | 2모델 역할 분리(안 B): AI-1·AI-3 주력 `skylogis-gemma4:e4b`(16K), AI-2 한국어 보고서 `skylogis-exaone:7.8b`(8K), 선택적 교차 확인(`--crosscheck`, 기본 OFF) `skylogis-fsec:8b`(8K). `settings.yaml` 1줄 무코드 전환 지원 | §7, D-48 |
 | 결과물 | Streamlit 3탭 대시보드(`127.0.0.1:8501`) + Markdown·HTML/PDF·DOCX 추출 | §8 |
 
 > **입력 범위 주의:** `alerts.json`에는 룰에 매칭된 level 3 이상 이벤트만 들어간다. 따라서 AI가 볼 수 있는 범위 = Wazuh 기본 룰 + 가시화 룰(`100090`/`100091`, audit-keys CDB)의 범위다. pfSense 단일 차단 패킷(기본 룰 `87700`, level 0)처럼 경보가 안 되는 이벤트는 AI 입력에 없다. 필요하면 R-SIEM이 level 3 가시화 자식 룰을 추가한다(`01-infra/onprem-wazuh-siem.md` §5.4).
@@ -57,8 +57,8 @@ DFIR 원시 로그에는 고객·임직원 개인정보(`shipment_recipients`, `
 | 모듈 | 이름 (적용 단계) | 수행 내용과 출력 | 우선순위 |
 | --- | --- | --- | --- |
 | **AI-1** | 클라우드·온프레미스 2-레인 상관분석 & ATT&CK 매핑 (4단계 초동·상세 분석) | `alerts.json`을 `agent.name`으로 **클라우드 레인(웹 EC2)** 과 **온프레미스 레인(PC·DC·DB·API·pfSense·Suricata)** 으로 나눠 대조한다. **실선(코드 확정)**: `request_id`(Nginx↔Spring), 원 IP `10.30.20.10`(웹↔DB·Suricata·pfSense), `shipment_recipients` 대량 SELECT↔대용량 전송, 로그 삭제(1102·에이전트 이벤트 공백). **점선(AI 가설, 사람이 승인/기각)**: `employees` 조회→`lee.jh` 사칭 피싱 표적, WinRAR→cmd/PowerShell↔C2, 4769(`0x17`, `EMP-011`·`svc_backup`) 후 크랙 공백→4624 Type 3, FIM 변경↔거래처 다운로드 증가. 캠페인 단위 ATT&CK ID 매핑 | 1순위 (패키지 2) |
-| **AI-2** | 사고 타임테이블 · 경영진 요약 · ISMS-P 미흡 통제 대조표 (4단계 보고서, 6단계 연계) | 검증된 `isms_mapping.json`(미흡 유형↔ISMS-P 통제)과 확정 집계 `facts.json`을 넣어 3종 생성: ① 사고 경위 타임테이블(AI-1 검증 JSON → Jinja2 표, 72시간 신고 시한 표기) ② 경영진 1페이지 요약(숫자 일치 가드) ③ ISMS-P 대조표(2.5 인증·권한, 2.6 접근통제, 2.7 암호화, 2.9 로그·백업, 2.10 패치 — 현황·근거 ID·개선안) | 1순위 (패키지 2) |
-| **AI-3** | 난독화 스크립트·피싱 압축·모사 파일 정적 해설 (4단계 단말·악성 파일 분석) | 기본: 다중 인코딩 JNDI 페이로드, `4104`·`-enc` 난독화 PowerShell 디코딩·해설. 확장: 피싱 압축(`2026년 12월 결산 제출 패키지.zip`)의 확장자 스푸핑 구조(CVE-2023-38831)와 내장 스크립트, 모사 파일 텍스트를 오프라인 입력받아 기능 요약·IOC·탐지 포인트 도출 | 기본 + 2순위 확장 (패키지 3) |
+| **AI-2** | 사고 타임테이블 · 경영진 요약 · ISMS-P 미흡 통제 대조표 (4단계 보고서, 6단계 연계) | 사고 타임테이블(코드/Jinja2 고정, LLM 미사용) · 경영진 5줄 요약(`E0` 집계 별칭 + 확장 라벨 Guard) · ISMS-P 17개 통제 대조표(`06-compliance` §3 정본 앵커링 + 통제별 관련 근거 사전 필터링으로 `cross_control_ref` 차단) | 1순위 (패키지 2) |
+| **AI-3** | 난독화 스크립트·피싱 압축·모사 파일 정적 해설 (4단계 단말·악성 파일 분석) | 난독화 스크립트·페이로드 정적 해설 — URL·중첩 JNDI·PowerShell `-enc` Base64 디코딩은 100% 결정론적 코드(`decode.py`) 전담, LLM은 풀린 문자열 기능 요약·원문 일치 IOC(G-06)·`detection_points` 토큰 검증 해설만 수행. 패키지 3(포렌식 CSV `dfir-*`)은 `forensics.py` 어댑터 인터페이스만 예약(4.3 이후 확장, `.E01`/`.raw` 영구 금지) | 기본 + 2순위 확장 (패키지 3) |
 
 | 패키지 | 입력 | 완성 목표 |
 | --- | --- | --- |
@@ -106,14 +106,16 @@ flowchart LR
 | 필드 | 설명 |
 | --- | --- |
 | `ts_utc` | 원본 발생 시각(UTC). Wazuh 수신 `timestamp`가 아니라 `data.win.system.systemTime`, Nginx `timestamp`, auditd epoch 등 원본 시각 |
+| `ts_source` | `original` / `wazuh` (원본 시각 파싱 성공 여부) |
 | `lane` | `cloud`(웹 EC2 에이전트) / `onprem` |
 | `host` | `agent.name` 또는 syslog 출처 |
 | `source` | `nginx` / `app` / `auditd` / `fim` / `win-security` / `sysmon` / `powershell` / `mysql` / `filterlog` / `suricata` / `hmail` / `api` / `dfir-*` |
 | `event_id`, `rule_id` | Windows 이벤트 ID, Wazuh `rule.id` |
+| `wazuh_id`, `rule_level`, `raw_text` | Wazuh 원본 추적 ID, 룰 레벨, 원문/요약 텍스트 |
 | `actor`, `process`, `parent` | 계정, 실행 파일, 부모 프로세스 |
 | `src_ip`, `dst_ip`, `dst_port` | 네트워크 정보 |
 | `object` | 파일·URI·SPN·테이블 |
-| `evidence_ref` | 원본 추적 키(필수): Wazuh `id` + `eventRecordID` / `request_id` / 파일 경로·행 |
+| `evidence_ref` | NOT NULL 필수: `wz:<id>\|evt:...`, `wz:<id>\|req:...`, `wz:<id>\|audit:...`, `wz:<id>\|fim:...`, `wz:<id>\|flow:...`, `wz:<id>` |
 
 ### 6.2 결정론적 탐지·집계 (LLM 이전)
 
@@ -124,7 +126,7 @@ flowchart LR
 | AN-03 | 지속성 흔적 (7045·4697, 예약 작업, cron) |
 | AN-04 | 빈도 급증 (4662·4769·Sysmon 11·DB 쿼리, 1분 창) |
 | AN-05 | RC4 티켓 (4769 `0x17`) |
-| AN-06 | 비정상 외부 연결, 웹 EC2 비-443 아웃바운드 |
+| AN-06 | 비정상 외부 연결(온프레미스 Suricata/filterlog·Sysmon 3). 웹 EC2 비-443 아웃바운드(VPC Flow Logs S3)는 D-31로 AI 입력 제외 → 사람이 S3 근거 직접 인용 |
 | AN-07 | 민감 파일 접근 (`skylogis_cred_access`, Sysmon 10 `lsass`) |
 | AN-08 | 무결성 변경 (FIM + 승인 해시 불일치) |
 | AN-09 | 로그 삭제 (1102·104, `skylogis_log_tamper`, 에이전트 이벤트 공백) |
@@ -132,17 +134,18 @@ flowchart LR
 
 ## 7. 모델과 Ollama 설정
 
-| 구분 | 프로필 (원본 태그) | 용도 | 실측 (`num_gpu 99`, 컨텍스트 8192) |
+| 구분 | 프로필 (원본 태그) | 용도 | 실측 (`num_gpu 99`, KV `q8_0`) |
 | --- | --- | --- | --- |
-| 주력 | `skylogis-qwen3:8b` (`qwen3:8b`) | AI-1~3 기본. JSON 스키마 강제 출력, ATT&CK 매핑, 디코딩. API는 `"think": false`, 한자 섞이면 재생성 | `100% GPU`, 35.00 tok/s |
-| 보조 1 | `skylogis-exaone:7.8b` (`exaone3.5:7.8b`) | AI-2 경영진 요약·ISMS-P 대조표의 한국어 공문서 문체 | `100% GPU`, 40.14 tok/s (짧은 응답) |
-| 보조 2 | `skylogis-fsec:8b` (`Foundation-Sec-1.1-8B-Instruct-Q4_K_M-GGUF`) | AI-1·AI-3 위협 분류, 영문 보안 용어 교차 확인. 채팅 템플릿을 넣은 Modelfile 필요 | `100% GPU`, 38.39 tok/s |
+| 주력 (AI-1·AI-3) | `skylogis-gemma4:e4b` (`gemma4:e4b`) | AI-1 2-레인 서사·점선·ATT&CK, AI-3 디코딩 후 해설 (`num_ctx 16384`) | `100% GPU`, 16K `4,789 MiB`(여유 `1,352 MiB`), 1.5~4.9s/호출, 스키마 `100%` |
+| 보고서 (AI-2) | `skylogis-exaone:7.8b` (`exaone3.5:7.8b`) | AI-2 경영진 5줄 요약·ISMS-P 17개 통제 초안 (`num_ctx 8192`, 대안 `skylogis-qwen3:8b`) | `100% GPU`, 8K `5,129 MiB`(여유 `1,012 MiB`), 띄어쓰기 `0.0`, 스키마 `100%` |
+| 교차 확인 (옵션) | `skylogis-fsec:8b` (`Foundation-Sec-1.1-8B-Instruct-Q4_K_M`) | `--crosscheck` 시 배치 최말미 1회 스왑 ATT&CK 교차 검증 (`num_ctx 8192` 고정, 기본 OFF) | `100% GPU`, 8K `5,211 MiB`(여유 `930 MiB`), 허용 밖 ID `0.0` |
 
-- 분석에는 `skylogis-*` 프로필만 쓴다(원본과 가중치 공유, 디스크 중복 없음).
-- 6GB VRAM 안에서 100% GPU 속도를 내도록 실행 중에는 모델 1개만 상주시킨다(`OLLAMA_MAX_LOADED_MODELS=1`).
+- 분석에는 `skylogis-*` 프로필만 쓴다(원본과 가중치 공유, 디스크 중복 없음; `settings.yaml` 1줄 변경으로 무코드 전환 지원, D-48).
+- 6GB VRAM 안에서 100% GPU 속도를 내도록 실행 중에는 모델 1개만 상주시킨다(`OLLAMA_MAX_LOADED_MODELS=1`). 배치 스케줄링은 Batch 1(AI-1→AI-3, 스왑 0회) → Batch 2(AI-2, 1회 스왑) → [Batch 3 `--crosscheck`, 1회 스왑] 순서를 강제하며 사건 단위 교차 스왑을 금지한다.
 - 서비스 설정: `OLLAMA_HOST=127.0.0.1:11434`, `OLLAMA_FLASH_ATTENTION=1`, `OLLAMA_KV_CACHE_TYPE=q8_0`, `OLLAMA_NUM_PARALLEL=1`, `OLLAMA_CONTEXT_LENGTH=8192`, `OLLAMA_KEEP_ALIVE=30m`.
-- Modelfile: `temperature 0.1`, `num_ctx 8192`, `num_thread 8`, **`num_gpu 99`**(없으면 32/37층만 GPU에 올라가 18% CPU로 섞임 — 실측).
-- 입력 프롬프트는 `0.7 × num_ctx`를 넘지 않게 분할한다(시스템 프롬프트 잘림 방지).
+- Modelfile: `temperature 0.1`, `num_ctx`(16384/8192), `num_thread 8`, **`num_gpu 99`**(없으면 32/37층만 GPU에 올라가 18% CPU로 섞임 — 실측). 실행 중 `/api/ps`에서 GPU 상주 `< 99%`가 감지되면 자동으로 `num_ctx=8192`로 강등한다.
+- 입력 프롬프트는 `0.7 × num_ctx`를 넘지 않게 분할하며, 2차 실측(`2.16~2.42`)을 반영해 토큰 추정 계수 `bundle.chars_per_token = 2.2`를 적용한다.
+- `qwen3.5:9b` 배제 근거: A/B/C 대조 실측(`11.0→8.0→6.0건/회`)으로 한국어 띄어쓰기 오류가 가중치/토크나이저 고유 특성으로 확정되어 기본 프로필에서 제외했다(D-48).
 - 품질 메모(실측): 모델 기억에 의존한 답은 부정확하다(예: Log4Shell 질문에 `${jndi:` 미언급). **반드시 실제 로그 원문을 번들로 주고 해석시킨다.**
 
 ## 8. Streamlit 대시보드와 보고서 추출
@@ -216,8 +219,8 @@ AI-1의 점선 가설은 Streamlit Tab 2의 승인/기각 토글로 같은 절�
 | AI-02 | 포트 노출 | `ss -tlnp`에 `127.0.0.1:11434`만 | ✅ |
 | AI-03 | 관제망 모드 + 수집 | `10.20.40.20` 설정, Wazuh SSH 접속, `alerts.json` 파싱 | ✅ (6,075건, 실패 0) |
 | AI-04 | Python 환경 | `import duckdb, streamlit, plotly, docx` OK, `pandoc --version` | ✅ |
-| AI-05 | 테스트 로그로 2-레인 JSON 생성 | AI-1 출력 JSON 스키마 통과, `evidence_ref` 100% 채움 | ⏳ |
-| AI-06 | Streamlit 3탭 구동·보고서 3종 추출 | Wazuh 화면과 대조 가능, MD·PDF·DOCX 생성 | ⏳ |
-| AI-07 | Guard 동작 | 입력에 없는 ID·숫자를 넣은 시험 출력이 제거됨 | ✅ (`pytest tests/test_guard.py` G-01~G-07 + 라벨 불일치 검사 8/8 PASS, 2026-12-07) |
+| AI-05 | 테스트 로그로 2-레인 JSON 생성 | AI-1 출력 JSON 스키마 통과, `evidence_ref` 100% 채움 | ✅ (`SKY-AI01` 단독 합성 E2E `run-20261207T074135Z.json` 실측: 16/16 호출 스키마 `100%` 통과·재시도 `0`·한자 `0`·띄어쓰기 `0`·전 호출 `100% GPU`, `events.evidence_ref` NULL `0건`, AI-1 49항목·AI-2·AI-3 `evidence_ref` `100%` 채움, `--mode real` 온라인 차단 exit `2`, 2026-12-07) |
+| AI-06 | Streamlit 3탭 구동·보고서 3종 추출 | Wazuh 화면과 대조 가능, MD·HTML/PDF·DOCX 생성 | ⏳ (샘플 E2E 실측 완료 2026-12-07: Streamlit `127.0.0.1:8501` 단독 바인딩·`/_stcore/health` `ok`, ONP-09 검증 후 MD `29,195B`·HTML `43,422B`·WeasyPrint `70.0` PDF `530,836B`(`%PDF-1.7`)·Pandoc `3.1.3` DOCX `21,218B` 4종 생성 확인; 12/16 실데이터 Wazuh 화면 대조 대기) |
+| AI-07 | Guard 동작 | 입력에 없는 ID·숫자·라벨 불일치·타 통제 별칭 오결합 제거 + G-07 과잉 삭제 0건 | ✅ (`pytest tests/test_guard.py` G-01~G-07 + 확장 라벨 불일치·ISMS-P `cross_control_ref`·AI-3 `detection_points` 검증 12/12 PASS; 전체 `pytest` 52/52 PASS — 개발 PC·`SKY-AI01`, 2026-12-07) |
 
 일정은 `../00-ssot/wbs-schedule.md` WBS 2.10·2.11·4.5.
