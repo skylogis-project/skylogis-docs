@@ -202,7 +202,7 @@ API 서버는 민감 데이터(고객 PII·파트너 로그인 자격증명)를 
 | 처리 | ① `SELECT password_hash, partner_id, locked FROM partner_accounts WHERE login_id=?` — 없으면 더미 해시로 bcrypt 1회 후 `FAILURE`(응답 시간으로 계정 열거 방지) ② `locked=1` → `LOCKED` ③ bcrypt(cost 12) 검증(72바이트 초과 비밀번호는 검증 없이 실패) 성공 → `UPDATE … SET failed_count=0, last_login_at=NOW()` → `SUCCESS` ④ 실패 → `UPDATE … SET failed_count=failed_count+1, locked=(failed_count>=5)` 한 문장(DB 원자 증가 — 동시 요청으로 잠금 우회 방지) → `FAILURE`(5회째 `LOCKED`) |
 | 응답 | JSON `{ "result": "SUCCESS\|FAILURE\|LOCKED\|ERROR" }`, `SUCCESS`일 때만 `"partner_id"` 추가(웹은 `partner_accounts`를 못 읽으므로 세션의 거래처 식별에 필요). **`password_hash`는 응답에 넣지 않는다.** 성공 시 세션 발급·쿠키(30분)는 웹이 처리(D-47) |
 | 권한 경계 | `partner_api`에는 `password_hash` 변경(`UPDATE password_hash`)·계정 생성(`INSERT`) 권한이 없다 → 비밀번호 변경·가입 기능 추가 시 별도 설계 필요 (D-52) |
-| 현재 상태 | API 구현·배포(§4 SRV-12). 포털 위임 코드(`PartnerApiClient`)는 `skylogis-cloud-portal` 브랜치 `feat/partner-api-auth`, 웹 EC2 미배포. 포털 PR 배포 전까지 웹은 DB 비의존 데모 인증(`partner01`)을 쓴다(`accounts-registry.md` §4). DB 측 `partner_api` 계정·권한은 적용 완료 |
+| 현재 상태 | API 구현·배포(§4 SRV-12). 포털 위임 코드(`PartnerApiClient`)는 `skylogis-cloud-portal` PR #5로 병합, 웹 EC2 배포(2026-12-07, JAR SHA-256 `84e0a1230aaaab0805a183c441f0a2dea42fbb923264c481d4ab8f92ff97f8af`). 포털 PR 배포 전까지 웹은 DB 비의존 데모 인증(`partner01`)을 쓴다(`accounts-registry.md` §4). DB 측 `partner_api` 계정·권한은 적용 완료 |
 | 접근 통제 | 네트워크: 웹 EC2만 / 애플리케이션 인증: `customer_api`와 동일하게 내부 API 키 헤더 검토 |
 
 ### 3.3 로깅·감사
@@ -233,4 +233,4 @@ API 서버는 민감 데이터(고객 PII·파트너 로그인 자격증명)를 
 | SRV-09 | API: auditd 규칙 등록 (`main:app` 전환 후 `customer_api.py`·`partner_auth.py`·`main.py`·`api.env`) | `auditctl -l`에 `skylogis_api_change` 3건 + `skylogis_api_cred` 1건 | ✅ (사용자 배포 2026-12-07, 4줄 등록 확인) |
 | SRV-10 | 세 서버 Wazuh 에이전트 | `Active` + 시험 이벤트 수신 | 🔄 |
 | SRV-11 | 기준선 보존 | VM 스냅샷 3개 ID, `mysqldump` 백업 + SHA-256 | ⏳ |
-| SRV-12 | API: `curl -X POST http://10.20.30.30:5000/api/partner/auth` (D-52) | `partner001`→`{"result":"SUCCESS"}`, 오답→`FAILURE`, 5회→`LOCKED` | 🔄 (사용자 배포 2026-12-07: `partner001`→SUCCESS·`__smoketest__`→FAILURE 확인, LOCKED(5회) 미시험) |
+| SRV-12 | API: `curl -X POST http://10.20.30.30:5000/api/partner/auth` (D-52) | `partner001`→`{"result":"SUCCESS","partner_id":1}`, 오답→`FAILURE`, 5회→`LOCKED` | ✅ (2026-12-07, 웹 EC2에서 실측: `partner001`→`{"result":"SUCCESS","partner_id":1}`, 오답 5회 **동시** 요청 → `FAILURE` 4 + `LOCKED` 1(원자 증가 확인), 잠금 후 정답→`LOCKED`, 포털 `/login` 성공→`/partner` 200·잠금 안내 표시. 시험 후 `partner001` 잠금 해제 필요) |
