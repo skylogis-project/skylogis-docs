@@ -229,7 +229,8 @@ API 서버는 민감 데이터(고객 PII·파트너 로그인 자격증명)를 
 | SRV-05 | DB: 시드 검수 ⑤ | 36,774행, `inconsistent_shipments = 0`, 담당자 미배정·뷰 밖 담당자 0 (D-47) | 🔄 |
 | SRV-06 | DB: `webapp_user`로 `shipment_recipients` 조회 | `ERROR 1142` | ⏳ |
 | SRV-07 | DB: `general_log`에 웹 EC2 쿼리 | 클라이언트 `10.30.20.10`, 계정 `webapp_user` | ⏳ |
-| SRV-08 | API: 로컬·웹 EC2에서 `curl -i http://10.20.30.30:5000/api/customer/1` | `501` + `api.log` 기록 | 🔄 (로컬 실행 옵션 수정 후 재시험) |
-| SRV-09 | API: auditd 규칙 등록 | `auditctl -l`에 `skylogis_api_change` | ⚠️ (첫 옵션 `w` 오타) |
+| SRV-08 | API: 로컬·웹 EC2에서 `curl -i http://10.20.30.30:5000/api/customer/1` | `200` + 수취인 JSON (DB 연동 후; 미연동 시 `501`) + `api.log` 기록 | ✅ (사용자 배포 2026-12-07, `customer HTTP 200`) |
+| SRV-09 | API: auditd 규칙 등록 (`main:app` 전환 후 `customer_api.py`·`partner_auth.py`·`main.py`·`api.env`) | `auditctl -l`에 `skylogis_api_change` 3건 + `skylogis_api_cred` 1건 | ✅ (사용자 배포 2026-12-07, 4줄 등록 확인) |
 | SRV-10 | 세 서버 Wazuh 에이전트 | `Active` + 시험 이벤트 수신 | 🔄 |
 | SRV-11 | 기준선 보존 | VM 스냅샷 3개 ID, `mysqldump` 백업 + SHA-256 | ⏳ |
+| SRV-12 | API: `curl -X POST http://10.20.30.30:5000/api/partner/auth` (D-52) | `partner001`→`{"result":"SUCCESS"}`, 오답→`FAILURE`, 5회→`LOCKED` | 🔄 (사용자 배포 2026-12-07: `partner001`→SUCCESS·`__smoketest__`→FAILURE 확인, LOCKED(5회) 미시험) |
