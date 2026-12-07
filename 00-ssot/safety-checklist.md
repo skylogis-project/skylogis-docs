@@ -53,7 +53,7 @@ sequenceDiagram
 | 5 | 전 자산 시각 오프셋 `< 1s` (UTC) | `hosts-and-network.md` §7 | R-SIEM | ☐ |
 | 6 | Wazuh 에이전트 전부 `Active` | `/var/ossec/bin/agent_control -l` | R-SIEM | ☐ |
 | 7 | 공격 수행일: 룰 상태(OFF/ON) 확인 및 기록 | `05-remediation/verification-off-vs-on.md` §2 | R-ATK | ☐ |
-| 8 | 공격 수행일: `termination_protection = true` (web), VM 스냅샷·DB 백업 확보 | 테라폼 `plan`, VMware 스냅샷 목록 | R-AWS (VM 스냅샷·DB 백업은 노트북 A 운영자) | ☐ |
+| 8 | `termination_protection = true` (web, 12/07부터 상시 적용 D-42) 유지 확인 + 공격 수행일: VM 스냅샷·DB 백업 확보 | `aws ec2 describe-instance-attribute --attribute disableApiTermination`, VMware 스냅샷 목록 | R-AWS (VM 스냅샷·DB 백업은 노트북 A 운영자) | ☐ |
 
 ## 3. 세션 종료 점검
 

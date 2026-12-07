@@ -207,7 +207,7 @@ flowchart LR
 | 양식 파일 | `/var/www/skylogis/downloads/skylogis_waybill_form.zip` 배치, 기준선 권한, SHA-256을 `03-dfir/integrity-wateringhole.md` §2와 DB `portal_downloads.sha256`에 기록 |
 | 상시 가동 | 12/28 해체까지 `gw`·`web`·ALB·C2 중지·destroy 없음, 변경은 CI `apply`로만(D-42·D-43). `web`·`gw`는 `ignore_changes = [ami, user_data]`라 apply로 교체되지 않고, `gw`는 WG 공개키·포트 변경 때만 교체. 재기동이 필요하면 `gw` → SSM Online → WG 핸드셰이크 → `web` 순서 |
 | GW 장애 | `terraform apply -replace=aws_instance.gw` (독립 ENI·EIP 유지, 3~5분) |
-| 공격 직전 | `termination_protection = true`, 전 자산 시각 오프셋 기록 |
+| 공격 직전 | `termination_protection = true` 유지 확인(12/07부터 상시 적용), 전 자산 시각 오프셋 기록 |
 | 증거 보존 | `sudo sync` → EBS 스냅샷 → `State == completed` → `chain_of_custody.csv` S3 업로드 → `auditctl -s`(`lost 0`)·OOM·buffer 경고 0건 확인 |
 | 원복 | 스냅샷 `completed` 확인 후에만 `create-replace-root-volume-task` → `succeeded` → `terraform apply -refresh-only` → Wazuh `rids` 점검 |
 | 해체 | `00-ssot/safety-checklist.md` §5 |
