@@ -68,3 +68,13 @@ SELECT 'webapp_user shipment_recipients access (expect 0)' AS chk,
 FROM information_schema.TABLE_PRIVILEGES
 WHERE GRANTEE LIKE "'webapp_user'%"
   AND TABLE_NAME = 'shipment_recipients';
+
+-- 9. Partner → employee assignment (expect 34/34/33/33/33/33, 물류운영팀 EMP-001~006)
+SELECT '=== Partner Assignment ===' AS '';
+SELECT assigned_employee_no, COUNT(*) AS cnt
+FROM partners
+GROUP BY assigned_employee_no
+ORDER BY assigned_employee_no;
+
+SELECT 'unassigned_partners (expect 0)' AS chk, COUNT(*) AS cnt
+FROM partners WHERE assigned_employee_no IS NULL;

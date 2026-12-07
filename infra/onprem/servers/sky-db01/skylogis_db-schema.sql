@@ -17,7 +17,8 @@ CREATE TABLE partners (
   partner_name    VARCHAR(100) NOT NULL,
   partner_type    ENUM('SHIPPER','CARRIER','BROKER') NOT NULL,
   contract_status ENUM('ACTIVE','SUSPENDED','TERMINATED') NOT NULL DEFAULT 'ACTIVE',
-  contracted_at   DATE NOT NULL
+  contracted_at   DATE NOT NULL,
+  assigned_employee_no VARCHAR(10)   -- 담당 물류운영팀 직원. FK는 employees 생성 후 파일 끝에서 추가
 ) ENGINE=InnoDB;
 
 -- -------------------------------------------------------
@@ -113,3 +114,12 @@ CREATE TABLE employees (
   work_email    VARCHAR(100) NOT NULL UNIQUE,
   extension_no  VARCHAR(10)  NOT NULL
 ) ENGINE=InnoDB;
+
+-- -------------------------------------------------------
+-- FK: partners.assigned_employee_no -> employees.employee_no
+-- employees 생성 뒤에 추가한다 (partners가 먼저 생성되므로 inline 불가).
+-- 거래처 화면에 담당자 정보를 표시하기 위한 참조 → webapp_user의 employees SELECT 정당화.
+-- -------------------------------------------------------
+ALTER TABLE partners
+  ADD CONSTRAINT fk_emp
+  FOREIGN KEY (assigned_employee_no) REFERENCES employees(employee_no);

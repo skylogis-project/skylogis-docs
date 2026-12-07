@@ -104,7 +104,7 @@ log_error           = /var/log/mysql/error.log
 
 | 테이블 | 행 수 | 주요 컬럼 | 비고 |
 | --- | --- | --- | --- |
-| `partners` | 200 | `partner_id`, `partner_code`, `partner_name`, `partner_type`, `contract_status`, `contracted_at` | |
+| `partners` | 200 | `partner_id`, `partner_code`, `partner_name`, `partner_type`, `contract_status`, `contracted_at`, `assigned_employee_no`(FK→`employees`) | 담당 물류운영팀 직원(EMP-001~006) 배정 → `employees` 참조 근거 |
 | `partner_contacts` | 300 | `contact_id`, `partner_id`, `contact_name`, `department`, `email`(@example.com), `phone`(TEST-C-), `is_primary` | 거래처 담당자 개인정보 |
 | `logistics_centers` | 2 | `center_id`, `center_code`(ICN01/EUM02), `center_name`, `region` | |
 | `shipments` | 5,000 | `shipment_id`, `tracking_no`(`SL-202612-000001`~), `partner_id`, `origin_center_id`, `service_type`, `current_status`, `accepted_at`, `delivered_at` | |

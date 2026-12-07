@@ -100,7 +100,7 @@ BEGIN
 
   -- ---- partners (200) ----
   WHILE i <= 200 DO
-    INSERT INTO partners (partner_code, partner_name, partner_type, contract_status, contracted_at)
+    INSERT INTO partners (partner_code, partner_name, partner_type, contract_status, contracted_at, assigned_employee_no)
     VALUES (
       CONCAT('PT-', LPAD(i, 4, '0')),
       CONCAT(ELT(1 + (i % 5), '한빛','세종','드림','글로벌','스카이'),
@@ -108,7 +108,8 @@ BEGIN
              '-', LPAD(i, 3, '0')),
       ELT(1 + (i % 3), 'SHIPPER', 'CARRIER', 'BROKER'),
       IF(i <= 180, 'ACTIVE', IF(i <= 190, 'SUSPENDED', 'TERMINATED')),
-      DATE_SUB('2026-12-01', INTERVAL (30 + FLOOR(RAND() * 1065)) DAY)
+      DATE_SUB('2026-12-01', INTERVAL (30 + FLOOR(RAND() * 1065)) DAY),
+      CONCAT('EMP-', LPAD(1 + ((i - 1) % 6), 3, '0'))  -- 물류운영팀 EMP-001~006 라운드로빈 (34/34/33/33/33/33)
     );
     SET i = i + 1;
   END WHILE;
