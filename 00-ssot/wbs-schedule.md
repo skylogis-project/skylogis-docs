@@ -121,7 +121,7 @@
 | 3.5 | 5단계 유출·랜섬웨어 모사·안티포렌식 | R-ATK | 심수용 | 구건호, 최락영 | 12/16 | 3.4 | `stage5-exfil-skylock.md` | ⏳ |
 | 3.6 | 공격 행위 UTC 기록·OFF 화면 캡처·로그 발생 확인 | R-ATK | 심수용 | 최락영 (Wazuh 수신 확인) | 12/14–12/16 | 각 단계 | `killchain-overview.md` §5, `assets/attack-off/` | ⏳ |
 | **4** | **사고 대응 및 분석** | | | | 12/16–12/21 | | | |
-| 4.1 | 초동대응·증거 수집 (자산 운영자별), 증거 대장 | R-DFIR | 최락영 | 심수용, 구건호 | 12/16–12/17 | 3.5 | `03-dfir/triage-and-wazuh-logs.md` | ⏳ |
+| 4.1 | 초동대응·증거 수집 (자산 운영자별), 증거 대장 | R-DFIR | 최락영 | 심수용, 구건호 | 12/16–12/17 | 3.5 | [`03-dfir/triage-and-wazuh-logs.md`](../03-dfir/triage-and-wazuh-logs.md) | ⏳ (12/07 수집기 사전 시험: PC·DC·API, 수정 및 결과는 §2.2. 본 수집은 일정대로 대기) |
 | 4.2 | Wazuh 로그 상관분석·ATT&CK 매핑 | R-DFIR | 최락영 | 구건호 (공동) | 12/17–12/18 | 4.1 | 동일 | ⏳ |
 | 4.3 | 메모리(Vol3)·디스크(EZ Tools)·피싱 압축 분석 | R-DFIR | 최락영 | — | 12/17–12/18 | 4.1 | `memory-vol3-and-disk-eztools.md` | ⏳ |
 | 4.4 | 웹 EC2 디스크·워터링홀 무결성 / 결산 파일 오염 | R-DFIR | 구건호 | 심수용 (결산 파일) | 12/17–12/18 | 4.1 | `integrity-wateringhole.md` | ⏳ |

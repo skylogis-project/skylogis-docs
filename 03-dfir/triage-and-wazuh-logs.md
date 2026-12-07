@@ -1,6 +1,6 @@
 # 초동대응 · 증거 수집 · Wazuh 로그 상관분석
 
-> **담당:** R-DFIR (증거 수집은 자산 운영자별, 로그 상관분석은 R-DFIR 정·부 공동 — `wbs-schedule.md` §1.4) · **코드:** `dfir/triage/` (`collect-evidence.ps1`, `evidence-hashes.sha256`), `dfir/wazuh-logs/` (`correlation-queries.md`, `sample-alerts/`) · **근거:** `../00-ssot/project-plan.md` §4(4단계)·§5.1
+> **담당:** R-DFIR (증거 수집은 자산 운영자별, 로그 상관분석은 R-DFIR 정·부 공동 — `wbs-schedule.md` §1.4) · **코드:** `dfir/triage/` (통합 예정), `dfir/wazuh-logs/` (`correlation-queries.md`, `sample-alerts/`), 현재 실행본은 `windows-ir-collector/Invoke-IRCollect.ps1`·`linux-ir-collector/collect-ir.sh` · **근거:** `../00-ssot/project-plan.md` §4(4단계)·§5.1, 수집기 커밋·VM 시험 기록(§2.2) · **상태:** Windows·Linux 수집기 수정 및 PC·DC·API 사전 시험, PC·API 수정본 재시험은 운영자 확인 (기준일 2026-12-07)
 > 분석팀은 공격 기록(`02-attack/` 실행 로그)을 보지 않고 증거만으로 침입 경로를 재구성한다. 공격 기록은 분석 완료 후 대조용이다.
 
 ## 1. 초동대응 절차
@@ -32,22 +32,75 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- |
 | E1 | `SKY-PC01` | 메모리 | VMware 스냅샷(메모리 포함) → `.vmem`·`.vmsn` 복사 | 노트북 A 운영자 | Volatility 3 |
 | E2 | `SKY-DC01` | 메모리 | 동일 | 노트북 A 운영자 | LSASS·PtH 흔적 |
-| E3 | `SKY-PC01`, `SKY-DC01` | 네트워크·프로세스 상태 | `netstat -ano`, `tasklist /v`, `Get-Process` (스냅샷 직후) | 노트북 A 운영자 | 수집 명령 자체를 기록 |
+| E3 | `SKY-PC01`, `SKY-DC01` | 네트워크·프로세스 상태 | 스냅샷 직후 Windows 수집기(§2.1)의 `netstat -ano`, `tasklist /v`, `Get-Process` | 노트북 A 운영자 | 수집 명령 자체를 기록 |
 | E4 | 웹 EC2 | 휘발성 (선택) | SSM으로 `ps auxf`, `ss -tanp`, `/proc/<pid>/` 요약 | R-AWS | CloudTrail에 방어자 행위로 남음 |
 | E5 | 웹 EC2 | 디스크 | `sudo sync` → EBS 스냅샷 → `State == completed` → `chain_of_custody.csv` S3 업로드 | R-AWS | 완료 전 원복 금지 |
-| E6 | `SKY-PC01`, `SKY-DC01` | 디스크 | VM 종료 후 `.vmdk` 복제, 또는 KAPE 타깃 수집 (`$MFT`, `$J`, Prefetch, Amcache, EVTX, 레지스트리 하이브, 사용자 폴더) | 노트북 A 운영자 | EZ Tools |
-| E7 | `SKY-DB01`, `SKY-API01` | 로그·디스크 | `general.log`, `auth.log`, `audit.log`, `api.log` 복사 + VM 스냅샷 | 노트북 A 운영자 | |
+| E6 | `SKY-PC01`, `SKY-DC01` | 디스크 | Windows 수집기 또는 KAPE 타깃 수집 (`$MFT`, `$J`, Prefetch, Amcache, EVTX, 레지스트리 하이브, 사용자 폴더). 전체 디스크가 필요하면 VM 종료 후 `.vmdk` 별도 복제 | 노트북 A 운영자 | EZ Tools |
+| E7 | `SKY-DB01`, `SKY-API01` | 로그·디스크 | Linux 수집기(§2.1) `db`·`api` 프로필로 서비스·시스템 로그 확보 + VM 스냅샷 | 노트북 A 운영자 | |
 | E8 | `SKY-FW01` | 경계 로그 | `filterlog` 원본, Suricata `eve.json` (인터페이스별), 설정 백업 | 노트북 A 운영자 | |
 | E9 | `SKY-SIEM01` | 중앙 로그 | `alerts.json`, `archives.json` 해당 기간 분할 + 인덱스 스냅샷(선택) | 노트북 B 운영자 | 원본 삭제된 로그의 사본 |
 | E10 | AWS S3 | 클라우드 로그 | `alb-access/`, `alb-conn/`, `vpc-flow-web/`, `vpc-flow-gw/`, `r53-query/`, `cloudtrail/` 기간 다운로드 | R-AWS | |
 | E11 | 메일 | 피싱 원문 | hMailServer 로그 + 수신 메일 `.eml` + 첨부 `.zip` (격리 보관) | 노트북 A 운영자 | 악성 파일 분석 |
 | E12 | 포털·결산 파일 | 변조본 | 변조 `skylogis_waybill_form.zip`, 오염 결산 파일 사본 | R-AWS (결산 파일은 노트북 A 운영자) | 무결성 분석 |
 
+### 2.1 VM 수집기 실행과 산출물
+
+VM을 실행하는 호스트 PC에서 수집기 저장소를 `git pull --ff-only`로 갱신하고 `git log -1 --oneline`으로 실행할 커밋을 기록한다. 이번 시험에 사용한 버전과 수정 커밋은 §2.2에 있다. VMware에 도구용 `IR-Tools`를 읽기 전용으로, 결과용 `IR-Windows-Evidence`·`IR-Linux-Evidence`를 해당 VM에서 쓰기 가능하게 연결한다. 명령의 `CaseId`/`--case`에는 사건 또는 시험 ID를 넣고 재시험에는 새 ID를 사용한다.
+
+| 자산 | 프로필·모드 | 수집 범위 |
+| --- | --- | --- |
+| `SKY-PC01` | Windows `PC` | 프로세스·네트워크, EVTX, NTFS 메타데이터, Amcache·Prefetch, 시스템·사용자 하이브 및 사용자별 Thunderbird·Downloads·Documents·Temp |
+| `SKY-DC01` | Windows `DC` | 공통 Windows 증거에 Directory Service EVTX, hMailServer 로그·메일 저장소, `Finance` 공유 추가. hMailServer 대상은 VM의 `LogFolder`·`DataFolder`로 확인했으며 `Finance`는 실행 시 공유 경로 조회 |
+| `SKY-DB01`, `SKY-API01` | Linux `db`, `api` | `initial`로 휘발성·기본 시스템 자료 확보, `in-depth`로 서비스·시스템 로그와 최근 변경 파일 조사 |
+| `SKY-SIEM01` | Linux `siem` | 관제 VM 자체의 수집. E9 중앙 수신 로그 보존도 수행 |
+| `SKY-FW01` | E8 경계 로그 절차 | pfSense·Suricata 로그 및 설정 백업 |
+
+Windows는 E1·E2의 메모리 포함 스냅샷을 별도로 확보한 뒤 관리자 64비트 Windows PowerShell 5.1에서 실행한다. 아래 예시는 `SKY-PC01`용이며 DC에서는 `-Profile DC`와 해당 사건 또는 시험 ID를 쓴다. `Test-Path`가 `True`를 반환하면 다음 줄부터 실행한다.
+
+```powershell
+$repo = '\\vmware-host\Shared Folders\IR-Tools\windows-ir-collector'
+$out = '\\vmware-host\Shared Folders\IR-Windows-Evidence'
+Test-Path "$repo\Invoke-IRCollect.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$repo\Invoke-IRCollect.ps1" -Profile PC -CaseId LAB-PC-002 -Operator tester -OutputPath $out
+$LASTEXITCODE
+```
+
+Linux는 `/mnt/hgfs`에 공유가 마운트된 Ubuntu 24.04 게스트에서 실행한다. Windows 호스트에서도 저장소의 LF 줄바꿈 설정을 따르는 체크아웃을 공유한다. 아래는 `SKY-API01`의 In-depth 예시다. DB·SIEM에는 표의 각 프로필을 선택한다.
+
+```bash
+cd /mnt/hgfs/IR-Tools/linux-ir-collector
+sudo bash ./collect-ir.sh --profile api --mode in-depth --no-memdump --days 7 \
+  --output-dir /mnt/hgfs/IR-Linux-Evidence --media hgfs \
+  --case API-D-002 --operator tester --summary test
+echo $?
+```
+
+- 두 수집기의 최종 종료 코드는 `0=COMPLETE`, `2=PARTIAL`, `1=FAILED`다. Windows는 콘솔의 `OverallStatus`와 `80_report/summary.txt`·`collection_log.csv`, Linux는 `status.txt`와 압축본 내부 `results.tsv`·`09_logs/required_logs.tsv`를 확인한다. Windows 요약은 해시 생성 전 상태를 담으므로 마지막 콘솔 상태·종료 코드도 함께 확인한다.
+- Windows의 `80_report/evidence_hashes.csv`는 수집 사본의 크기와 SHA-256 대장이다. 결과 폴더 전체를 대상으로 준비 호스트에서 `tests/Verify-Evidence.ps1 -Root <결과 폴더>`를 실행한다. MOTW는 `Zone.Identifier`를 별도 파일로 보존하며 `23_scenario_artifacts/scenario_files.csv`의 `SourcePath`·`ZoneIdentifierFile`로 대응한다.
+- Linux는 출력 폴더에서 생성된 `.tar.gz.sha256`을 `sha256sum -c`에 넘겨 압축본을 확인한다. 분석 사본으로 압축을 푼 뒤 내부 `SHA256SUMS`와 `evidence.tsv`의 파일 크기·해시를 대조한다. 필수 증거 확보 여부와 해시 일치 여부를 각각 증거 대장에 남긴다.
+
+### 2.2 수집기 수정 및 사전 시험 (2026-12-07)
+
+| 수집기 | 적용 커밋 | 반영 내용 |
+| --- | --- | --- |
+| Windows `1.2.2-skylogis` | `6193b21`, `29ddea1`, `2783560`, `ffb3b74`, `5755b8c`, `4518261` | PC·DC 프로필 추가. 필수 증거를 원본·사용자별 산출물로 판정하고 전체 종료 상태를 구분. 확인된 시스템 경로와 전체 채널 로그 중심으로 수집. PowerShell 5.1 여유 공간 검사, 정상 빈 ARP 값 및 MOTW 스트림 부재 처리 보완. 긴 MOTW 경로는 짧은 파일명으로 저장하고 개별 오류 후에도 나머지 파일을 수집 |
+| Linux `5.2.3` | `ebc432c`, `6a53771`, `8846f5b`, `2904233` | 역할별 필수 로그와 파일 목록·대장 분리. HGFS의 임시 `.fuse_hidden*` 파일을 패키징에서 제외하고 사전 점검한 GNU tar 사용. 상세 조사에서 도구 출처를 항목 단위로 기록. In-depth 기본 후보·상세 목록 한도 10,000개 및 상세 조사 600초 적용. 한도 초과는 `PARTIAL`로 기록 |
+
+| 자산·시험 | 결과 | 확인 근거 |
+| --- | --- | --- |
+| `SKY-DC01` `LAB-DC-003` (`1.2.1-skylogis`) | `COMPLETE/0`, 필수 증거 확보 | 최종 출력·요약 및 결과 ZIP 대조. 해시 대상 113개 크기·SHA-256 일치, EVTX 13개, 레지스트리·Amcache·MFT, hMailServer 로그·메일 및 Finance 사본 확인. 대상 MOTW 4건은 `ABSENT` |
+| `SKY-PC01` `LAB-PC-001` (`1.2.1-skylogis`) | `PARTIAL/2`, 필수 항목 확보 | 결과 ZIP의 해시 대상 531개 일치, Prefetch 185개와 Thunderbird 파일 57개 확인. Thunderbird는 MOTW 폴더 생성 오류로 중단. 미로드 사용자 하이브의 실시간 조회 및 Documents 재분석 지점 제외도 `PARTIAL`로 기록 |
+| `SKY-API01` `API-I-03` Initial (`5.2.2`) | `COMPLETE`, 실패 0건, 18초 | 결과 압축본 해시, 내부 42개 해시 및 증거 대장 38건 대조 |
+| `SKY-API01` `API-D-001` In-depth (`5.2.2`) | `PARTIAL`, 240초, 실패 2건 | 후보 1,000개 상한·상세 조사 시간 초과 확인. API·인증·감사 필수 로그 확보. 압축본 해시, 내부 88개 해시 및 증거 대장 확보 141건 대조 |
+| `SKY-PC01`·`SKY-API01` 수정본 재시험 | 운영자 정상 동작 보고 | 2026-12-07 운영자 응답. 해당 재시험의 종료 코드·산출물·해시 독립 대조는 미확인 |
+
+개발 환경에서 Windows 구문·인코딩과 회귀 검사 144개, Linux 모의 수집·패키징·해시·종료 코드 및 1,101개 파일 상세 목록 시험을 확인했다. 운영자 VM 시험과 별도 기록이다. DB·SIEM 개별 프로필 시험, 실제 MOTW 스트림이 있는 파일의 수집, 대용량 USN·긴 경로·공간 부족의 별도 인수 시험은 증빙 확인 대기다.
+
 ## 3. 증거 관리 (Chain of Custody)
 
 - 증거 ID: `EV-<YYYYMMDD>-<자산>-<순번>` (예: `EV-20261216-PC01-001`)
 - 대용량 원본(`.vmem`, `.vmdk`, `.raw`, `.pcap`, `.evtx`, `.zip`)은 **Git에 올리지 않는다**(`.gitignore`). 팀 합의 증거 보관소(외장 드라이브 등)에 두고, 레포에는 해시 대장만 둔다.
-- 사본에서만 분석하고, 원본 해시를 수집 직후와 분석 전에 두 번 대조한다.
+- 사본에서만 분석한다. 라이브 수집은 확보한 파일의 SHA-256을 수집 직후 대장에 기록하고 분석 전에 사본과 대조한다. 별도로 취득한 원본 이미지는 수집 직후 해시를 기록하고 분석 전에 원본 해시와 사본을 재대조한다. VM·EBS 스냅샷 식별자는 해당 증거 항목에 함께 기록한다.
 
 | 증거 ID | 자산 | 종류 | 원본 경로 / 식별자 | 수집 UTC | 수집자 | SHA-256 | 보관 위치 |
 | --- | --- | --- | --- | --- | --- | --- | --- |

@@ -78,7 +78,7 @@ flowchart LR
 | | `onprem-servers-dc-db-api.md` | DC(AD·메일)·DB(스키마·권한)·API 서버 | R-WIN, R-DB |
 | | `onprem-wazuh-siem.md` | Wazuh 수집·보관·가시화·룰 ID 체계 | R-SIEM |
 | `02-attack/` | `killchain-overview.md` + `stage1~5` | 5단계 킬체인 절차·증거·OFF/ON 기대 결과 | R-ATK |
-| `03-dfir/` | `triage-and-wazuh-logs.md` | 초동대응·증거 수집·상관분석 쿼리 | R-DFIR |
+| `03-dfir/` | [`triage-and-wazuh-logs.md`](03-dfir/triage-and-wazuh-logs.md) | 초동대응·Windows/Linux 수집기 실행 및 사전 시험·상관분석 쿼리 | R-DFIR |
 | | `memory-vol3-and-disk-eztools.md` | 메모리·디스크·악성 파일 분석 | R-DFIR |
 | | `integrity-wateringhole.md` | 승인 원본 해시·피해 다운로드 산정·복구 검증 | R-DFIR (실무 R-AWS·R-WIN 담당자) |
 | | `master-timeline-ioc.md` | UTC 타임라인·IOC·근본 원인 | R-DFIR |
