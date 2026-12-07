@@ -1,5 +1,5 @@
 -- verify.sql — SKY-DB01 skylogis_db post-seed verification
--- Expected: row counts match, inconsistent_shipments = 0, dept breakdown 6/5/3/3/3
+-- Expected: row counts match (36,774), inconsistent_shipments = 0, dept breakdown 6/5/3/3/3
 
 USE skylogis_db;
 
@@ -12,7 +12,8 @@ UNION ALL SELECT 'shipments',          COUNT(*), 5000  FROM shipments
 UNION ALL SELECT 'shipment_recipients',COUNT(*), 5000  FROM shipment_recipients
 UNION ALL SELECT 'shipment_events',    COUNT(*), 26250 FROM shipment_events
 UNION ALL SELECT 'portal_downloads',   COUNT(*), 1     FROM portal_downloads
-UNION ALL SELECT 'employees',          COUNT(*), 20    FROM employees;
+UNION ALL SELECT 'employees',          COUNT(*), 20    FROM employees
+UNION ALL SELECT 'partner_accounts',   COUNT(*), 1     FROM partner_accounts;
 
 -- 2. Consistency: every shipment has a matching recipient
 SELECT '=== Consistency ===' AS '';
@@ -78,3 +79,23 @@ ORDER BY assigned_employee_no;
 
 SELECT 'unassigned_partners (expect 0)' AS chk, COUNT(*) AS cnt
 FROM partners WHERE assigned_employee_no IS NULL;
+
+-- 10. v_partner_manager: 물류운영팀 6명, 모든 거래처 담당자가 뷰에 있어야 함 (D-47)
+SELECT '=== Partner Manager View ===' AS '';
+SELECT 'v_partner_manager rows (expect 6)' AS chk, COUNT(*) AS cnt FROM v_partner_manager;
+
+SELECT 'partners whose manager is not in view (expect 0)' AS chk, COUNT(*) AS cnt
+FROM partners p
+LEFT JOIN v_partner_manager v ON v.employee_no = p.assigned_employee_no
+WHERE v.employee_no IS NULL;
+
+-- 11. webapp_user 포털 권한 (D-47): 뷰 SELECT 1, partner_accounts UPDATE 열 3개
+SELECT 'webapp_user v_partner_manager SELECT (expect 1)' AS chk, COUNT(*) AS cnt
+FROM information_schema.TABLE_PRIVILEGES
+WHERE GRANTEE LIKE "'webapp_user'%"
+  AND TABLE_NAME = 'v_partner_manager' AND PRIVILEGE_TYPE = 'SELECT';
+
+SELECT 'webapp_user partner_accounts UPDATE columns (expect 3)' AS chk, COUNT(*) AS cnt
+FROM information_schema.COLUMN_PRIVILEGES
+WHERE GRANTEE LIKE "'webapp_user'%"
+  AND TABLE_NAME = 'partner_accounts' AND PRIVILEGE_TYPE = 'UPDATE';

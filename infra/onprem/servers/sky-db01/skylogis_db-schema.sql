@@ -1,5 +1,5 @@
 -- skylogis_db-schema.sql
--- Sky Logis DB schema: 8 tables
+-- Sky Logis DB schema: 9 tables + 1 view (v_partner_manager) — D-47
 -- Target: MariaDB 10.11.14 / Ubuntu 24.04 (SKY-DB01)
 
 CREATE DATABASE IF NOT EXISTS skylogis_db
@@ -116,10 +116,34 @@ CREATE TABLE employees (
 ) ENGINE=InnoDB;
 
 -- -------------------------------------------------------
+-- 9. partner_accounts (1) — 파트너 포털 로그인 계정 (D-47)
+-- 비밀번호는 bcrypt(cost 12) 해시만 저장. 평문은 accounts-registry.md §4
+-- -------------------------------------------------------
+CREATE TABLE partner_accounts (
+  login_id      VARCHAR(30)  PRIMARY KEY,
+  password_hash CHAR(60) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  partner_id    INT UNSIGNED NOT NULL,
+  failed_count  TINYINT UNSIGNED NOT NULL DEFAULT 0,  -- 연속 실패, 성공 시 0
+  locked        TINYINT(1)   NOT NULL DEFAULT 0,        -- 5회 실패 시 1
+  last_login_at DATETIME,                               -- UTC
+  FOREIGN KEY (partner_id) REFERENCES partners(partner_id)
+) ENGINE=InnoDB;
+
+-- -------------------------------------------------------
 -- FK: partners.assigned_employee_no -> employees.employee_no
 -- employees 생성 뒤에 추가한다 (partners가 먼저 생성되므로 inline 불가).
--- 거래처 화면에 담당자 정보를 표시하기 위한 참조 → webapp_user의 employees SELECT 정당화.
+-- 거래처 화면의 담당 직원 표시용 참조. 포털은 아래 뷰로만 읽는다 (D-47).
 -- -------------------------------------------------------
 ALTER TABLE partners
   ADD CONSTRAINT fk_emp
   FOREIGN KEY (assigned_employee_no) REFERENCES employees(employee_no);
+
+-- -------------------------------------------------------
+-- View: v_partner_manager — 포털 담당자 표시용, 물류운영팀만 (D-47)
+-- 포털은 employees 대신 이 뷰만 조회한다. webapp_user의 employees SELECT는
+-- "뷰 전환 후 회수 누락" 권한으로 남겨 둔 1단계 취약점이다 (5단계에 회수).
+-- -------------------------------------------------------
+CREATE DEFINER = 'root'@'localhost' SQL SECURITY DEFINER VIEW v_partner_manager AS
+  SELECT employee_no, employee_name, work_email, extension_no
+  FROM employees
+  WHERE department = '물류운영팀';
