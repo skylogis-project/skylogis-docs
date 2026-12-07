@@ -177,6 +177,10 @@ FLUSH PRIVILEGES;
 
 ### 3.2 API 명세
 
+API 서버는 민감 데이터(고객 PII·파트너 로그인 자격증명)를 웹에서 분리해 전담한다. 두 엔드포인트 모두 네트워크로는 웹 EC2(`10.30.20.10`)만 접근할 수 있다(F-04/G2 `:5000`).
+
+#### 3.2.1 고객 수취인 조회 (`customer_api`, D-23)
+
 | 항목 | 값 |
 | --- | --- |
 | 메서드 / 경로 | `GET /api/customer/{id}` |
@@ -185,6 +189,21 @@ FLUSH PRIVILEGES;
 | 연동 후 | 수취인 이름·마스킹된 전화번호·주소 JSON. 요청자 인가(예: 내부 API 키 헤더) 추가 |
 | 포털이 읽는 응답 키 | `recipient_name`, `recipient_phone`, `address_line1` (`shipment_recipients` 열 이름과 같음). 포털은 받은 값을 한 번 더 마스킹해 표시하고, `501`·연결 실패 시 "수취인 정보 조회 불가"로 표시한 뒤 배송 조회는 계속한다 |
 | 접근 통제 | 네트워크: 웹 EC2만 / 애플리케이션 인증: 미구현 (기준선 미흡) |
+
+#### 3.2.2 파트너 로그인 인증 (`partner_api`, D-52)
+
+웹 포털 `/login`이 `partner_accounts`를 직접 조회하지 않고 이 엔드포인트에 위임한다. 로그인 플로우·세션·`username` 로깅(Log4Shell 주입 지점)의 정의는 `01-infra/cloud-aws-web-dmz.md` §4.1이 소유한다.
+
+| 항목 | 값 |
+| --- | --- |
+| 메서드 / 경로 | `POST /api/partner/auth` |
+| 요청 바디 | JSON `{ "login_id", "password" }` — 웹 `/login` 폼 입력을 위임. 포털의 `PartnerApiClient`가 호출(`CustomerApiClient`와 같은 패턴) |
+| DB 계정 | `partner_api`@`10.20.30.30` — `partner_accounts` SELECT + UPDATE(`failed_count`, `locked`, `last_login_at`)만 (평문은 `accounts-registry.md` §3, 스키마는 §2.2) |
+| 처리 | ① `SELECT password_hash, failed_count, locked FROM partner_accounts WHERE login_id=?` ② `locked=1` → `LOCKED` ③ bcrypt(cost 12) 검증 성공 → `UPDATE … SET failed_count=0, last_login_at=NOW()` → `SUCCESS` ④ 실패 → `UPDATE … SET failed_count=failed_count+1`, 5회 도달 시 `locked=1` → `FAILURE`(또는 `LOCKED`) |
+| 응답 | JSON `{ "result": "SUCCESS\|FAILURE\|LOCKED\|ERROR" }`. **`password_hash`는 응답에 넣지 않는다.** 성공 시 세션 발급·쿠키(30분)는 웹이 처리(D-47) |
+| 권한 경계 | `partner_api`에는 `password_hash` 변경(`UPDATE password_hash`)·계정 생성(`INSERT`) 권한이 없다 → 비밀번호 변경·가입 기능 추가 시 별도 설계 필요 (D-52) |
+| 현재 상태 | 미구현. 포털 PR 배포 전까지 웹은 DB 비의존 데모 인증(`partner01`)을 쓴다(`accounts-registry.md` §4). DB 측 `partner_api` 계정·권한은 적용 완료 |
+| 접근 통제 | 네트워크: 웹 EC2만 / 애플리케이션 인증: `customer_api`와 동일하게 내부 API 키 헤더 검토 |
 
 ### 3.3 로깅·감사
 
