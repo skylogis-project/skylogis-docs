@@ -62,6 +62,9 @@ PARTNER_DB_USER = os.getenv("PARTNER_DB_USER", "partner_api")
 PARTNER_DB_PASS = os.getenv("PARTNER_DB_PASS", "")
 PARTNER_DB_NAME = os.getenv("DB_NAME", "skylogis_db")
 LOCK_THRESHOLD = 5   # 5회 실패 시 잠금 (D-47)
+BCRYPT_MAX_BYTES = 72   # bcrypt 입력 한계. 5.x는 초과 시 예외라 미리 거른다
+# 없는 계정도 같은 cost로 한 번 검증해 응답 시간으로 계정 존재가 드러나지 않게 한다
+_DUMMY_HASH = bcrypt.hashpw(b"dummy", bcrypt.gensalt(12))
 
 logger = logging.getLogger("customer_api")   # customer_api.py가 만든 api.log 핸들러 재사용
 router = APIRouter()
@@ -84,7 +87,10 @@ class PartnerAuthReq(BaseModel):
 @router.post("/api/partner/auth")
 def partner_auth(req: PartnerAuthReq):
     # 자격증명은 로그에 남기지 않는다 (username만; 웹이 Log4Shell 주입 지점으로 별도 로깅)
-    logger.info("POST /api/partner/auth login_id=%s", req.login_id)
+    # %r: 줄바꿈 등 제어문자를 이스케이프해 api.log에 가짜 줄을 끼워 넣지 못하게
+    logger.info("POST /api/partner/auth login_id=%r", req.login_id[:64])
+    pw = req.password.encode()
+    pw_ok_len = len(pw) <= BCRYPT_MAX_BYTES
     conn = None
     try:
         conn = get_partner_connection()
@@ -96,12 +102,14 @@ def partner_auth(req: PartnerAuthReq):
             )
             row = cur.fetchone()
 
-            if row is None:                      # 계정 없음 — 열거 방지 위해 FAILURE 동일 형태
+            if row is None:                      # 계정 없음 — 열거 방지: 같은 응답·같은 bcrypt 시간
+                bcrypt.checkpw(pw[:BCRYPT_MAX_BYTES], _DUMMY_HASH)
                 return {"result": "FAILURE"}
             if row["locked"]:
                 return {"result": "LOCKED"}
 
-            if bcrypt.checkpw(req.password.encode(), row["password_hash"].encode()):
+            # 72바이트 초과 비밀번호는 맞을 수 없으므로 실패로 센다
+            if pw_ok_len and bcrypt.checkpw(pw, row["password_hash"].encode()):
                 cur.execute(
                     "UPDATE partner_accounts SET failed_count = 0, "
                     "last_login_at = UTC_TIMESTAMP() WHERE login_id = %s",
@@ -151,6 +159,7 @@ app.include_router(partner_router)
 | --- | --- |
 | Step 2 배포 | `cp` 대상에 `partner_auth.py`, `main.py` 추가 |
 | Step 2 pip | 설치 목록에 `bcrypt` 추가 |
+| Step 2 권한 | `chmod 600 "$APP_DIR/api.env"` (DB 비밀번호 2개) |
 | Step 3 systemd | `ExecStart` 의 `customer_api:app` → **`main:app`** |
 | Step 4 auditd | 감시에 `partner_auth.py`, `main.py` 추가 |
 

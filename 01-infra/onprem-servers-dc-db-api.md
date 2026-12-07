@@ -199,7 +199,7 @@ API 서버는 민감 데이터(고객 PII·파트너 로그인 자격증명)를 
 | 메서드 / 경로 | `POST /api/partner/auth` |
 | 요청 바디 | JSON `{ "login_id", "password" }` — 웹 `/login` 폼 입력을 위임. 포털의 `PartnerApiClient`가 호출(`CustomerApiClient`와 같은 패턴) |
 | DB 계정 | `partner_api`@`10.20.30.30` — `partner_accounts` SELECT + UPDATE(`failed_count`, `locked`, `last_login_at`)만 (평문은 `accounts-registry.md` §3, 스키마는 §2.2) |
-| 처리 | ① `SELECT password_hash, partner_id, locked FROM partner_accounts WHERE login_id=?` ② `locked=1` → `LOCKED` ③ bcrypt(cost 12) 검증 성공 → `UPDATE … SET failed_count=0, last_login_at=NOW()` → `SUCCESS` ④ 실패 → `UPDATE … SET failed_count=failed_count+1, locked=(failed_count>=5)` 한 문장(DB 원자 증가 — 동시 요청으로 잠금 우회 방지) → `FAILURE`(5회째 `LOCKED`) |
+| 처리 | ① `SELECT password_hash, partner_id, locked FROM partner_accounts WHERE login_id=?` — 없으면 더미 해시로 bcrypt 1회 후 `FAILURE`(응답 시간으로 계정 열거 방지) ② `locked=1` → `LOCKED` ③ bcrypt(cost 12) 검증(72바이트 초과 비밀번호는 검증 없이 실패) 성공 → `UPDATE … SET failed_count=0, last_login_at=NOW()` → `SUCCESS` ④ 실패 → `UPDATE … SET failed_count=failed_count+1, locked=(failed_count>=5)` 한 문장(DB 원자 증가 — 동시 요청으로 잠금 우회 방지) → `FAILURE`(5회째 `LOCKED`) |
 | 응답 | JSON `{ "result": "SUCCESS\|FAILURE\|LOCKED\|ERROR" }`, `SUCCESS`일 때만 `"partner_id"` 추가(웹은 `partner_accounts`를 못 읽으므로 세션의 거래처 식별에 필요). **`password_hash`는 응답에 넣지 않는다.** 성공 시 세션 발급·쿠키(30분)는 웹이 처리(D-47) |
 | 권한 경계 | `partner_api`에는 `password_hash` 변경(`UPDATE password_hash`)·계정 생성(`INSERT`) 권한이 없다 → 비밀번호 변경·가입 기능 추가 시 별도 설계 필요 (D-52) |
 | 현재 상태 | API 구현·배포(§4 SRV-12). 포털 위임 코드(`PartnerApiClient`)는 `skylogis-cloud-portal` 브랜치 `feat/partner-api-auth`, 웹 EC2 미배포. 포털 PR 배포 전까지 웹은 DB 비의존 데모 인증(`partner01`)을 쓴다(`accounts-registry.md` §4). DB 측 `partner_api` 계정·권한은 적용 완료 |
@@ -210,8 +210,8 @@ API 서버는 민감 데이터(고객 PII·파트너 로그인 자격증명)를 
 | 대상 | 경로 | 비고 |
 | --- | --- | --- |
 | API 요청 | `/home/skyapi/skylogis-api/logs/api.log` | 시각·경로·상태 코드 |
-| 소스 변경 | `/var/log/audit/audit.log`, 키 `skylogis_api_change` | 규칙: `-w /home/skyapi/skylogis-api/customer_api.py -p wa -k skylogis_api_change` (첫 옵션 `-w` 수정 후 재적용 필요) |
-| 자격증명 열람 | 키 `skylogis_api_cred` | 추가 규칙: `-w /home/skyapi/skylogis-api/api.env -p r -k skylogis_api_cred` |
+| 소스 변경 | `/var/log/audit/audit.log`, 키 `skylogis_api_change` | 규칙: `customer_api.py`·`partner_auth.py`·`main.py` 각각 `-w /home/skyapi/skylogis-api/<파일> -p wa -k skylogis_api_change` (`setup-api.sh` Step 4, §4 SRV-09) |
+| 자격증명 열람 | 키 `skylogis_api_cred` | 추가 규칙: `-w /home/skyapi/skylogis-api/api.env -p r -k skylogis_api_cred`. `api.env`는 `skyapi` 소유 `0600` (`setup-api.sh` Step 2) |
 | Wazuh Agent | `SKY-API01` | `api.log`(syslog), `audit.log`(audit), `auth.log` |
 
 ### 3.4 호스트 방화벽
