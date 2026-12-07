@@ -1,6 +1,6 @@
 # 5단계 킬체인 개요
 
-> **담당:** R-ATK · **코드:** `attack/` · **근거:** `../00-ssot/project-plan.md` §3 · **상태:** 설계 확정, 미정사항 전부 종결 (기준일 2026-12-07)
+> **담당:** R-ATK · **코드:** [`skylogis-killchain`](https://github.com/skylogis-project/skylogis-killchain) · **근거:** `../00-ssot/project-plan.md` §3 · **상태:** 설계 확정, 미정사항 전부 종결 (기준일 2026-12-07)
 > 실제 악성코드 대신 에뮬레이션(Atomic Red Team 등)과 무해한 모사 파일로 재현한다. 공격은 **룰 OFF** 상태에서 수행하고, 분석 후 **룰 ON**에서 같은 공격을 다시 수행해 검증한다(`05-remediation/verification-off-vs-on.md`).
 
 ## 1. 전체 흐름
@@ -86,7 +86,7 @@ flowchart LR
 ## 5. 공격 수행 기록 규칙
 
 - 기록과 OFF 화면 캡처는 공격 실행자(R-ATK 정)가 한다. 담당자는 `../00-ssot/wbs-schedule.md` §1.4.
-- 각 행위의 **시작·종료 UTC**, 출발/도착 IP, 사용 계정, 명령(민감값 마스킹)을 `attack/` 실행 로그와 아래 표에 남긴다. 분석팀은 이 기록을 정답지로 쓰지 않고, 분석이 끝난 뒤 대조용으로만 연다.
+- 각 행위의 **시작·종료 UTC**, 출발/도착 IP, 사용 계정, 명령(민감값 마스킹)을 [`skylogis-killchain/`](https://github.com/skylogis-project/skylogis-killchain) 실행 로그와 아래 표에 남긴다. 분석팀은 이 기록을 정답지로 쓰지 않고, 분석이 끝난 뒤 대조용으로만 연다.
 - 캡처는 `assets/attack-off/stage<N>-<순번>-<내용>.png`로 저장한다 (예: `stage1-03-employees-query.png`).
 - 공격 전 `00-ssot/safety-checklist.md` §2를 완료한다.
 

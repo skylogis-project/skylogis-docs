@@ -1,6 +1,6 @@
 # 2단계 — 결산 사칭 표적 피싱 · 업무 PC 거점 확보 (②)
 
-> **담당:** R-ATK (+ R-WIN 지원) · **코드:** `attack/stage2-phishing-winrar/` (`swaks-send-phishing.sh`, `build-cve-2023-38831.py`, `c2-listener.sh`) · **근거:** `project-plan.md` §3 · **상태:** 설계 확정 (기준일 2026-12-07)
+> **담당:** R-ATK (+ R-WIN 지원) · **코드:** [`skylogis-killchain/stage2-phishing-winrar/`](https://github.com/skylogis-project/skylogis-killchain/tree/main/stage2-phishing-winrar) (`01-build-cve-2023-38831.py`, `02-c2-listener.sh`, `03-swaks-send-phishing.sh`, `payload.bat`) · **근거:** `project-plan.md` §3 · **상태:** 설계 확정 (기준일 2026-12-07)
 > **ATT&CK:** T1566.001, T1204.002, T1203, T1036.007, T1059.001, T1059.003, T1071.001
 
 ## 1. 시나리오

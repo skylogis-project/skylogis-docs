@@ -1,6 +1,6 @@
 # 4단계 — 워터링홀을 통한 공급망 확산
 
-> **담당:** R-ATK (+ R-AWS 지원) · **코드:** `attack/stage4-wateringhole-supply/` (`replace-portal-download.sh`, `tamper-skygroup-closing.md`) · **근거:** `project-plan.md` §3 · **상태:** 설계 확정 (기준일 2026-12-07)
+> **담당:** R-ATK (+ R-AWS 지원) · **코드:** [`skylogis-killchain/stage4-wateringhole-supply/`](https://github.com/skylogis-project/skylogis-killchain/tree/main/stage4-wateringhole-supply) (`01-build-watering-zip.sh`, `02-replace-portal-download.sh`) · **근거:** `project-plan.md` §3 · **상태:** 설계 확정 (기준일 2026-12-07)
 > **ATT&CK:** T1189, T1080, T1565.001
 > 용어: 포털 파일 변조를 통한 2차 확산은 엄밀히 **워터링홀**이며, 거래처로 파급된다는 점에서 "워터링홀을 통한 공급망 확산"으로 표기한다(`../00-ssot/project-plan.md` §3).
 

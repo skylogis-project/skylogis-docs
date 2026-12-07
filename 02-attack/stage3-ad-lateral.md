@@ -1,6 +1,6 @@
 # 3단계 — 내부 이동 · AD 장악 (③)
 
-> **담당:** R-ATK (+ R-WIN 지원) · **코드:** `attack/stage3-ad-lateral/` (`sharphound-collect.ps1`, `kerberoast-mimikatz-pth.md`) · **근거:** `project-plan.md` §3 · **상태:** 설계 확정 (기준일 2026-12-07)
+> **담당:** R-ATK (+ R-WIN 지원) · **코드:** [`skylogis-killchain/stage3-ad-lateral/`](https://github.com/skylogis-project/skylogis-killchain/tree/main/stage3-ad-lateral) (`01-kerberoast-impacket.sh`, `02-crack-tgs.sh`, `sharphound-collect.ps1`) · **근거:** `project-plan.md` §3 · **상태:** 설계 확정 (기준일 2026-12-07)
 > **ATT&CK:** T1087.002, T1069.002, T1018, T1558.003, T1003.001, T1550.002, T1021.002, T1078.002
 > CVE가 아니라 **설정·권한 관리 미흡**으로 도메인을 장악한다 (Windows Server 2022, 기능 수준 2016).
 

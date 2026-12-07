@@ -1,6 +1,6 @@
 # 1단계 — 웹 침투(Log4Shell) · 내부 DB 정보 수집 (① · ①-2)
 
-> **담당:** R-ATK (+ R-AWS 지원) · **코드:** `attack/stage1-log4shell-db/` (`log4shell-jndi-exploit.sh`, `db-enum-webapp-user.sql`) · **근거:** `project-plan.md` §3 · **상태:** 설계 확정 (기준일 2026-12-07)
+> **담당:** R-ATK (+ R-AWS 지원) · **코드:** [`skylogis-killchain/stage1-log4shell-db/`](https://github.com/skylogis-project/skylogis-killchain/tree/main/stage1-log4shell-db) (`01-ssh-tunnel-and-servers.sh`, `02-send-jndi-payload.sh`, `03-db-enum-webapp-user.sql`, `ReverseShell.java`) · **근거:** `project-plan.md` §3 · **상태:** 설계 확정 (기준일 2026-12-07)
 > **ATT&CK:** T1190, T1059.004, T1552.001, T1078, T1213, T1589.002
 
 ## 1. 목표와 성공 조건
