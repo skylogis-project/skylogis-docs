@@ -131,7 +131,7 @@ GRANT SELECT ON skylogis_db.logistics_centers TO 'webapp_user'@'%';
 GRANT SELECT ON skylogis_db.employees         TO 'webapp_user'@'%';   -- 최소권한 위반 (의도): 포털은 뷰만 쓰는데 회수 누락 (D-47)
 GRANT SELECT ON skylogis_db.portal_downloads  TO 'webapp_user'@'%';
 GRANT SELECT ON skylogis_db.v_partner_manager TO 'webapp_user'@'%';   -- 포털 담당자 표시
-GRANT SELECT ON skylogis_db.partner_accounts  TO 'webapp_user'@'%';   -- 포털 로그인 검증
+GRANT SELECT ON skylogis_db.partner_accounts  TO 'webapp_user'@'%';   -- 포털 로그인 검증. 전체 SELECT=password_hash 노출, 의도된 과다권한 (D-52, 5단계 회수)
 GRANT UPDATE (failed_count, locked, last_login_at) ON skylogis_db.partner_accounts TO 'webapp_user'@'%';
 
 CREATE USER 'customer_api'@'10.20.30.30' IDENTIFIED BY '<accounts-registry §3: customer_api>';

@@ -77,7 +77,8 @@ ProtectHome=yes
 
 | 원인 | 조치 |
 | --- | --- |
-| `webapp_user`에 업무 외 `employees`·`partner_contacts` 권한. `employees`는 포털 담당자 표시를 뷰로 바꿀 때 회수했어야 할 권한 (D-47) | 포털이 쓰는 객체만 남긴다 (아래 SQL). 운송장 조회는 `shipments`·`shipment_events`·`logistics_centers`·`partners(partner_name)`, 자료실은 `portal_downloads`, 파트너 로그인·대시보드는 `partner_accounts`(SELECT + `UPDATE` 3열)·`v_partner_manager`·`partners`(코드·이름·계약상태·담당자 열)·`shipments`. 포털 코드는 바꾸지 않는다 |
+| `webapp_user`에 업무 외 `employees`·`partner_contacts` 권한. `employees`는 포털 담당자 표시를 뷰로 바꿀 때 회수했어야 할 권한 (D-47) | 포털이 쓰는 객체만 남긴다 (아래 SQL). 운송장 조회는 `shipments`·`shipment_events`·`logistics_centers`·`partners(partner_name)`, 자료실은 `portal_downloads`, 파트너 담당자·대시보드는 `v_partner_manager`·`partners`(코드·이름·계약상태·담당자 열)·`shipments`. 이 객체들에 대한 포털 코드는 바꾸지 않는다 (파트너 로그인 경로는 아래 행) |
+| `webapp_user`의 `partner_accounts` 전체 SELECT = `password_hash` 노출 (D-52). 앱 레이어 bcrypt 인증이라 직접 SELECT가 남아 전 파트너 해시 벌크 덤프가 가능했음 | 전체 SELECT·직접 UPDATE 회수, 인증을 DEFINER 저장 프로시저로 전환. `sp_partner_login`(단건 해시·잠금상태 반환) + `sp_partner_login_result`(로그인 성공/실패 부기)에 `EXECUTE`만 부여 → `SELECT * FROM partner_accounts` 불가. 로그인 엔드포인트만 프로시저 호출로 변경 |
 | 출발지 `%` | `'webapp_user'@'10.30.20.10'`로 재생성 |
 | 유출된 비밀번호 | 교체 (새 값은 `accounts-registry.md` 갱신) |
 | 예약작업 평문 credential · `backup_admin` 과도 권한 (D-39) | 예약작업에서 평문 제거(자격 증명 관리자 또는 암호화 설정 파일 사용), `backup_admin` 최소 권한(`SELECT` 한정, `shipment_recipients` 제외), `ufw`에서 DC→3306 규칙 제거 또는 전용 백업 서버로 한정 |
@@ -93,12 +94,34 @@ GRANT SELECT (partner_id, partner_code, partner_name, contract_status, assigned_
   ON skylogis_db.partners TO 'webapp_user'@'10.30.20.10';
 GRANT SELECT ON skylogis_db.portal_downloads  TO 'webapp_user'@'10.30.20.10';
 GRANT SELECT ON skylogis_db.v_partner_manager TO 'webapp_user'@'10.30.20.10';
-GRANT SELECT ON skylogis_db.partner_accounts  TO 'webapp_user'@'10.30.20.10';
-GRANT UPDATE (failed_count, locked, last_login_at) ON skylogis_db.partner_accounts TO 'webapp_user'@'10.30.20.10';
+
+-- 파트너 로그인: 전체 SELECT 회수, DEFINER 프로시저로 단건 처리 (D-52). 벌크 해시 덤프 차단
+DELIMITER $$
+CREATE DEFINER='root'@'localhost' PROCEDURE sp_partner_login(IN p_login VARCHAR(30))
+  SQL SECURITY DEFINER
+BEGIN
+  SELECT login_id, password_hash, failed_count, locked
+  FROM partner_accounts WHERE login_id = p_login;   -- 단건만 반환, 앱이 bcrypt 검증
+END$$
+CREATE DEFINER='root'@'localhost' PROCEDURE sp_partner_login_result(IN p_login VARCHAR(30), IN p_success TINYINT)
+  SQL SECURITY DEFINER
+BEGIN
+  IF p_success = 1 THEN
+    UPDATE partner_accounts SET failed_count = 0, last_login_at = UTC_TIMESTAMP() WHERE login_id = p_login;
+  ELSE
+    UPDATE partner_accounts
+      SET failed_count = failed_count + 1,
+          locked = IF(failed_count + 1 >= 5, 1, locked)
+      WHERE login_id = p_login;
+  END IF;
+END$$
+DELIMITER ;
+GRANT EXECUTE ON PROCEDURE skylogis_db.sp_partner_login        TO 'webapp_user'@'10.30.20.10';
+GRANT EXECUTE ON PROCEDURE skylogis_db.sp_partner_login_result TO 'webapp_user'@'10.30.20.10';
 FLUSH PRIVILEGES;
 ```
 
-검증: `SELECT * FROM employees;` → `ERROR 1142`, `SELECT * FROM v_partner_manager;` → 물류운영팀 6행, `SL-202612-000003` 정상 조회 성공, `partner001` 로그인 후 담당자(이준호) 표시 정상 (포털 쿼리가 `partners`에서 위 5열만 읽는지 사전 확인).
+검증: `SELECT * FROM employees;` → `ERROR 1142`, `SELECT * FROM partner_accounts;` → `ERROR 1142`(해시 벌크 덤프 차단, D-52), `CALL sp_partner_login('partner001');` → 1행(해시 포함) 반환, `SELECT * FROM v_partner_manager;` → 물류운영팀 6행, `SL-202612-000003` 정상 조회 성공, `partner001` 로그인 후 담당자(이준호) 표시 정상 (포털 쿼리가 `partners`에서 위 5열만 읽는지, 로그인 엔드포인트가 프로시저를 호출하는지 사전 확인).
 
 ## 4. 업무 PC · 메일 (2단계 원인)
 

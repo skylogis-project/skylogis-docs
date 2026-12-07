@@ -99,3 +99,9 @@ SELECT 'webapp_user partner_accounts UPDATE columns (expect 3)' AS chk, COUNT(*)
 FROM information_schema.COLUMN_PRIVILEGES
 WHERE GRANTEE LIKE "'webapp_user'%"
   AND TABLE_NAME = 'partner_accounts' AND PRIVILEGE_TYPE = 'UPDATE';
+
+-- 12. partner_accounts 전체 SELECT = 의도된 1단계 과다권한 (D-52). 기준선(OFF)에선 존재, 5단계에 회수
+SELECT 'webapp_user partner_accounts full SELECT (baseline expect 1, revoked in stage5)' AS chk, COUNT(*) AS cnt
+FROM information_schema.TABLE_PRIVILEGES
+WHERE GRANTEE LIKE "'webapp_user'%"
+  AND TABLE_NAME = 'partner_accounts' AND PRIVILEGE_TYPE = 'SELECT';

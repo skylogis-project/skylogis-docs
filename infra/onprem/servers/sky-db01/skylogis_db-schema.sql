@@ -118,6 +118,8 @@ CREATE TABLE employees (
 -- -------------------------------------------------------
 -- 9. partner_accounts (1) — 파트너 포털 로그인 계정 (D-47)
 -- 비밀번호는 bcrypt(cost 12) 해시만 저장. 평문은 accounts-registry.md §4
+-- webapp_user의 이 테이블 전체 SELECT는 password_hash를 노출하는 의도된 1단계 과다권한이다
+-- (D-52, 5단계에 회수). 권한 정의는 seed.sh / migrate-partner-login.sql.
 -- -------------------------------------------------------
 CREATE TABLE partner_accounts (
   login_id      VARCHAR(30)  PRIMARY KEY,

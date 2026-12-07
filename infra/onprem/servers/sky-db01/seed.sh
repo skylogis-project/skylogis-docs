@@ -276,7 +276,10 @@ GRANT SELECT ON skylogis_db.logistics_centers TO 'webapp_user'@'%';
 GRANT SELECT ON skylogis_db.employees         TO 'webapp_user'@'%';
 GRANT SELECT ON skylogis_db.portal_downloads  TO 'webapp_user'@'%';
 GRANT SELECT ON skylogis_db.v_partner_manager TO 'webapp_user'@'%';
+-- partner_accounts 전체 SELECT = password_hash 노출. 인증은 앱 레이어 bcrypt라 필요하나,
+-- webapp_user 탈취 시 전 파트너 해시 벌크 덤프가 되는 의도된 1단계 과다권한 (D-52, 5단계 회수)
 GRANT SELECT ON skylogis_db.partner_accounts  TO 'webapp_user'@'%';
+-- (아래 UPDATE 3열은 로그인 부기용 정상 권한)
 GRANT UPDATE (failed_count, locked, last_login_at) ON skylogis_db.partner_accounts TO 'webapp_user'@'%';
 
 -- customer_api: API server only

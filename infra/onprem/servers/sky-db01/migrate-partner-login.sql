@@ -30,6 +30,8 @@ CREATE OR REPLACE DEFINER = 'root'@'localhost' SQL SECURITY DEFINER VIEW v_partn
 
 -- 4. webapp_user 기준선 권한 추가. employees SELECT는 회수하지 않는다 (의도된 1단계 취약점)
 GRANT SELECT ON skylogis_db.v_partner_manager TO 'webapp_user'@'%';
+-- partner_accounts 전체 SELECT = password_hash 노출. webapp_user 탈취 시 해시 벌크 덤프가 되는
+-- 의도된 1단계 과다권한 (D-52, 5단계 회수). 아래 UPDATE 3열은 로그인 부기용 정상 권한
 GRANT SELECT ON skylogis_db.partner_accounts  TO 'webapp_user'@'%';
 GRANT UPDATE (failed_count, locked, last_login_at) ON skylogis_db.partner_accounts TO 'webapp_user'@'%';
 FLUSH PRIVILEGES;
