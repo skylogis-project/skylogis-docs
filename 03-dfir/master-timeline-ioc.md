@@ -72,7 +72,7 @@ flowchart LR
 | I-02 | 콜백 주소 | `<LDAP/HTTP 콜백 IP:포트>` | | 웹 EC2 | | |
 | I-03 | 문자열 패턴 | `${jndi:ldap://` (및 인코딩 변형) | | Nginx·app.log | | |
 | I-04 | 이메일 | 발신 위조 `lee.jh@skylogis.co` (실제 발신 IP `<x>`) | | hMailServer | | |
-| I-05 | 파일명 | `2025년 12월 결산 제출 패키지.zip` | | `SKY-PC01` | | |
+| I-05 | 파일명 | `2026년 12월 결산 제출 패키지.zip` | | `SKY-PC01` | | |
 | I-06 | 해시 | 피싱 ZIP SHA-256 `<x>` | | | | |
 | I-07 | 해시 | 변조 `skylogis_waybill_form.zip` SHA-256 `<x>` | | 웹 EC2 | | |
 | I-08 | 계정 | `EMP-011`, `svc_backup` (Kerberoasting 대상) | | DC | | |
