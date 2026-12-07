@@ -1,0 +1,91 @@
+"""SKY-API01: 파트너 로그인 인증 API (FastAPI APIRouter) — D-52
+
+파트너 로그인 자격증명(partner_accounts)은 고객 PII와 동일하게 API 서버 뒤로 격리한다.
+웹 포털 /login 이 이 엔드포인트에 검증을 위임하고, 웹은 partner_accounts 를 직접 조회하지 않는다.
+DB 접속은 partner_api 계정(SELECT + UPDATE(failed_count, locked, last_login_at)만)으로 한다.
+"""
+
+import os
+import logging
+
+import bcrypt
+import pymysql
+from fastapi import APIRouter
+from pydantic import BaseModel
+
+PARTNER_DB_HOST = os.getenv("DB_HOST", "10.20.30.20")
+PARTNER_DB_PORT = int(os.getenv("DB_PORT", "3306"))
+PARTNER_DB_USER = os.getenv("PARTNER_DB_USER", "partner_api")
+PARTNER_DB_PASS = os.getenv("PARTNER_DB_PASS", "")
+PARTNER_DB_NAME = os.getenv("DB_NAME", "skylogis_db")
+LOCK_THRESHOLD = 5   # 5회 실패 시 잠금 (D-47)
+
+logger = logging.getLogger("customer_api")   # customer_api.py가 만든 api.log 핸들러 재사용
+router = APIRouter()
+
+
+def get_partner_connection():
+    return pymysql.connect(
+        host=PARTNER_DB_HOST, port=PARTNER_DB_PORT,
+        user=PARTNER_DB_USER, password=PARTNER_DB_PASS,
+        database=PARTNER_DB_NAME, charset="utf8mb4",
+        cursorclass=pymysql.cursors.DictCursor,
+    )
+
+
+class PartnerAuthReq(BaseModel):
+    login_id: str
+    password: str
+
+
+@router.post("/api/partner/auth")
+def partner_auth(req: PartnerAuthReq):
+    # 자격증명은 로그에 남기지 않는다 (username만; 웹이 Log4Shell 주입 지점으로 별도 로깅)
+    logger.info("POST /api/partner/auth login_id=%s", req.login_id)
+    conn = None
+    try:
+        conn = get_partner_connection()
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT password_hash, failed_count, locked "
+                "FROM partner_accounts WHERE login_id = %s",
+                (req.login_id,),
+            )
+            row = cur.fetchone()
+
+            if row is None:                      # 계정 없음 — 열거 방지 위해 FAILURE 동일 형태
+                return {"result": "FAILURE"}
+            if row["locked"]:
+                return {"result": "LOCKED"}
+
+            if bcrypt.checkpw(req.password.encode(), row["password_hash"].encode()):
+                cur.execute(
+                    "UPDATE partner_accounts SET failed_count = 0, "
+                    "last_login_at = UTC_TIMESTAMP() WHERE login_id = %s",
+                    (req.login_id,),
+                )
+                conn.commit()
+                return {"result": "SUCCESS"}
+
+            new_count = row["failed_count"] + 1
+            if new_count >= LOCK_THRESHOLD:
+                cur.execute(
+                    "UPDATE partner_accounts SET failed_count = %s, locked = 1 "
+                    "WHERE login_id = %s",
+                    (new_count, req.login_id),
+                )
+                conn.commit()
+                return {"result": "LOCKED"}
+
+            cur.execute(
+                "UPDATE partner_accounts SET failed_count = %s WHERE login_id = %s",
+                (new_count, req.login_id),
+            )
+            conn.commit()
+            return {"result": "FAILURE"}
+    except Exception as e:
+        logger.error("partner auth failed: %s", e)
+        return {"result": "ERROR"}
+    finally:
+        if conn:
+            conn.close()

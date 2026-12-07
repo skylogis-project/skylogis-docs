@@ -169,9 +169,9 @@ FLUSH PRIVILEGES;
 
 | 항목 | 값 |
 | --- | --- |
-| 실행 | FastAPI + Uvicorn `customer_api:app`, `--host 10.20.30.30 --port 5000 --access-log` (systemd 서비스화 예정) |
-| 경로 | `/home/skyapi/skylogis-api/` (`customer_api.py`, `api.env`, `logs/api.log`) |
-| DB 연결 | `api.env` → `customer_api` @ `10.20.30.20:3306/skylogis_db` |
+| 실행 | FastAPI + Uvicorn `main:app` (고객조회 `customer_api` + 파트너 인증 `partner_auth` 라우터 통합, D-52), `--host 10.20.30.30 --port 5000 --access-log` (systemd `skylogis-api.service`) |
+| 경로 | `/home/skyapi/skylogis-api/` (`customer_api.py`, `partner_auth.py`, `main.py`, `api.env`, `logs/api.log`) |
+| DB 연결 | `api.env` → `customer_api`(고객조회) · `partner_api`(파트너 인증, D-52) @ `10.20.30.20:3306/skylogis_db` |
 | 호출 주체 | 웹 EC2 `10.30.20.10` (WireGuard → `OPT_WG` G2) |
 | 자원 | 1 vCPU / 2GB / 10GB |
 
