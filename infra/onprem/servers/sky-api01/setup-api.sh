@@ -29,13 +29,15 @@ echo "[2/6] Deploying application..."
 mkdir -p "$APP_DIR/logs"
 
 cp "$SCRIPT_DIR/customer_api.py" "$APP_DIR/"
+cp "$SCRIPT_DIR/partner_auth.py" "$APP_DIR/"
+cp "$SCRIPT_DIR/main.py" "$APP_DIR/"
 cp "$SCRIPT_DIR/api.env" "$APP_DIR/"
 
 chown -R "$APP_USER:$APP_USER" "$APP_DIR"
 
 sudo -u "$APP_USER" python3 -m venv "$APP_DIR/venv"
 sudo -u "$APP_USER" "$APP_DIR/venv/bin/pip" install --quiet \
-  fastapi uvicorn pymysql python-dotenv
+  fastapi uvicorn pymysql python-dotenv bcrypt
 echo "  Application deployed to $APP_DIR."
 
 # ==============================================
@@ -51,7 +53,7 @@ After=network.target
 Type=simple
 User=$APP_USER
 WorkingDirectory=$APP_DIR
-ExecStart=$APP_DIR/venv/bin/uvicorn customer_api:app --host 10.20.30.30 --port 5000 --access-log
+ExecStart=$APP_DIR/venv/bin/uvicorn main:app --host 10.20.30.30 --port 5000 --access-log
 Restart=on-failure
 RestartSec=5
 EnvironmentFile=$APP_DIR/api.env
@@ -71,6 +73,8 @@ echo "  Service started."
 echo "[4/6] Configuring auditd rules..."
 cat > /etc/audit/rules.d/skylogis-api.rules <<EOF
 -w /home/skyapi/skylogis-api/customer_api.py -p wa -k skylogis_api_change
+-w /home/skyapi/skylogis-api/partner_auth.py -p wa -k skylogis_api_change
+-w /home/skyapi/skylogis-api/main.py -p wa -k skylogis_api_change
 -w /home/skyapi/skylogis-api/api.env -p r -k skylogis_api_cred
 EOF
 
@@ -99,7 +103,11 @@ systemctl is-active skylogis-api || true
 echo ""
 echo "--- API test ---"
 sleep 2
-curl -s -o /dev/null -w "HTTP %{http_code}" http://10.20.30.30:5000/api/customer/1 || true
+curl -s -o /dev/null -w "customer HTTP %{http_code}\n" http://10.20.30.30:5000/api/customer/1 || true
+# 파트너 인증 배선 확인(존재하지 않는 계정 → FAILURE, 부작용 없음)
+curl -s -w " <- partner auth\n" -X POST http://10.20.30.30:5000/api/partner/auth \
+  -H 'Content-Type: application/json' \
+  -d '{"login_id":"__smoketest__","password":"x"}' || true
 echo ""
 
 echo ""
