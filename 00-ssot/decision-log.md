@@ -68,6 +68,7 @@ flowchart LR
 | D-43 | C2 EC2 운영 방식 | `skylogis-c2-ec2`도 12/28 해체까지 **상시 가동**(`TFVARS` `enable_c2 = true`). 공격이 없을 때는 Kali SSH 리버스 터널만 끊는다(1389·8888·4444는 터널이 붙어 있을 때만 응답). 노출: SSH 22는 Kali `/32`만·키 인증만, 콜백 포트는 `skylogis-web-sg`에서만, IAM 역할 없음. 해체 때 `enable_c2 = false`로 일괄 삭제. D-32의 경로·SG 설계는 그대로 | D-32의 공격일에만 `enable_c2 = true`, 실습 종료 후 즉시 terminate(공격일마다 `TFVARS` 통째 갱신·새 EIP를 Kali에 재설정) | 사용자 확정(2026-12-07). 21일 추가 비용 약 `$9`로 작고, 공격 준비 절차와 C2 IP 변경을 없앰 |
 | D-44 | AI 수집 전용 계정 | `SKY-SIEM01`에 전용 읽기 계정 `alertfetch` 신설: `wazuh` 그룹만, sudo 없음, SSH 키 인증 전용(비밀번호 로그인 비활성). `SKY-AI01`에서 `scp alertfetch@10.20.40.10:/var/ossec/logs/alerts/alerts.json`로 수집. 기존 `skysiem` 겸용을 중단하여 최소권한 원칙 준수 | ② `skysiem` 유지 + SSH 키 전환(sudo 과잉 권한 잔존), ③ 현 상태 유지(sudo+비밀번호 인증 위험 수용) | 사용자 확정(2026-12-07). 보안 교육 프로젝트에서 최소권한 원칙 시연, 작업량 소규모(계정 1개 + SSH 키 배포) |
 | D-45 | 5단계 `X-Api-Version` 허용값 | 헤더 **없음 또는 `v1`만** 허용, 그 밖의 값은 로깅 전에 `400`(`invalid_api_version`). 대소문자 구분 | 미기재(`secure-coding-and-hardening.md` §1 "허용값 목록") | 사용자 확정(2026-12-07). 포털 API 버전이 하나뿐이고 정상 이용자는 헤더를 보내지 않음 → 정상 조회 영향 없음 |
+| D-46 | `SKY-AI01` 개발·시연 네트워크 운영 방식 | 구축·개발 중 USB 유선랜(`10.20.40.20/24`, 게이트웨이·DNS 없음, `never-default`) + Wi-Fi 동시 연결 허용(`net.ipv4.ip_forward=0`, 공유·브리지 금지 — S-05 준수). 전환 스크립트 대신 UFW 기본 차단(`deny in/out`)을 상시 유지(유선: `10.20.40.10:22/443`, `10.20.40.1:123/udp`만 허용; 개발 중 Wi-Fi 송신·원격 SSH `22/tcp` 허용). 분석·시연 시 Wi-Fi OFF로 관제망 단독 격리(필요 시 `wlp3s0` 규칙 삭제 또는 `enable_soc_mode.sh` 병행) | 구축·개발 중 관제망 스위치와 Wi-Fi 동시 연결 금지, 매번 `enable_soc_mode.sh`↔`enable_online_mode.sh` 수동 전환 (`ai-anomaly-timeline-module.md` §11, `local-llm-setup-guide.md` STEP 6) | 사용자 확정(2026-12-07). 노트북 A·B 호스트와 동일한 유선 무-게이트웨이·무-포워딩 조건으로 S-05를 지키면서 개발 편의성을 확보하고, 상시 UFW + Wi-Fi 토글만으로 시연 시 격리 가능 |
 
 ## 2. 미정 사항 (O-xx) — 담당자 확정 필요
 
@@ -136,3 +137,4 @@ stateDiagram-v2
 | 2026-12-07 | D-43 C2 EC2 상시 가동 확정: D-32의 공격일 기동·즉시 terminate 대체 | R-AWS |
 | 2026-12-07 | D-44 AI 수집 전용 계정 `alertfetch` 확정(O-11 종결): `wazuh` 그룹만, sudo 없음, SSH 키 인증 | R-PM |
 | 2026-12-07 | D-45 5단계 `X-Api-Version` 허용값 확정: 헤더 없음 또는 `v1` | R-AWS |
+| 2026-12-07 | D-46 `SKY-AI01` 개발 중 유선·Wi-Fi 동시 연결 + 상시 UFW 운영 확정 | R-AI |

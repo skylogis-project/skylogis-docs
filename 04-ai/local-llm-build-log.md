@@ -124,6 +124,19 @@
 | 수집 결과 | `scp skysiem@10.20.40.10:/var/ossec/logs/alerts/alerts.json ~/skylogis-ai/data/wazuh_logs/` → 16MB, 11.1MB/s, 로컬 권한 `-rw-r-----` |
 | 남은 결정 | ~~O-11~~ → D-44 확정: 전용 읽기 계정 `alertfetch` 신설 (`wazuh` 그룹, sudo 없음, SSH 키 인증). `scp alertfetch@10.20.40.10:…`로 전환 예정 |
 
+## 6-2. 추가 확인 — 개발용 관제망·Wi-Fi 동시 연결 및 상시 UFW 적용 (2026-12-07, D-46)
+
+구축·개발 편의성을 위해 `enable_soc_mode.sh` 수동 전환 대신 USB 유선랜 무-게이트웨이 고정 + Wi-Fi 동시 연결과 상시 UFW 호스트 방화벽을 적용하고 검증했다.
+
+| 항목 | 확인 내용 |
+|---|---|
+| 인터페이스 | USB 유선랜 `enx00e04c59a387` (`10.20.40.20/24`, `metric 100`, 게이트웨이·DNS 없음), Wi-Fi `wlp3s0` (`default` 경로 단독, `metric 600`) |
+| 중계 차단 (S-05) | `sysctl net.ipv4.ip_forward` → `0` 확인 |
+| UFW 상시 규칙 | 기본 `deny incoming`/`deny outgoing`, `lo` in/out, `enx00e04c59a387` out `10.20.40.10:22/tcp`·`10.20.40.10:443/tcp`·`10.20.40.1:123/udp`, 개발용 `wlp3s0` in `22/tcp`(원격 SSH 유지)·`wlp3s0` out 허용 |
+| 관제망 통신 (UFW 적용 전/후) | 적용 전 `ping -c 2 10.20.40.10` 2/2 수신(`2.54~5.24 ms`). 적용 후 `curl -kI https://10.20.40.10` → `HTTP/1.1 302 Found`, `osd-name: skysiem`, `location: /app/login?`, `Date: 2026-12-07T02:29:28Z` (UTC 일치) |
+| 인터넷·로컬 LLM 통신 (UFW 적용 후) | `curl -I https://pypi.org` → `HTTP/2 200`, `curl -s http://127.0.0.1:11434/api/tags` 정상 JSON 응답, 원격 SSH 세션 유지 확인 |
+| 분석·시연 시 격리 | Wi-Fi OFF로 관제망 단독 격리 전환(필요 시 `wlp3s0` UFW 규칙 2건 삭제 또는 `enable_soc_mode.sh` 병행) |
+
 ## 7. 아직 하지 않은 확인 (구축 완료 시 채울 것)
 - [x] `/swap.img`(4G) 제거 여부 → **유지** (우선순위 -1이라 사실상 미사용, 디스크 여유 충분)
 - [x] `nvidia-persistenced` 재부팅 후 → 서비스 `active`, persistence_mode `Disabled` (그대로 둠, §3-1)

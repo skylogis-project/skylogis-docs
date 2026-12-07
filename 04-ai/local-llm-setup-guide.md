@@ -1,6 +1,6 @@
 # 로컬 LLM 노드(SKY-AI01) 구축 가이드 — FA401UU-RG032
 
-> **담당:** R-AI · **근거:** [`ai-anomaly-timeline-module.md`](ai-anomaly-timeline-module.md) · **상태:** 원본 "06 로컬 LLM 환경 구축 가이드라인 V1.0"에 실측 보정을 반영한 실행 문서 (기준일 2026-12-05)
+> **담당:** R-AI · **근거:** [`ai-anomaly-timeline-module.md`](ai-anomaly-timeline-module.md) · **상태:** 원본 "06 로컬 LLM 환경 구축 가이드라인 V1.0"에 실측 보정을 반영한 실행 문서 (기준일 2026-12-07)
 >
 > **실측 보정 요약** — [`local-llm-build-log.md`](local-llm-build-log.md)에서 확인된 차이를 아래 본문에 `(실측 보정)`으로 표시했다.
 > 1. BIOS UMA 선택지가 1·2·3·4GB뿐이면 최솟값 `1G`를 고른다.
@@ -9,6 +9,7 @@
 > 4. Modelfile에 `PARAMETER num_gpu 99`가 없으면 `100% GPU` 상주가 안 된다(32/37층만 GPU).
 > 5. AI 입력은 Wazuh `alerts.json` 단일이므로 `data/s3_logs/`는 쓰지 않는다.
 > 6. 다른 PC에서 SSH로 접속하려면 `openssh-server`가 필요하다(관제망 격리 모드에서는 수신 차단).
+> 7. 구축·개발 중에는 전환 스크립트 대신 USB 유선랜 무-게이트웨이(`10.20.40.20/24`) + Wi-Fi 동시 연결과 상시 UFW를 쓰고, 분석·시연 시 Wi-Fi OFF로 격리한다(D-46).
 
 - **기준 설계서:** [`ai-anomaly-timeline-module.md`](ai-anomaly-timeline-module.md) (원본 05 세부계획서 V1.2)
 - **대상 하드웨어:** **ASUS TUF Gaming A14 (`FA401UU-RG032`)** — AI 전용 별도 노트북
@@ -371,6 +372,34 @@ EOF
 
 chmod +x ~/skylogis-ai/scripts/enable_soc_mode.sh ~/skylogis-ai/scripts/enable_online_mode.sh
 ```
+
+### (실측 보정, D-46) 스크립트 없이 개발용 동시 연결 + 상시 UFW로 운영하기
+
+구축·개발 단계에서는 매번 스크립트를 전환하지 않고, 노트북 A·B 호스트와 동일하게 **유선(게이트웨이·DNS 없음) + Wi-Fi 동시 연결**과 **상시 UFW 규칙**을 적용한다(`net.ipv4.ip_forward = 0`, 공유·브리지 금지 — `safety-checklist.md` S-05 준수).
+
+1. **유선랜 IPv4 고정 (Ubuntu 설정 → 네트워크 → 유선 → IPv4):**
+   - 방식 `수동`, 주소 `10.20.40.20`, 넷마스크 `255.255.255.0`, **게이트웨이·DNS 비움**, **"이 연결을 해당 네트워크의 리소스에만 사용"**(`never-default`) 체크.
+2. **상시 UFW 적용** (인터페이스명은 `ip route`로 확인 — 실측 장비는 유선 `enx00e04c59a387`, Wi-Fi `wlp3s0`):
+
+```bash
+sudo -v && \
+sudo ufw --force reset && \
+sudo ufw default deny incoming && \
+sudo ufw default deny outgoing && \
+sudo ufw allow in on lo && \
+sudo ufw allow out on lo && \
+sudo ufw allow out on <USB_ETH_IF> to 10.20.40.10 port 22 proto tcp && \
+sudo ufw allow out on <USB_ETH_IF> to 10.20.40.10 port 443 proto tcp && \
+sudo ufw allow out on <USB_ETH_IF> to 10.20.40.1 port 123 proto udp && \
+sudo ufw allow in on <WIFI_IF> to any port 22 proto tcp && \
+sudo ufw allow out on <WIFI_IF> && \
+sudo ufw --force enable && \
+sudo ufw status verbose
+```
+
+- 원격 SSH 접속 없이 노트북에서 직접 작업한다면 `<WIFI_IF>` `22/tcp` 인바운드 줄은 생략한다.
+- UFW 적용 후 관제망 ICMP는 차단되므로 Wazuh 통신 확인은 `ping` 대신 `curl -kI https://10.20.40.10` 또는 `scp`로 한다.
+- **분석·시연 시:** Wi-Fi를 끄면 관제망 3개 포트만 남는 격리 상태가 된다(증적 화면에서 Wi-Fi 규칙까지 제거할 경우 `<WIFI_IF>` 규칙 2건을 삭제하거나 위 `enable_soc_mode.sh`를 실행).
 
 ### 관제망 스위치 연결 후 Wazuh 로그 수집(`scp`) 명령어 예시
 관제망 L2 스위치에 USB 유선랜을 꽂고 `~/skylogis-ai/scripts/enable_soc_mode.sh`를 실행한 뒤, 아래와 같이 Wazuh VM(`10.20.40.10`)에서 통합 알람 로그를 가져옵니다 *(관제 담당자에게 Wazuh VM의 읽기 가능 계정명 확인)*.
