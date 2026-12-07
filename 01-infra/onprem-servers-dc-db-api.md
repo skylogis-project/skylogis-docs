@@ -59,6 +59,8 @@ Set-ADUser -Identity 'svc_backup' -Replace @{'msDS-SupportedEncryptionTypes'=4}
 
 > 기존 'AD 계정·그룹 구성 기록'의 1차 적용분(구 명부 8·5·4·3명)은 명부가 다르므로 정리 후 재적용한다(D-12). 그룹 검수 기대값: 직접 사용자 수 6·3·3·5·3, `DL_Shipment_Read` 재귀 사용자 9명.
 
+6. (선택) BloodHound 발표 시각화용 데코이 객체 — `OU=Decoys,OU=SkyLogis-Lab`에 컴퓨터·사용자·그룹·ACL 엣지 생성. 스크립트 `infra/onprem/servers/sky-dc01/enrich-ad-bloodhound.ps1`, 계정은 `accounts-registry.md` §1.5. 실 공격 경로와 무관하며 실행 후 DC에서 스크립트 삭제(포렌식 오염 방지).
+
 ### 1.3 감사 정책 (GPO `SKY-Audit-DC`, Default Domain Controllers Policy에 연결)
 
 | 하위 범주 | 설정 | 이벤트 / 시나리오 |

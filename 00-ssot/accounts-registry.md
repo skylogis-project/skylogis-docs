@@ -97,6 +97,18 @@ flowchart LR
 
 </details>
 
+### 1.5 BloodHound 시각화용 데코이 (사용자 확정 2026-12-07)
+
+발표용 그래프 밀도·ACL 공격 경로 보강용. **실제 공격 경로(Kerberoasting→PtH→DA)와 무관**하며, 실 머신이 없어 `HasSession` 엣지는 생기지 않는다. `OU=Decoys,OU=SkyLogis-Lab`에 모아 cleanup을 쉽게 한다. 생성 스크립트: `infra/onprem/servers/sky-dc01/enrich-ad-bloodhound.ps1`.
+
+| 종류 | 객체 | 비밀번호 (실습용) | 비고 |
+| --- | --- | --- | --- |
+| 사용자 | `decoy-help01`, `decoy-help02`, `decoy-itadmin01`, `decoy-svcops01` | `Decoy@Lab2026!` (공통) | 암호 만료 없음 |
+| 그룹 | `GG_Helpdesk`, `GG_ServerOps`, `GG_Tier1Admins` | — | `GG_Helpdesk`→`GG_Tier1Admins` 중첩 |
+| 컴퓨터 | `SKY-PC02`~`05`, `SKY-FS01`, `SKY-APP01` | — | 노드만 (실 머신 없음) |
+
+ACL 엣지: `GG_Helpdesk`→(ForceChangePassword)→`decoy-itadmin01`→(GenericAll)→`GG_ServerOps`→(GenericWrite)→`SKY-FS01`, `GG_Tier1Admins`→(GenericAll)→`Domain Admins`. SharpHound 재수집 시 DFIR 분석팀에 "데코이"임을 공유한다.
+
 ## 2. 메일 계정 (`SKY-DC01` hMailServer, 도메인 `skylogis.co`)
 
 > hMailServer 관리자 비밀번호: `Skymail@1234`
