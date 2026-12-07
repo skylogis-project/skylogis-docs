@@ -35,7 +35,7 @@ DFIR 원시 로그에는 고객·임직원 개인정보(`shipment_recipients`, `
 | S3 증거 로그 | AI 입력에서 제외. 웹 로그는 웹 EC2 Wazuh 에이전트로 이미 들어온다. `r53-query` 등 S3 전용 증거는 보고서에 사람이 직접 인용 | D-31 |
 | 추론 엔진 | Ollama, `127.0.0.1:11434`에만 바인딩 | §7 |
 | 모델 | 2모델 역할 분리(안 B): AI-1·AI-3 주력 `skylogis-gemma4:e4b`(16K), AI-2 한국어 보고서 `skylogis-exaone:7.8b`(8K), 선택적 교차 확인(`--crosscheck`, 기본 OFF) `skylogis-fsec:8b`(8K). `settings.yaml` 1줄 무코드 전환 지원 | §7, D-48 |
-| 결과물 | Streamlit 3탭 대시보드(`127.0.0.1:8501`) + Markdown·HTML/PDF·DOCX 추출 | §8 |
+| 결과물 | Streamlit 3탭 대시보드(`127.0.0.1:8501`) + Markdown·HTML 추출(`reports_<생성 UTC>`, D-50) | §8 |
 
 > **입력 범위 주의:** `alerts.json`에는 룰에 매칭된 level 3 이상 이벤트만 들어간다. 따라서 AI가 볼 수 있는 범위 = Wazuh 기본 룰 + 가시화 룰(`100090`/`100091`, audit-keys CDB)의 범위다. pfSense 단일 차단 패킷(기본 룰 `87700`, level 0)처럼 경보가 안 되는 이벤트는 AI 입력에 없다. 필요하면 R-SIEM이 level 3 가시화 자식 룰을 추가한다(`01-infra/onprem-wazuh-siem.md` §5.4).
 
@@ -74,7 +74,7 @@ flowchart LR
     AI["SKY-AI01 · sky-ai01<br/>10.20.40.20 USB 유선랜<br/>DuckDB 전처리 · 보안 필터<br/>Ollama 127.0.0.1:11434<br/>Streamlit 127.0.0.1:8501"]
   end
   WAZUH -->|"SSH · SCP 읽기 전용 22/TCP"| AI
-  AI --> OUT["보고서 추출<br/>Markdown · HTML/PDF · DOCX"]
+  AI --> OUT["보고서 추출<br/>Markdown · HTML"]
   AI -.->|"화면 비교 443/TCP"| WAZUH
 ```
 
@@ -156,7 +156,7 @@ flowchart LR
 | --- | --- |
 | Tab 1 — 사고 요약 & 로그 압축 깔때기 | 원본 수만 줄 → 폴딩 수백 건 → 핵심 사건 수십 건 → 공격 캠페인 1건 깔때기 차트. 확정 KPI(유출 행 수, 워터링홀 고유 다운로드 IP 수, `.SKYLOCK` 파일 수, 최초 침투 UTC, 72시간 기한) + 경영진 5줄 요약 |
 | Tab 2 — 2-레인 상관 타임라인 & ATT&CK | 클라우드/온프레미스 레인을 1~5단계 시간축에 배치. 실선 브리지(`request_id`, `10.30.20.10`), 로그 삭제 배지, AI 점선 가설(승인/기각 토글), ATT&CK 태그, AI-3 해독 패널 |
-| Tab 3 — 보고서 미리보기·추출 | 타임테이블·경영진 요약·ISMS-P 대조표 미리보기, `[Markdown]` `[HTML·PDF]` `[DOCX(Pandoc)]` 다운로드 |
+| Tab 3 — 보고서 미리보기·추출 | 타임테이블·경영진 요약·ISMS-P 대조표 미리보기, `[Markdown]` `[HTML]` 다운로드(최신 `reports_<생성 UTC>`, PDF는 HTML 브라우저 인쇄) |
 
 보안 설정: 로그·AI 텍스트 출력은 HTML 이스케이프(`autoescape=True`), `.streamlit/config.toml`에서 `address=127.0.0.1`, `gatherUsageStats=false`.
 
@@ -220,7 +220,7 @@ AI-1의 점선 가설은 Streamlit Tab 2의 승인/기각 토글로 같은 절�
 | AI-03 | 관제망 모드 + 수집 | `10.20.40.20` 설정, Wazuh SSH 접속, `alerts.json` 파싱 | ✅ (6,075건, 실패 0) |
 | AI-04 | Python 환경 | `import duckdb, streamlit, plotly, docx` OK, `pandoc --version` | ✅ |
 | AI-05 | 테스트 로그로 2-레인 JSON 생성 | AI-1 출력 JSON 스키마 통과, `evidence_ref` 100% 채움 | ✅ (`SKY-AI01` 단독 합성 E2E `run-20261207T074135Z.json` 실측: 16/16 호출 스키마 `100%` 통과·재시도 `0`·한자 `0`·띄어쓰기 `0`·전 호출 `100% GPU`, `events.evidence_ref` NULL `0건`, AI-1 49항목·AI-2·AI-3 `evidence_ref` `100%` 채움, `--mode real` 온라인 차단 exit `2`, 2026-12-07) |
-| AI-06 | Streamlit 3탭 구동·보고서 3종 추출 | Wazuh 화면과 대조 가능, MD·HTML/PDF·DOCX 생성 | ⏳ (샘플 E2E 실측 완료 2026-12-07: Streamlit `127.0.0.1:8501` 단독 바인딩·`/_stcore/health` `ok`, ONP-09 검증 후 MD `29,195B`·HTML `43,422B`·WeasyPrint `70.0` PDF `530,836B`(`%PDF-1.7`)·Pandoc `3.1.3` DOCX `21,218B` 4종 생성 확인; 12/16 실데이터 Wazuh 화면 대조 대기) |
+| AI-06 | Streamlit 3탭 구동·보고서 2종 추출 | Wazuh 화면과 대조 가능, MD·HTML 생성(`reports_<생성 UTC>`, D-50) | ⏳ (샘플 E2E 실측 완료 2026-12-07: Streamlit `127.0.0.1:8501` 단독 바인딩·`/_stcore/health` `ok`, ONP-09 검증 후 보고서 생성 확인. 이후 D-50으로 MD·HTML 2종으로 축소; 12/16 실데이터 Wazuh 화면 대조 대기) |
 | AI-07 | Guard 동작 | 입력에 없는 ID·숫자·라벨 불일치·타 통제 별칭 오결합 제거 + G-07 과잉 삭제 0건 | ✅ (`pytest tests/test_guard.py` G-01~G-07 + 확장 라벨 불일치·ISMS-P `cross_control_ref`·AI-3 `detection_points` 검증 12/12 PASS; 전체 `pytest` 52/52 PASS — 개발 PC·`SKY-AI01`, 2026-12-07) |
 
 일정은 `../00-ssot/wbs-schedule.md` WBS 2.10·2.11·4.5.
