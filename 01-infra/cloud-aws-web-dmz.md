@@ -78,7 +78,8 @@ flowchart LR
 | `GET /`, `GET /track?trackingNo=` | 운송장 조회 화면 | 정상 하이브리드 통신, 복구 후 정상 조회 확인 |
 | `GET /api/shipments?trackingNo=` | `trackingNo`·`X-Api-Version`·`User-Agent`를 **Log4j2로 먼저 로깅** 후 DB 조회 JSON. DB 불가 시 `503 db_unavailable` | **1단계 Log4Shell 주입 지점**, 5단계 입력 검증 비교 |
 | `GET /resources` | 거래처 자료실 — "운송장 일괄등록 양식" → `/downloads/skylogis_waybill_form.zip` | **4단계 워터링홀**, 피해 다운로드 집계 |
-| `GET/POST /login` | DB 비의존 데모 인증 (`partner01`) | 로그인 시도 로그 |
+| `GET/POST /login`, `POST /logout` | `partner_accounts` bcrypt 인증(`partner001`), 성공 시 세션 ID 재발급, 5회 실패 시 잠금. 세션 30분·쿠키 전용 (D-47). 포털 PR 배포 전까지는 DB 비의존 데모 인증(`partner01`) | `Partner login attempt username= clientIp= result=`(SUCCESS·FAILURE·LOCKED·ERROR). `username` 로깅은 Log4Shell 주입 지점이기도 함 |
+| `GET /partner` | 파트너 대시보드: 거래처 정보, 하늘로지스 담당자(`v_partner_manager`로만 조회, `employees` 미조회), 최근 운송장 5건 | 웹이 직원 명부에 닿는 업무 근거. 정상 쿼리에 `employees` 문자열이 없어 Suricata `9000101` 오탐 없음 |
 | (내부) `GET http://10.20.30.30:5000/api/customer/{id}` | 수취인 정보는 API 서버 경유로만 조회 (D-23) | 개인정보 분리 |
 
 - 기본 배송 조회: `tracking_no`로 `shipments` 1건 → `shipment_id`로 `shipment_events`를 `event_seq` 순 조회. 수취인 정보는 필요 없음.
