@@ -250,6 +250,11 @@ flowchart LR
 - EBS 스냅샷: `skylogis-web-baseline-v1` (`snap-04e8444e4be25284b`, 볼륨 `vol-06ae4af240b198d5e`, 30 GB, `State = completed`)
 - 원본 해시 목록: S3 `baseline/SHA256SUMS` 업로드 완료 (8개 기준선 파일 SHA-256 — `skylogis-portal.jar`·`skylogis_waybill_form.zip` 모두 `03-dfir/integrity-wateringhole.md` §2 승인 원본 해시와 일치)
 
+기준선 v2 (**현행 복구 기준**, 2026-12-07 15:22 UTC, R-AWS) — 포털 JAR 교체(푸터 정리, D-52 파트너 로그인 API 위임) 반영:
+- EBS 스냅샷: `skylogis-web-baseline-v2` (`snap-09a1fa268b9338b73`, 볼륨 `vol-06ae4af240b198d5e`, 30 GB, `State = completed`). Replace Root Volume은 이 스냅샷으로 한다
+- S3 `baseline/SHA256SUMS` 갱신(v1 목록은 `baseline/v1/SHA256SUMS`로 보존). v1 대비 `skylogis-portal.jar` 한 줄만 변경(`84e0a123…`, `integrity-wateringhole.md` §2 v2 행), 나머지 7개 동일
+- 재검증: 포털 `/login`→`/partner` 200, SKY-API01 `/api/partner/auth` 실측(`onprem-servers-dc-db-api.md` §4 SRV-12)
+
 ## 9. V1.2 원본 대비 보정 사항
 
 | 원본 (V1.2) | 이 문서 (확정) | 근거 |
