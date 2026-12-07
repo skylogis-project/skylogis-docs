@@ -107,13 +107,13 @@
 | 2.5 | `SKY-DB01` MySQL 스키마·시드·계정·`general_log` | R-DB | 최락영 | 심수용 | 12/03–12/08 | — | 동일 §2 | ✅ (8테이블 36,773행 시드 완료, DB 계정 3개 생성, ufw 적용, `general_log=ON` 확인) |
 | 2.6 | `SKY-API01` FastAPI·`customer_api`·auditd | R-DB | 최락영 | 심수용 | 12/04–12/09 | 2.5 | 동일 §3 | ✅ (FastAPI 서비스 Running, curl 정상 응답, auditd·ufw 적용) |
 | 2.7 | `SKY-PC01` 도메인 가입·Thunderbird·WinRAR 6.22·Sysmon | R-WIN | 심수용 | 최락영 | 12/07–12/10 | 2.3, 2.4 | `onprem-workstation-sky-pc01.md` | ✅ (도메인가입·IP변경·WinRAR 6.22·Sysmon·GPO감사정책·Defender OFF·Wazuh Agent·Thunderbird·더미결산파일25개 완료. 브라우저 히스토리 보류) |
-| 2.8 | 관제망 물리 연결 (A·B·C ↔ L2 스위치) | R-NET | 심수용 | 최락영 | 12/04–12/08 | — | `hosts-and-network.md` §6 | 🔄 (노트북 C → Wazuh SSH 접속은 확인, 12/04) |
+| 2.8 | 관제망 물리 연결 (A·B·C ↔ L2 스위치) | R-NET | 심수용 | 최락영 | 12/04–12/08 | — | `hosts-and-network.md` §6 | ✅ (A↔Wazuh ping, B→Wazuh·AI ping, C→Wazuh SSH(alertfetch) 모두 확인, 12/07) |
 | 2.9 | `SKY-SIEM01` 수집 구성 (에이전트·syslog·EVE·archives·가시화 룰) | R-SIEM | 최락영 | 심수용 | 12/04–12/10 | 2.8 | `onprem-wazuh-siem.md` | 🔄 |
 | 2.10 | `SKY-AI01` 로컬 LLM 노드 구축 | R-AI | 구건호 | 최락영 | 12/03–12/09 | 2.8 | `04-ai/local-llm-setup-guide.md`, `local-llm-build-log.md` | 🔄 (Ubuntu·드라이버·Ollama·모델 3종·가상환경·관제망 전환 스크립트 완료, `alerts.json` 6,075건 수집 확인. 분석 파이프라인·대시보드 미착수) |
 | 2.11 | AI 분석 파이프라인·Streamlit 대시보드 (패키지 2) | R-AI | 구건호 | 최락영 | 12/08–12/16 | 2.10 | `04-ai/ai-anomaly-timeline-module.md` | ⏳ |
 | 2.12 | 로그 연동 사전 테스트·기준선 보존 (클라우드 9항목, ONP-01~08) | R-ALL | 전원 | — | 12/10–12/11 | 2.1–2.10 | `verification-off-vs-on.md` §5 | ⏳ |
 | **3** | **공격 수행 (룰 OFF)** | | | | 12/14–12/16 | | | |
-| 3.0 | 미정 사항 O-01~O-08 확정 | R-ATK / R-PM | 심수용 | 구건호, 최락영 | ~12/10 | — | `decision-log.md` §2 | ⏳ |
+| 3.0 | 미정 사항 O-01~O-11 확정 | R-ATK / R-PM | 심수용 | 구건호, 최락영 | ~12/10 | — | `decision-log.md` §2 | ✅ (O-01~O-10 종결 D-30~D-40, O-11 종결 D-44, 12/07) |
 | 3.1 | 1단계 Log4Shell·①-2 DB 조회 | R-ATK | 심수용 | 구건호, 최락영 | 12/14 | 2.12 | `02-attack/stage1-log4shell-db.md` | ⏳ |
 | 3.2 | 2단계 피싱·WinRAR (피해자 역할 최락영) | R-ATK | 심수용 | 구건호, 최락영 | 12/14 | 3.1 | `stage2-phishing-winrar.md` | ⏳ |
 | 3.3 | 3단계 AD 내부 이동·장악 | R-ATK | 심수용 | 구건호, 최락영 | 12/15 | 3.2 | `stage3-ad-lateral.md` | ⏳ |
