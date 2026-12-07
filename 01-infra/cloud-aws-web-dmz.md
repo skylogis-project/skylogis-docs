@@ -244,7 +244,9 @@ flowchart LR
 
 **9항목 전체 PASS.**
 
-9항목 PASS 후 `skylogis-web-baseline-v1` 스냅샷과 원본 `SHA256SUMS`(S3 `baseline/`)를 만든다.
+9항목 PASS 후 기준선 보존 완료 (2026-12-07 03:22–03:30 UTC, R-AWS):
+- EBS 스냅샷: `skylogis-web-baseline-v1` (`snap-04e8444e4be25284b`, 볼륨 `vol-06ae4af240b198d5e`, 30 GB, `State = completed`)
+- 원본 해시 목록: S3 `baseline/SHA256SUMS` 업로드 완료 (8개 기준선 파일 SHA-256 — `skylogis-portal.jar`·`skylogis_waybill_form.zip` 모두 `03-dfir/integrity-wateringhole.md` §2 승인 원본 해시와 일치)
 
 ## 9. V1.2 원본 대비 보정 사항
 

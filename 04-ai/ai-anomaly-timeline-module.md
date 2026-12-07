@@ -1,6 +1,6 @@
 # AI 활용 모듈 — 온프레미스 로컬 LLM 보안분석 (SKY-AI01)
 
-> **담당:** R-AI · **코드:** `ai/` (레포 `skylogis-ai`, 장비 작업 폴더 `~/skylogis-ai/`) · **근거:** `../00-ssot/project-plan.md` §5.2 · **상태:** 노드 구축·`alerts.json` 수집·개발용 동시 연결/상시 UFW 확인 완료, 분석 파이프라인·대시보드 미착수 (기준일 2026-12-07)
+> **담당:** R-AI · **코드:** `ai/` (레포 `skylogis-ai`, 장비 작업 폴더 `~/skylogis-ai/`) · **근거:** `../00-ssot/project-plan.md` §5.2 · **상태:** 노드 구축 완료, 1차 핵심 파이프라인·Guard 구현 및 단위 테스트 22/22 PASS(AI-07 PASS), LLM 호출·Streamlit 대시보드 진행 예정 (기준일 2026-12-07)
 > 원본 "05 로컬 LLM 보안분석 도입 세부계획서 V1.2"를 이 문서로 합쳤다. 설치 절차는 [`local-llm-setup-guide.md`](local-llm-setup-guide.md), 실측값은 [`local-llm-build-log.md`](local-llm-build-log.md).
 > 문서 작성 보조가 아니라 **분석 파이프라인에 직접 결합**한다. AI 출력은 언제나 **초안**이며, 근거 ID가 확인된 항목만 보고서에 들어간다.
 
@@ -128,7 +128,7 @@ flowchart LR
 | AN-07 | 민감 파일 접근 (`skylogis_cred_access`, Sysmon 10 `lsass`) |
 | AN-08 | 무결성 변경 (FIM + 승인 해시 불일치) |
 | AN-09 | 로그 삭제 (1102·104, `skylogis_log_tamper`, 에이전트 이벤트 공백) |
-| AGG | 피해 집계: 워터링홀 피해 다운로드(`integrity-wateringhole.md` §4 공식), `shipment_recipients` 유출 행 수, `.SKYLOCK` 변경 파일 수, 최초 침투 UTC, 72시간 신고 기한 |
+| AGG | 피해 집계: 워터링홀 피해 다운로드(`integrity-wateringhole.md` §4 공식), `shipment_recipients` 조회 확인(유출 행 수는 수동 입력), `.SKYLOCK` 변경 파일 수, 최초 침투 UTC, 인지 시각(수동 입력) 및 72시간 신고 기한(`인지 시각 + 72h`, 개인정보보호법 제34조 기준 — 사용자 확정 2026-12-07) |
 
 ## 7. 모델과 Ollama 설정
 
@@ -218,6 +218,6 @@ AI-1의 점선 가설은 Streamlit Tab 2의 승인/기각 토글로 같은 절�
 | AI-04 | Python 환경 | `import duckdb, streamlit, plotly, docx` OK, `pandoc --version` | ✅ |
 | AI-05 | 테스트 로그로 2-레인 JSON 생성 | AI-1 출력 JSON 스키마 통과, `evidence_ref` 100% 채움 | ⏳ |
 | AI-06 | Streamlit 3탭 구동·보고서 3종 추출 | Wazuh 화면과 대조 가능, MD·PDF·DOCX 생성 | ⏳ |
-| AI-07 | Guard 동작 | 입력에 없는 ID·숫자를 넣은 시험 출력이 제거됨 | ⏳ |
+| AI-07 | Guard 동작 | 입력에 없는 ID·숫자를 넣은 시험 출력이 제거됨 | ✅ (`pytest tests/test_guard.py` G-01~G-07 + 라벨 불일치 검사 8/8 PASS, 2026-12-07) |
 
 일정은 `../00-ssot/wbs-schedule.md` WBS 2.10·2.11·4.5.

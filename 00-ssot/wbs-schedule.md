@@ -96,12 +96,12 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | **1** | **기획** | | | | 12/02–12/04 | | | |
 | 1.1 | 가상기업·시나리오 확정 | R-ALL | 전원 | — | 12/02–12/03 | — | `company-profile.md` | ✅ |
-| 1.2 | 자산 식별 대장 초안 | 산출물 3 | 구건호 | 심수용 | 12/03–12/04 | 1.1 | 산출물 3 (`xlsx`) | 🔄 (웹·FW IP 미기입 → SSOT로 보완) |
+| 1.2 | 자산 식별 대장 초안 | 산출물 3 | 구건호 | 심수용 | 12/03–12/04 | 1.1 | 산출물 3 (`xlsx`) | ✅ (초안 완료 12/07: `deliverables/03-asset-inventory/skylogis-asset-inventory.xlsx`, 전 자산 12종·CIA 자동 등급·물류 영향 근거 반영. 최종본은 6.5) |
 | 1.3 | 인프라 구성도 | 산출물 4 | 심수용 | 구건호 | 12/03–12/04 | 1.1 | `assets/infra/architecture.png` | ✅ (v2.0) |
 | 1.4 | 문서 체계(SSOT) 구축·정합성 판정 | R-DOC | 구건호 | — | 12/04–12/05 | 1.1 | `00-ssot/` 전체, `decision-log.md` | ✅ |
 | **2** | **피해 환경 구축 (룰 OFF)** | | | | 12/03–12/11 | | | |
 | 2.1 | 테라폼 기반 구축 (VPC·SG·IAM·GW·Web·ALB·ACM·S3 로그) | R-AWS | 구건호 | 심수용 | 12/03–12/08 | 1.4 | `cloud-aws-web-dmz.md` | ✅ (C2 EC2 `enable_c2=true` apply 완료 12/07 — EIP `43.201.74.223`, Kali SSH 22 `112.218.95.58/32`, 콜백 1389·4444·8888 web SG, GatewayPorts yes. WireGuard 양방향 ping 정상. C-1~C-9 전체 PASS 12/07) |
-| 2.2 | 배송 포털 배포 (Nginx·Spring·Log4j 2.14.1·auditd·Wazuh Agent) | R-AWS | 구건호 | 심수용 | 12/07–12/10 | 2.1, 2.5 | 동일 | ✅ (배포 완료 12/07 02:37 UTC, C-1~C-9 전체 PASS 12/07 12:08 KST. 남은 것: `baseline-v1` 스냅샷 생성) |
+| 2.2 | 배송 포털 배포 (Nginx·Spring·Log4j 2.14.1·auditd·Wazuh Agent) | R-AWS | 구건호 | 심수용 | 12/07–12/10 | 2.1, 2.5 | 동일 | ✅ (배포 완료 12/07 02:37 UTC, C-1~C-9 전체 PASS 12/07 12:08 KST, `skylogis-web-baseline-v1` 스냅샷 `snap-04e8444e4be25284b` completed + S3 `baseline/SHA256SUMS` 업로드 완료 12/07) |
 | 2.3 | `SKY-FW01` 망분리 룰·WireGuard·NTP·filterlog·Suricata 로깅 | R-NET | 심수용 | 최락영 | 12/03–12/09 | — | `onprem-pfsense-suricata.md` | ✅ (Alias·WORK W1~W6·DC S1~S4·SIEM M1~M3·OPT_WG G1~G5·Suricata IDS(WORK+DC)·WireGuard 터널(핸드셰이크 정상·GW_AWS·Static Route·Outbound NAT) 완료) |
 | 2.4 | `SKY-DC01` AD·DNS·hMailServer·감사 정책·계정/SPN | R-WIN | 심수용 | 최락영 | 12/03–12/09 | — | `onprem-servers-dc-db-api.md` §1 | ✅ (AD·DNS·GPO(감사정책+Defender OFF)·hMailServer(도메인+계정)·SPN 3개·Finance SMB 공유·Sysmon·Wazuh Agent 완료) |
 | 2.5 | `SKY-DB01` MySQL 스키마·시드·계정·`general_log` | R-DB | 최락영 | 심수용 | 12/03–12/08 | — | 동일 §2 | ✅ (8테이블 36,773행 시드 완료, DB 계정 3개 생성, ufw 적용, `general_log=ON` 확인) |
@@ -110,7 +110,7 @@
 | 2.8 | 관제망 물리 연결 (A·B·C ↔ L2 스위치) | R-NET | 심수용 | 최락영 | 12/04–12/08 | — | `hosts-and-network.md` §6 | ✅ (A↔Wazuh ping, B→Wazuh·AI ping, C→Wazuh SSH(alertfetch) 모두 확인, 12/07) |
 | 2.9 | `SKY-SIEM01` 수집 구성 (에이전트·syslog·EVE·archives·가시화 룰) | R-SIEM | 최락영 | 심수용 | 12/04–12/10 | 2.8 | `onprem-wazuh-siem.md` | 🔄 |
 | 2.10 | `SKY-AI01` 로컬 LLM 노드 구축 | R-AI | 구건호 | 최락영 | 12/03–12/09 | 2.8 | `04-ai/local-llm-setup-guide.md`, `local-llm-build-log.md` | 🔄 (Ubuntu·드라이버·Ollama·모델 3종·가상환경·관제망 전환 스크립트 완료, `alerts.json` 6,075건 수집 확인. 분석 파이프라인·대시보드 미착수) |
-| 2.11 | AI 분석 파이프라인·Streamlit 대시보드 (패키지 2) | R-AI | 구건호 | 최락영 | 12/08–12/16 | 2.10 | `04-ai/ai-anomaly-timeline-module.md` | ⏳ |
+| 2.11 | AI 분석 파이프라인·Streamlit 대시보드 (패키지 2) | R-AI | 구건호 | 최락영 | 12/08–12/16 | 2.10 | `04-ai/ai-anomaly-timeline-module.md` | 🔄 (1차 핵심 모듈 `ingest`·`normalize`·`fold`·`detect`·`aggregate`·`incidents`·`secfilter`·`bundle`·`decode`·`guard` + `inject_attack.py` 구현 및 `pytest` 22/22 PASS, AI-07 PASS 12/07. 남은 것: `llm`·AI-1~3 연동·Streamlit·보고서) |
 | 2.12 | 로그 연동 사전 테스트·기준선 보존 (클라우드 9항목, ONP-01~08) | R-ALL | 전원 | — | 12/10–12/11 | 2.1–2.10 | `verification-off-vs-on.md` §5 | ⏳ |
 | **3** | **공격 수행 (룰 OFF)** | | | | 12/14–12/16 | | | |
 | 3.0 | 미정 사항 O-01~O-11 확정 | R-ATK / R-PM | 심수용 | 구건호, 최락영 | ~12/10 | — | `decision-log.md` §2 | ✅ (O-01~O-10 종결 D-30~D-40, O-11 종결 D-44, 12/07) |

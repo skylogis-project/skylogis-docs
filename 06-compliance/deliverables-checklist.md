@@ -9,7 +9,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 발표자료 | `pptx` | `project-plan.md`, 구성도, `master-timeline-ioc.md`, `verification-off-vs-on.md` | 최락영 / 전원 | 12/24 | ⏳ | `deliverables/01-presentation/` |
 | 2 | 시연 영상 | `video` (`mp4`) | `verification-off-vs-on.md` §6 | 심수용 / 최락영 | 12/24 | ⏳ | 레포 밖 (링크 `<URL>`) |
-| 3 | 자산 식별 대장 | `xlsx` | `00-ssot/hosts-and-network.md`, 자산 대장 초안 | 구건호 / 심수용 | 12/11 (초안) / 12/24 | 🔄 | `deliverables/03-asset-inventory/` |
+| 3 | 자산 식별 대장 | `xlsx` | `00-ssot/hosts-and-network.md`, 자산 대장 초안 | 구건호 / 심수용 | 12/11 (초안) / 12/24 | 🔄 (초안 작성 완료 12/07, 최종본은 룰 ON 후 확정) | `deliverables/03-asset-inventory/skylogis-asset-inventory.xlsx` |
 | 4 | 인프라 구성도 | `png`/`drawio` (발표자료 반영) | `assets/infra/architecture.png` | 심수용 / 구건호 | 12/04 / 12/24 개정 | ✅ (v2.0 합의본) | `deliverables/04-architecture-diagrams/` |
 | 5 | 침해사고 분석 결과 보고서 | `docx` | `03-dfir/` 전체, `04-ai/`, `pipa-ismsp-gap-diagnosis.md` | 심수용 / 전원 | 12/21 (초안) / 12/24 | ⏳ | `deliverables/05-analysis-report/` |
 | 6 | 침해사고 예방 및 대응 지침 | `docx` | `company-profile.md` §3, `pipa-ismsp-gap-diagnosis.md` §2.2·§4 | 심수용 / 전원 | 12/23 | ⏳ | `deliverables/06-isms-policy/` |
@@ -34,10 +34,10 @@
 
 ### 3. 자산 식별 대장 (`xlsx`)
 
-- [ ] 서버·단말·클라우드·보안 장비 전 자산 (`hosts-and-network.md` §2 — `SKY-API01`, `SKY-AI01`, 게이트웨이 EC2, ALB 포함)
-- [ ] 열: 자산 코드, 자산명, 호스트명, IP, OS·버전, 위치, 관리 부서, 역할, C/I/A, 중요도(상/중/하), 등급 근거
-- [ ] 등급 기준은 지침(산출물 6)의 자산 등급 기준과 일치
-- [ ] 개인정보 보유 자산(`SKY-DB01`, `SKY-API01`) 표시
+- [x] 서버·단말·클라우드·보안 장비 전 자산 (`hosts-and-network.md` §2 — `SKY-API01`, `SKY-AI01`, 게이트웨이 EC2, ALB 포함)
+- [x] 열: 자산 코드, 자산명, 호스트명, IP, OS·버전, 위치, 관리 부서, 역할, C/I/A, 중요도(상/중/하), 등급 근거
+- [ ] 등급 기준은 지침(산출물 6)의 자산 등급 기준과 일치 (산출물 3에 기준 시트 선반영, 산출물 6 작성 시 상호 대조)
+- [x] 개인정보 보유 자산(`SKY-DB01`, `SKY-API01`) 표시
 
 | 자산 (초안 등급) | 중요도 | 핵심 속성 | 근거 |
 | --- | --- | --- | --- |
