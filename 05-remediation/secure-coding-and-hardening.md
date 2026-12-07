@@ -37,12 +37,14 @@ flowchart LR
 | 원인 | 조치 | 검증 |
 | --- | --- | --- |
 | Log4j 2.14.1 | `pom.xml`의 `<log4j2.version>2.14.1</log4j2.version>` 덮어쓰기 제거 → **2.17.2** 이상, `mvn dependency:tree`·`jar tf`로 확인 후 재배포 | 동일 JNDI 재전송 시 콜백·`r53-query` 의심 질의 0건, `app.log` lookup 흔적 0건 |
-| 입력 검증 없음 | `trackingNo` 정규식 **`^SL-[0-9]{6}-[0-9]{6}$`** 불일치 시 `400` (로깅 전에 검증), `X-Api-Version` 허용값 목록 | 비정상 입력 `400` |
+| 입력 검증 없음 | `trackingNo` 정규식 **`^SL-[0-9]{6}-[0-9]{6}$`** 불일치 시 `400` (로깅 전에 검증), `X-Api-Version`은 헤더 없음 또는 `v1`만 허용 (D-45) | 비정상 입력 `400` |
 | 로그 인젝션 | `log4j2-spring.xml` `%msg` → `%enc{%msg}{CRLF}` | 개행 주입 시 한 줄 기록 |
 | JNDI 원격 코드베이스 허용 | `/etc/skylogis/jvm.env` `trustURLCodebase=false` (ldap·rmi) | `systemctl show skylogis -p Environment` |
 | 설정파일 평문 비밀번호 | `application.properties`에서 비밀번호 줄 삭제 → `/etc/skylogis/db-secret`(`root:root 0600`) + systemd `LoadCredential=spring.datasource.password` + `SPRING_CONFIG_IMPORT=configtree:%d/` | `/proc/<pid>/environ`·설정파일에 비밀번호 없음 |
 | 웹 프로세스 외부 통신 무제한 | systemd 드롭인 `IPAddressDeny=any` + `IPAddressAllow=localhost 10.20.30.20/32 10.20.30.30/32`, `NoNewPrivileges=yes`, `ProtectSystem=strict`, `ReadWritePaths=/var/log/skylogis`, `PrivateTmp=yes`, `ProtectHome=yes` | 비허용 목적지 연결 실패 |
 | 웹 SG Egress 전체 허용 | 테라폼 `enable_stage5_egress_lockdown = true` (`plan`에서 `0 to destroy` 확인) → 443·3306·5000·1514-1515만 | 비-443 시도 `vpc-flow-web/` `REJECT` |
+
+적용 순서(웹 EC2): 레포 루트에서 `git apply remediation/patches/portal-secure-patch/portal-secure.patch` → `infra/cloud/portal/`에서 `mvn clean package`(`log4j-core-2.17.2` 확인) → 웹 EC2에서 `sudo bash apply-stage5.sh <패치 JAR>`(JAR·`db-secret`·`jvm.env`·`downloads/` 권한·드롭인). DB 계정 재생성(§3)과 SG Egress 잠금(테라폼)은 별도로 한다.
 
 > 한계(보고서 명시): 앱에 RCE가 남아 있으면 비밀값은 프로세스 메모리에서 얻을 수 있다. 실질 방어선은 Log4j 패치 + DB 최소권한·출발지 고정·비밀번호 교체다.
 
