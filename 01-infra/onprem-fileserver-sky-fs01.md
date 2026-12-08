@@ -37,7 +37,7 @@
    write list = @"Domain Admins"
    vfs objects = full_audit
    full_audit:prefix = %u|%I|%m|%S
-   full_audit:success = open read write rename unlink
+   full_audit:success = open read write renameat unlinkat
    full_audit:failure = none
    full_audit:facility = local5
    full_audit:priority = notice
@@ -48,7 +48,7 @@
    write list = @"Domain Admins"
    vfs objects = full_audit
    full_audit:prefix = %u|%I|%m|%S
-   full_audit:success = open read write rename unlink
+   full_audit:success = open read write renameat unlinkat
    full_audit:failure = none
    full_audit:facility = local5
    full_audit:priority = notice
