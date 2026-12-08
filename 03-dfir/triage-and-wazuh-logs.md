@@ -1,6 +1,6 @@
 # 초동대응 · 증거 수집 · Wazuh 로그 상관분석
 
-> **담당:** R-DFIR (증거 수집은 자산 운영자별, 로그 상관분석은 R-DFIR 정·부 공동 — `wbs-schedule.md` §1.4) · **코드:** `dfir/triage/` (통합 예정), `dfir/wazuh-logs/` (`correlation-queries.md`, `sample-alerts/`), 현재 실행본은 `windows-ir-collector/Invoke-IRCollect.ps1`·`linux-ir-collector/collect-ir.sh` · **근거:** `../00-ssot/project-plan.md` §4(4단계)·§5.1, 수집기 커밋·VM 시험 기록(§2.2) · **상태:** Windows·Linux 수집기 수정 및 PC·DC·API 사전 시험, PC·API 수정본 재시험은 운영자 확인 (기준일 2026-12-07)
+> **담당:** R-DFIR (증거 수집은 자산 운영자별, 로그 상관분석은 R-DFIR 정·부 공동 — `wbs-schedule.md` §1.4) · **코드:** `dfir/triage/` (통합 예정), `dfir/wazuh-logs/` (`correlation-queries.md`, `sample-alerts/`), 현재 실행본은 `windows-ir-collector/Invoke-IRCollect.ps1`·`linux-ir-collector/collect-ir.sh` · **근거:** `../00-ssot/project-plan.md` §4(4단계)·§5.1, 수집기 커밋·VM 시험 기록(§2.2) · **상태:** VM별 실전 수집 범위 및 별도 증거 보존 절차 반영 (기준일 2026-12-08). 수집기 사전 시험 결과는 §2.2
 > 분석팀은 공격 기록(`02-attack/` 실행 로그)을 보지 않고 증거만으로 침입 경로를 재구성한다. 공격 기록은 분석 완료 후 대조용이다.
 
 ## 1. 초동대응 절차
@@ -36,24 +36,28 @@ flowchart LR
 | E4 | 웹 EC2 | 휘발성 (선택) | SSM으로 `ps auxf`, `ss -tanp`, `/proc/<pid>/` 요약 | R-AWS | CloudTrail에 방어자 행위로 남음 |
 | E5 | 웹 EC2 | 디스크 | `sudo sync` → EBS 스냅샷 → `State == completed` → `chain_of_custody.csv` S3 업로드 | R-AWS | 완료 전 원복 금지 |
 | E6 | `SKY-PC01`, `SKY-DC01` | 디스크 | Windows 수집기 또는 KAPE 타깃 수집 (`$MFT`, `$J`, Prefetch, Amcache, EVTX, 레지스트리 하이브, 사용자 폴더). 전체 디스크가 필요하면 VM 종료 후 `.vmdk` 별도 복제 | 노트북 A 운영자 | EZ Tools |
-| E7 | `SKY-DB01`, `SKY-API01` | 로그·디스크 | Linux 수집기(§2.1) `db`·`api` 프로필로 서비스·시스템 로그 확보 + VM 스냅샷 | 노트북 A 운영자 | |
+| E7 | `SKY-DB01`, `SKY-API01` | 원본 로그·호스트 자료 | DB는 `db` In-depth로 MariaDB·인증·감사 로그를 확보한다. API는 API 요청·인증·감사 원본 로그와 회전본을 보존한다. | 노트북 A 운영자 | 휘발성 자료는 Initial, API 추가 호스트 자료는 `api` In-depth, 전체 디스크 상태가 필요하면 VM 스냅샷 |
 | E8 | `SKY-FW01` | 경계 로그 | `filterlog` 원본, Suricata `eve.json` (인터페이스별), 설정 백업 | 노트북 A 운영자 | |
-| E9 | `SKY-SIEM01` | 중앙 로그 | `alerts.json`, `archives.json` 해당 기간 분할 + 인덱스 스냅샷(선택) | 노트북 B 운영자 | 원본 삭제된 로그의 사본 |
+| E9 | `SKY-SIEM01` | 중앙 로그 | `alerts.json`·`archives.json`과 사건 UTC 구간에 걸치는 회전본 보존. 인덱스 스냅샷 선택 | 노트북 B 운영자 | SIEM 자체 침해·로그 훼손 의심 시 호스트 수집 검토 |
 | E10 | AWS S3 | 클라우드 로그 | `alb-access/`, `alb-conn/`, `vpc-flow-web/`, `vpc-flow-gw/`, `r53-query/`, `cloudtrail/` 기간 다운로드 | R-AWS | |
 | E11 | 메일 | 피싱 원문 | hMailServer 로그 + 수신 메일 `.eml` + 첨부 `.zip` (격리 보관) | 노트북 A 운영자 | 악성 파일 분석 |
-| E12 | 포털·결산 파일 | 변조본 | 변조 `skylogis_waybill_form.zip`, 오염 결산 파일 사본 | R-AWS (결산 파일은 노트북 A 운영자) | 무결성 분석 |
+| E12 | 웹 포털·`Finance` 공유 | 변경 파일·파일 서버 로그 | 포털 배포 파일 `skylogis_waybill_form.zip`은 웹에서 확보한다. 결산 파일은 실제 `Finance` 공유에서 복사해 크기·SHA-256을 기록한다. FS 이전 완료 후에는 `SKY-FS01`의 Samba 접근·감사 로그도 보존한다. | R-AWS (Finance는 노트북 A 운영자) | 무결성 분석. 실제 공유 서버와 경로 기록 |
 
 ### 2.1 VM 수집기 실행과 산출물
 
-VM을 실행하는 호스트 PC에서 수집기 저장소를 `git pull --ff-only`로 갱신하고 `git log -1 --oneline`으로 실행할 커밋을 기록한다. 이번 시험에 사용한 버전과 수정 커밋은 §2.2에 있다. VMware에 도구용 `IR-Tools`를 읽기 전용으로, 결과용 `IR-Windows-Evidence`·`IR-Linux-Evidence`를 해당 VM에서 쓰기 가능하게 연결한다. 명령의 `CaseId`/`--case`에는 사건 또는 시험 ID를 넣고 재시험에는 새 ID를 사용한다.
+수집기를 실행할 VM의 호스트 PC에서 수집기 저장소를 `git pull --ff-only`로 갱신하고 `git log -1 --oneline`으로 실행할 커밋을 기록한다. 이번 시험에 사용한 버전과 수정 커밋은 §2.2에 있다. VMware에 도구용 `IR-Tools`를 읽기 전용으로, 결과용 `IR-Windows-Evidence`·`IR-Linux-Evidence`를 해당 VM에서 쓰기 가능하게 연결한다. 명령의 `CaseId`/`--case`에는 사건 또는 시험 ID를 넣고 재시험에는 새 ID를 사용한다.
 
 | 자산 | 프로필·모드 | 수집 범위 |
 | --- | --- | --- |
 | `SKY-PC01` | Windows `PC` | 프로세스·네트워크, EVTX, NTFS 메타데이터, Amcache·Prefetch, 시스템·사용자 하이브 및 사용자별 Thunderbird·Downloads·Documents·Temp |
-| `SKY-DC01` | Windows `DC` | 공통 Windows 증거에 Directory Service EVTX, hMailServer 로그·메일 저장소, `Finance` 공유 추가. hMailServer 대상은 VM의 `LogFolder`·`DataFolder`로 확인했으며 `Finance`는 실행 시 공유 경로 조회 |
-| `SKY-DB01`, `SKY-API01` | Linux `db`, `api` | `initial`로 휘발성·기본 시스템 자료 확보, `in-depth`로 서비스·시스템 로그와 최근 변경 파일 조사 |
-| `SKY-SIEM01` | Linux `siem` | 관제 VM 자체의 수집. E9 중앙 수신 로그 보존도 수행 |
-| `SKY-FW01` | E8 경계 로그 절차 | pfSense·Suricata 로그 및 설정 백업 |
+| `SKY-DC01` | Windows `DC` | 공통 Windows 증거, Directory Service EVTX, hMailServer 로그·메일 저장소. hMailServer의 `LogFolder`·`DataFolder`로 원본 경로 확인. DC의 `Finance` 산출물은 DC가 실제 공유 원본인 동안 유효 |
+| `SKY-DB01` | Linux `db` | In-depth로 MariaDB·시스템 원본 로그와 기본 휘발성 상태 확보. 휘발성 자료를 즉시 확보해야 하면 Initial 추가 |
+| `SKY-API01` | E7 원본 로그 보존, 필요 시 Linux `api` | API·인증·감사 원본 로그와 회전본 보존. 추가 호스트 자료나 휘발성 자료가 필요한 경우 수집기 실행 |
+| `SKY-FS01` | E12 파일·로그 보존 | 공유 이전 완료 후 실제 `Finance` 파일과 Samba·시스템 로그 보존. FS 전용 수집기 프로필은 없음 |
+| `SKY-SIEM01` | E9 중앙 로그 보존 | 원본·회전본 보존. SIEM 자체 침해나 로그 훼손이 의심되면 Linux `siem` 프로필을 별도 검토 |
+| `SKY-FW01` | E8 경계 로그 보존 | pfSense·Suricata 로그 및 설정 백업 |
+
+VM별 실행은 [실전 명령서](collector-runbook.md), API·FS·SIEM·FW의 별도 확보는 [실전 명령서 §6](collector-runbook.md#6-원본-파일과-로그-별도-보존), 최초 장비 확인은 [VM별 최종 시험](collector-vm-checklist.md)을 따른다.
 
 Windows는 E1·E2의 메모리 포함 스냅샷을 별도로 확보한 뒤 관리자 64비트 Windows PowerShell 5.1에서 실행한다. 아래 예시는 `SKY-PC01`용이며 DC에서는 `-Profile DC`와 해당 사건 또는 시험 ID를 쓴다. `Test-Path`가 `True`를 반환하면 다음 줄부터 실행한다.
 
@@ -65,13 +69,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$repo\Invoke-IRCollect.
 $LASTEXITCODE
 ```
 
-Linux는 `/mnt/hgfs`에 공유가 마운트된 Ubuntu 24.04 게스트에서 실행한다. Windows 호스트에서도 저장소의 LF 줄바꿈 설정을 따르는 체크아웃을 공유한다. 아래는 `SKY-API01`의 In-depth 예시다. DB·SIEM에는 표의 각 프로필을 선택한다.
+Linux는 `/mnt/hgfs`에 공유가 마운트된 Ubuntu 24.04 게스트에서 실행한다. Windows 호스트에서도 저장소의 LF 줄바꿈 설정을 따르는 체크아웃을 공유한다. 아래는 `SKY-DB01`의 In-depth 예시다. Initial을 먼저 실행하지 않아도 된다.
 
 ```bash
 cd /mnt/hgfs/IR-Tools/linux-ir-collector
-sudo bash ./collect-ir.sh --profile api --mode in-depth --no-memdump --days 7 \
+sudo bash ./collect-ir.sh --profile db --mode in-depth --no-memdump --days 7 \
   --output-dir /mnt/hgfs/IR-Linux-Evidence --media hgfs \
-  --case API-D-002 --operator tester --summary test
+  --case LAB-DB-FINAL-01-D --operator tester --summary test
 echo $?
 ```
 
@@ -94,7 +98,7 @@ echo $?
 | `SKY-API01` `API-D-001` In-depth (`5.2.2`) | `PARTIAL`, 240초, 실패 2건 | 후보 1,000개 상한·상세 조사 시간 초과 확인. API·인증·감사 필수 로그 확보. 압축본 해시, 내부 88개 해시 및 증거 대장 확보 141건 대조 |
 | `SKY-PC01`·`SKY-API01` 수정본 재시험 | 운영자 정상 동작 보고 | 2026-12-07 운영자 응답. 해당 재시험의 종료 코드·산출물·해시 독립 대조는 미확인 |
 
-개발 환경에서 Windows 구문·인코딩과 회귀 검사 144개, Linux 모의 수집·패키징·해시·종료 코드 및 1,101개 파일 상세 목록 시험을 확인했다. 운영자 VM 시험과 별도 기록이다. DB·SIEM 개별 프로필 시험, 실제 MOTW 스트림이 있는 파일의 수집, 대용량 USN·긴 경로·공간 부족의 별도 인수 시험은 증빙 확인 대기다.
+개발 환경에서 Windows 구문·인코딩과 회귀 검사 144개, Linux 모의 수집·패키징·해시·종료 코드 및 1,101개 파일 상세 목록 시험을 확인했다. 운영자 VM 시험과 별도 기록이다. DB 개별 프로필 시험, 실제 MOTW 스트림이 있는 파일의 수집, 대용량 USN·긴 경로·공간 부족의 별도 인수 시험은 증빙 확인 대기다. SIEM 호스트 프로필의 실측 기록도 없으며 이번 본 수집과 최종 시험에서는 E9 중앙 로그 보존을 수행한다.
 
 ## 3. 증거 관리 (Chain of Custody)
 

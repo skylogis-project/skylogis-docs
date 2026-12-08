@@ -4,7 +4,7 @@
 
 ## 1. 호스트 PC에서 한 번만 준비
 
-노트북 A에서는 Windows·Linux 도구를, Wazuh VM의 노트북 B에서는 Linux 도구를 준비한다. 정상 상태의 VM 또는 시험 복제본에서 진행한다. 같은 이미지에서 만든 DB와 SIEM도 필수 서비스·로그와 호스트 공유가 다르므로 각각 확인한다.
+노트북 A에서 PC·DC·DB·API용 Windows·Linux 수집기를 준비한다. 정상 상태의 VM 또는 시험 복제본에서 진행한다. 파일 서버와 경계·관제 로그는 §4의 절차를 따르며, 노트북 B에서는 Wazuh 로그 읽기 권한과 보존 위치를 확인한다.
 
 1. 아래를 **Windows 호스트 PowerShell**에서 실행한다. 호스트가 다른 경로에 공유했다면 이 절과 실전 명령의 호스트 경로를 맞춘다.
 
@@ -14,7 +14,7 @@ New-Item -ItemType Directory -Force -Path "$base\IR-Tools","$base\IR-Windows-Evi
 Get-PSDrive -Name ((Split-Path -Qualifier $base).TrimEnd(':')) | Select-Object Name,Used,Free
 ```
 
-2. 아래에서 이 호스트가 사용할 수집기 이름을 입력한다. 체크아웃이 없으면 팀이 제공한 clone URL을 입력한다. A에서는 두 수집기 각각, B에서는 Linux에 대해 실행한다.
+2. 아래에서 이 호스트가 사용할 수집기 이름을 입력한다. 체크아웃이 없으면 팀이 제공한 clone URL을 입력한다. 노트북 A에서 두 수집기에 각각 실행한다.
 
 ```powershell
 & {
@@ -55,9 +55,9 @@ if ($LASTEXITCODE -eq 0) {
 
 | 공유 이름 | Windows 호스트 폴더 | VM |
 | --- | --- | --- |
-| **IR-Tools** | C:\Initial-Response-Script\IR-Tools | PC·DC·DB·API·SIEM |
+| **IR-Tools** | C:\Initial-Response-Script\IR-Tools | PC·DC·DB·API |
 | **IR-Windows-Evidence** | C:\Initial-Response-Script\IR-Windows-Evidence | PC·DC |
-| **IR-Linux-Evidence** | C:\Initial-Response-Script\IR-Linux-Evidence | DB·API·SIEM |
+| **IR-Linux-Evidence** | C:\Initial-Response-Script\IR-Linux-Evidence | DB·API |
 
 호스트 결과 저장 장치의 여유 공간과 4 GiB 초과 파일 지원도 확인한다. 실전 전까지 시험한 수집기 커밋과 공유 구성을 유지한다.
 
@@ -111,12 +111,12 @@ Test-Path -LiteralPath $out -PathType Container
 ```
 
 3. [실전 명령 §5](collector-runbook.md#5-결과-확인과-인수인계)의 Windows 해시 검증을 **호스트**에서 실행한다. **PASS**와 **verify_exit=0**을 확인하고 파일 수와 매니페스트 해시를 기록한다.
-4. **PC**는 **netstat**, **tasklist**, **Get-Process**, EVTX, Prefetch·Amcache, 시스템·사용자 하이브와 Thunderbird 결과를 확인한다. **DC**는 Directory Service EVTX, hMailServer 로그·메일과 Finance 사본도 확인한다. RawCopy **SUCCESS** 행과 실제 UNC의 MFT/USN 파일을 같이 본다. EVTX 읽기 경고가 나오면 요약과 수집 로그에서 빈 채널과 실패를 구분한다.
+4. **PC**는 **netstat**, **tasklist**, **Get-Process**, EVTX, Prefetch·Amcache, 시스템·사용자 하이브와 Thunderbird 결과를 확인한다. **DC**는 Directory Service EVTX와 hMailServer 로그·메일도 확인한다. **Finance**가 여전히 DC에서 제공된다면 해당 사본도 확인한다. FS로 이전 후에는 §4에서 실제 공유를 확인한다. RawCopy **SUCCESS** 행과 실제 UNC의 MFT/USN 파일을 같이 본다. EVTX 읽기 경고가 나오면 요약과 수집 로그에서 빈 채널과 실패를 구분한다.
 5. 별도 MOTW 실스트림·4 GiB 초과 USN·긴 경로·공간 부족 시험은 Windows 수집기 **tests/acceptance.md**에 따라 격리 복제본과 별도 매체에서 한다. 별도 시험을 하지 못했으면 **미실행**으로 기록한다. **ABSENT**는 해당 파일에 수집할 MOTW 스트림이 없었다는 상태다.
 
 ## 3. Linux VM 공유와 수집기 점검
 
-DB·API·SIEM 각 VM의 **Ubuntu Bash**에서 실행한다. **vmware-hgfsclient**에 공유 이름이 있어야 한다. **findmnt -M /mnt/hgfs**에 이미 마운트가 표시되면 마운트 명령을 건너뛴다.
+DB·API 각 VM의 **Ubuntu Bash**에서 실행한다. **vmware-hgfsclient**에 공유 이름이 있어야 한다. **findmnt -M /mnt/hgfs**에 이미 마운트가 표시되면 마운트 명령을 건너뛴다.
 
 ```bash
 hostname
@@ -175,20 +175,30 @@ WRITE_PROBE
 )
 ```
 
-**FILE=MISSING**, 체크섬 오류 또는 **^M**이 나오면 호스트의 Git 체크아웃과 파일 배치를 다시 확인한다. 점검 완료 후 [실전 명령 §4](collector-runbook.md#4-linux-vm--sky-db01sky-api01sky-siem01)의 Initial과 In-depth를 실행하고 아래 값을 입력한다. 스크립트가 실행 ID에 **-I**, **-D**를 붙인다.
+**FILE=MISSING**, 체크섬 오류 또는 **^M**이 나오면 호스트의 Git 체크아웃과 파일 배치를 다시 확인한다. 점검 완료 후 [실전 명령 §4](collector-runbook.md#4-linux-vm--sky-db01sky-api01)에서 아래 값을 입력한다. 이 최종 시험은 각 VM의 두 모드를 검증하므로 4-1의 Initial 질문에 **y**를 입력하고, 같은 터미널에서 4-2를 실행한다. 스크립트가 실행 ID에 **-I**, **-D**를 붙인다. API는 실전에서 원본 로그 보존을 기본으로 하며 여기서는 필요 시 사용할 수집기까지 시험한다.
 
 | VM | 입력 역할 | 입력할 시험 ID | In-depth 필수 로그 |
 | --- | --- | --- | --- |
 | SKY-DB01 | **db** | **LAB-DB-FINAL-01** | MariaDB general·error, auth·audit |
 | SKY-API01 | **api** | **LAB-API-FINAL-01** | API 요청, auth·audit |
-| SKY-SIEM01 | **siem** | **LAB-SIEM-FINAL-01** | Wazuh alerts.json·archives.json |
 
 1. **Initial**은 **status.txt**의 **seconds_excluding_memory**가 300 이하인지 확인한다. 해시 검증 사본에서 시간·시스템·네트워크·프로세스 자료를 확인한다.
 2. **In-depth**는 **09_logs/required_logs.tsv**에서 역할별 필수 로그의 확보 상태와 원본 경로를 확인한다. **results.tsv**의 상한·시간 초과 사유도 기록한다.
 3. [실전 명령 §5](collector-runbook.md#5-결과-확인과-인수인계)의 Linux 해시 검증을 **-I**, **-D** 각각 실행한다. 압축본과 내부 파일이 모두 **OK**여야 한다. 바깥 **status.txt**의 결과도 별도로 기록한다.
 4. 대용량 파일·공간 부족·공유 분리 시험은 Linux 수집기 **docs/acceptance.md**에 따라 격리 복제본에서 별도로 수행한다.
 
-## 4. VM별 판정 기록
+## 4. 파일·로그 보존 시험
+
+[실전 명령 §6](collector-runbook.md#6-원본-파일과-로그-별도-보존)의 경로·권한·보관 위치를 확인한다. 정상 이벤트 또는 시험 파일 한 건으로 사본과 해시를 검증한다.
+
+| VM | 확인 항목 |
+| --- | --- |
+| SKY-API01 | API·인증·감사 로그의 원본 경로·읽기 권한과 회전본 위치를 확인한다. 로그 사본에서 시험 구간 기록을 조회할 수 있는지 확인한다. |
+| SKY-FS01 | 이전 완료 후 실제 `Finance` 공유와 서버 경로를 확인한다. 시험 파일 사본의 크기·SHA-256을 원본과 대조하고, Samba 접근·감사 로그에 해당 기록이 있는지 확인한다. Wazuh FIM이 설정된 경우 중앙 이벤트도 대조한다. |
+| SKY-SIEM01 | `alerts.json`·`archives.json`과 해당 회전본의 읽기·사본 생성 권한을 확인한다. 알려진 정상 이벤트를 UTC 범위와 출처로 찾아보고 사본 해시를 기록한다. |
+| SKY-FW01 | 시험 구간의 `filterlog`과 Suricata `eve.json`을 보존해 이벤트 조회와 해시 대조가 되는지 확인한다. 설정 백업도 열 수 있는지 확인한다. |
+
+## 5. VM별 판정 기록
 
 | VM | 모드 | 실행 ID·커밋 | 종료 코드·상태 | 필수 산출물·해시 | 기록 |
 | --- | --- | --- | --- | --- | --- |
@@ -196,6 +206,9 @@ WRITE_PROBE
 | SKY-DC01 | DC | | | | |
 | SKY-DB01 | Initial / In-depth | | | | |
 | SKY-API01 | Initial / In-depth | | | | |
-| SKY-SIEM01 | Initial / In-depth | | | | |
+| SKY-API01 | 원본 로그 별도 보존 | | | | |
+| SKY-FS01 | 파일·로그 별도 보존 | | | | |
+| SKY-SIEM01 | 중앙 로그 별도 보존 | | | | |
+| SKY-FW01 | 경계 로그·설정 별도 보존 | | | | |
 
-**COMPLETE/0**, 필수 산출물 확보, 별도 검증의 해시 일치를 모두 확인한 실행을 합격으로 기록한다. **PARTIAL/2**는 확보분을 보존하고 누락 항목·사유를 기록한다. **FAILED/1**, 압축 실패 또는 해시 불일치는 오류와 남은 산출물을 보존한다. 조치 후에는 새 시험 ID를 사용한다. 미실행 항목은 그대로 기록한다.
+별도 보존은 §4의 원본과 사본 경로, 확인한 UTC 구간, 해시를 기록한다. 수집기 시험은 **COMPLETE/0**, 필수 산출물 확보, 별도 검증의 해시 일치를 모두 확인한 실행을 합격으로 기록한다. **PARTIAL/2**는 확보분을 보존하고 누락 항목·사유를 기록한다. **FAILED/1**, 압축 실패 또는 해시 불일치는 오류와 남은 산출물을 보존한다. 조치 후에는 새 시험 ID를 사용한다. 미실행 항목은 그대로 기록한다.
