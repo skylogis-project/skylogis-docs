@@ -92,13 +92,13 @@ flowchart LR
 
 - 매니저 `10.20.40.10`, 에이전트 이름 `SKY-PC01`, 버전 `<= 4.14.11`.
 - Security 채널에 이벤트 ID 필터를 걸지 않는다(4104·1102·4688 누락 방지).
-- syscheck: `C:\Users\*\Documents\결산`(랜섬웨어 모사 대상 더미 폴더) realtime.
+- syscheck: `C:\Users\Public\Documents\결산`(랜섬웨어 모사 대상 더미 폴더) realtime.
 
 ## 4. 시나리오용 더미 데이터
 
 | 항목 | 위치 | 용도 |
 | --- | --- | --- |
-| 결산 업무 문서 (더미 `.xlsx`·`.docx`·`.pdf` 30~50개) | `C:\Users\<사용자>\Documents\결산\` | 5단계 `.SKYLOCK` 확장자 변경 대상 |
+| 결산 업무 문서 (더미 `.xlsx`·`.docx`·`.pdf` 30~50개) | `C:\Users\Public\Documents\결산\` | 5단계 `.SKYLOCK` 확장자 변경 대상 |
 | 정상 결산 메일 1~2건 (모기업 요청·회신 형식) | Thunderbird 받은편지함 | 피싱 프리텍스트의 정상 기준선 |
 | 브라우저 기록 (포털 `https://skylogis.co` 방문) | Edge/Chrome 프로필 | 디스크 분석 정상 활동 |
 | 모기업 제출 결산 파일 (D-54) | `\\SKY-FS01\Finance` (SMB 공유) | 4단계 공급망 오염 대상. PC에서 `net use` 또는 UNC 경로로 접근 |
