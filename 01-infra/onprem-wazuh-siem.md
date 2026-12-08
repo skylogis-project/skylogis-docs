@@ -207,7 +207,7 @@ flowchart TB
 | 12/04 실측 | 관제망 격리 모드에서 SSH 접속 성공, `alerts.json` 6,075건 수집·파싱 실패 0 |
 | 주의 | AI 판정 대상은 경보(level 3 이상)다. 경보가 안 되는 이벤트는 `archives.json`에서 판정 근거로만 조회한다. 판정 대상으로 올려야 하면 §5.4처럼 가시화 룰을 추가한다 |
 
-`archives.json` 선행 확인 (D-53, 미실행):
+`archives.json` 선행 확인 (D-53). `2026-12-07T10:43Z` `logall_json yes` 적용·확인 완료, 크기·출처 실측은 `04-ai/local-llm-build-log.md` §6-3과 `04-ai/ai-anomaly-timeline-module.md` §4.1.1 미결 7:
 
 ```bash
 sudo grep -n logall_json /var/ossec/etc/ossec.conf                  # yes 인지

@@ -137,6 +137,29 @@
 | 인터넷·로컬 LLM 통신 (UFW 적용 후) | `curl -I https://pypi.org` → `HTTP/2 200`, `curl -s http://127.0.0.1:11434/api/tags` 정상 JSON 응답, 원격 SSH 세션 유지 확인 |
 | 분석·시연 시 격리 | Wi-Fi OFF로 관제망 단독 격리 전환(필요 시 `wlp3s0` UFW 규칙 2건 삭제 또는 `enable_soc_mode.sh` 병행) |
 
+## 6-3. 상시 트리아지 배포 실측 (2026-12-07~08 KST, D-53)
+
+설계와 미결 사항은 [`ai-anomaly-timeline-module.md`](ai-anomaly-timeline-module.md) §4.1.1. 시각은 UTC.
+
+| 항목 | 확인 내용 |
+|---|---|
+| SIEM 전체 수신 기록 | `2026-12-07T10:43Z` `logall_json yes` 적용(설정 백업 후 `wazuh-analysisd -t` 통과, 에이전트 5개 `Active`, `alertfetch` 읽기 확인) |
+| 파일 크기 (`2026-12-07T15:08Z`) | `alerts.json` 25.7MB(당일 누적), `archives.json` 66.7MB(적용 후 약 4.4시간) → 하루 약 360MB 추정. SIEM 디스크 사용 66%(여유 13G) |
+| 배포 방식 | AI 노드는 GitHub 접근이 없어 git bundle·patch를 터미널로 전달. 패키지 미설치라 `PYTHONPATH=ai/src` 필요(서비스 유닛에 포함) |
+| 테스트 | `pytest` 130 passed (개발 PC·`SKY-AI01`) |
+| 첫 1회 실행 | `triage --once` 34초, 패턴 3개 판정. `alerts` 8.39MB·3,030줄, `archives` 8.39MB·3,121줄 읽기, 오류 0 |
+| 서비스 | `skylogis-ai-triage.service` enabled, `2026-12-07T15:17:15Z` 시작. 10초 주기, 사이클당 3패턴 |
+| 1시간 결과 | 패턴 1,022개, `의심` 986 · `정상` 26 · `판단 불가` 10(Guard 강등). 최다 패턴은 `67027` 프로세스 생성(level 3) 673개(명령줄별로 갈라짐) |
+| LLM | 호출 1,024회, 판정 평균 2.38s·p95 3.68s(`skylogis-gemma4:e4b`). 모델 스스로의 도구 호출 2회. ATT&CK 허용목록 밖 ID 삭제 353건 |
+| 시간별 요약 | `outputs/triage-20261207T15Z.json` 생성 확인 |
+| 재시작 | `2026-12-07T16:29:36Z` `kill -9` → 30초 후 자동 재시작(`NRestarts=1`), 오프셋 이어받기. SIEM `alerts.json` 대비 DB 누락은 아래 결함 1의 1건뿐 |
+| SIEM 부하 | AI 노드발 sshd 로그인 경보 `5715`: 가동 시간대 1건(ControlMaster 재사용) |
+
+**실운영에서 발견해 고친 결함** (`skylogis-ai` 커밋 `2683a9e`)
+
+1. Wazuh가 레지스트리 경보(`594`)의 원시 바이트를 UTF-8이 아닌 채로 넘긴다. 수집기는 해당 경보 1건(`2026-12-07T08:20:37Z`)을 버렸고, 전체 분석 `all` 재실행은 매번 `UnicodeDecodeError`(rc=5)로 실패했다. → 대체 문자로 읽도록 수정. 이미 버린 1건은 다시 넣지 않음.
+2. `__PSScriptPolicyTest_` 임시 파일명에 숫자가 없으면 정규화되지 않아 패턴이 따로 갈라졌다. → 전용 정규화 규칙 추가.
+
 ## 7. 아직 하지 않은 확인 (구축 완료 시 채울 것)
 - [x] `/swap.img`(4G) 제거 여부 → **유지** (우선순위 -1이라 사실상 미사용, 디스크 여유 충분)
 - [x] `nvidia-persistenced` 재부팅 후 → 서비스 `active`, persistence_mode `Disabled` (그대로 둠, §3-1)
