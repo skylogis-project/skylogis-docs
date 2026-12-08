@@ -204,7 +204,7 @@ API 서버는 민감 데이터(고객 PII·파트너 로그인 자격증명)를 
 | 권한 경계 | `partner_api`에는 `password_hash` 변경(`UPDATE password_hash`)·계정 생성(`INSERT`) 권한이 없다 → 비밀번호 변경·가입 기능 추가 시 별도 설계 필요 (D-52) |
 | 현재 상태 | API 구현·배포(§4 SRV-12). 포털 위임 코드(`PartnerApiClient`)는 `skylogis-cloud-portal` PR #5로 병합, 웹 EC2 배포(2026-12-07, JAR SHA-256 `84e0a1230aaaab0805a183c441f0a2dea42fbb923264c481d4ab8f92ff97f8af`). DB 측 `partner_api` 계정·권한은 적용 완료 |
 | 잠금 해제 | API·포털에 해제 기능 없음, 자동 해제 없음. `SKY-DB01` 로컬 관리자가 `sudo mysql skylogis_db -e "UPDATE partner_accounts SET failed_count=0, locked=0 WHERE login_id='<login_id>';"`로 해제 (사용자 확정 2026-12-08) |
-| 접근 통제 | 네트워크: 웹 EC2만 / 애플리케이션 인증: `customer_api`와 동일하게 내부 API 키 헤더 검토 |
+| 접근 통제 | 네트워크: 웹 EC2만 / 애플리케이션 인증: 내부 API 키 헤더 미적용 (웹 EC2 탈취 시 키도 함께 유출돼 실익 작음, 사용자 확정 2026-12-08) |
 
 ### 3.3 로깅·감사
 
@@ -234,4 +234,4 @@ API 서버는 민감 데이터(고객 PII·파트너 로그인 자격증명)를 
 | SRV-09 | API: auditd 규칙 등록 (`main:app` 전환 후 `customer_api.py`·`partner_auth.py`·`main.py`·`api.env`) | `auditctl -l`에 `skylogis_api_change` 3건 + `skylogis_api_cred` 1건 | ✅ (사용자 배포 2026-12-07, 4줄 등록 확인) |
 | SRV-10 | 세 서버 Wazuh 에이전트 | `Active` + 시험 이벤트 수신 | 🔄 |
 | SRV-11 | 기준선 보존 | VM 스냅샷 3개 ID, `mysqldump` 백업 + SHA-256 | ⏳ |
-| SRV-12 | API: `curl -X POST http://10.20.30.30:5000/api/partner/auth` (D-52) | `partner001`→`{"result":"SUCCESS","partner_id":1}`, 오답→`FAILURE`, 5회→`LOCKED` | ✅ (2026-12-07, 웹 EC2에서 실측: `partner001`→`{"result":"SUCCESS","partner_id":1}`, 오답 5회 **동시** 요청 → `FAILURE` 4 + `LOCKED` 1(원자 증가 확인), 잠금 후 정답→`LOCKED`, 포털 `/login` 성공→`/partner` 200·잠금 안내 표시. 시험 후 `partner001` 잠금 해제 필요) |
+| SRV-12 | API: `curl -X POST http://10.20.30.30:5000/api/partner/auth` (D-52) | `partner001`→`{"result":"SUCCESS","partner_id":1}`, 오답→`FAILURE`, 5회→`LOCKED` | ✅ (2026-12-07, 웹 EC2에서 실측: `partner001`→`{"result":"SUCCESS","partner_id":1}`, 오답 5회 **동시** 요청 → `FAILURE` 4 + `LOCKED` 1(원자 증가 확인), 잠금 후 정답→`LOCKED`, 포털 `/login` 성공→`/partner` 200·잠금 안내 표시. 2026-12-08 `partner001` 잠금 해제 및 포털 `/login`→`/partner` 200·`/logout` 200 재확인) |
