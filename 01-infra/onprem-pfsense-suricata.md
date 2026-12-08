@@ -34,7 +34,7 @@
 | `NET_INTERNAL` | Network | `10.20.0.0/16` |
 | `NET_AWS` | Network | `10.30.0.0/16` |
 | `H_WEB` | Host | `10.30.20.10` |
-| `H_DC` / `H_DB` / `H_API` | Host | `10.20.30.10` / `10.20.30.20` / `10.20.30.30` |
+| `H_DC` / `H_DB` / `H_API` / `H_FS` | Host | `10.20.30.10` / `10.20.30.20` / `10.20.30.30` / `10.20.30.40` |
 | `H_WAZUH` | Host | `10.20.40.10` |
 | `H_ADMIN` | Host | `10.20.40.201` (노트북 A 유선) |
 | `P_AD` | Port | `53`, `88`, `123`, `135`, `389`, `445`, `464`, `636`, `3268`, `49152:65535` |
@@ -65,6 +65,7 @@ flowchart TB
 | W2 | Block | TCP | WORK net | `10.20.40.0/24` | 22, 443 | ✔ | 관제망 관리 포트 보호 (B-03) |
 | W3 | Pass | TCP/UDP | WORK net | `H_DC` | `P_AD` | | 도메인 업무 = 3단계 내부 이동 경로 |
 | W4 | Pass | TCP | WORK net | `H_DC` | `P_MAIL` | | Thunderbird ↔ hMailServer |
+| W4-1 | Pass | TCP | WORK net | `H_FS` | 445 | | 업무 PC → 파일 서버 SMB 공유 (F-16, D-54) |
 | W5 | Block | any | WORK net | `NET_INTERNAL` | * | ✔ | 그 외 세그먼트 간 차단 |
 | W6 | Pass | any | WORK net | any | * | | 인터넷 (업데이트, **2단계 C2 출구**) |
 
