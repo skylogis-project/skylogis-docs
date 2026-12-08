@@ -2,30 +2,64 @@
 
 > **담당:** R-DFIR 및 자산별 운영자 · **코드:** `windows-ir-collector/Invoke-IRCollect.ps1`, `linux-ir-collector/collect-ir.sh` · **근거:** [초동대응·증거 수집](triage-and-wazuh-logs.md) §1–3 · **상태:** 시나리오 본 수집용 명령서 (기준일 2026-12-08)
 
-## 1. VM별 수집 범위
+## 바로 실행
 
-| VMware 호스트 | 대상 VM | 본 수집 절차 |
+Git 갱신은 **Windows 호스트에서 한 번** 한다. 처음이면 [호스트 준비 명령과 공유 연결](collector-vm-checklist.md#1-windows-호스트에서-git-내려받기와-vmware-공유-설정), 준비한 PC라면 [기존 설치 갱신 명령](collector-vm-checklist.md#이미-준비된-노트북-a--기존-설치-갱신)을 사용한다. 준비 후 각 게스트 VM에서 아래 한 줄을 실행한다.
+
+- `SKY-PC01`·`SKY-DC01`은 **Windows 명령**을 각 VM의 관리자 Windows PowerShell 5.1에서 한 번씩 실행한다. PC·DC는 메모리 포함 VMware 스냅샷을 먼저 확보한다.
+- `SKY-DB01`·`SKY-API01`·`SKY-FS01`은 **Linux 명령**을 각 VM의 Bash에서 한 번씩 실행한다. [공유가 보이지 않을 때](collector-vm-checklist.md#3-linux-vm-공유와-수집기-점검)
+
+**Windows 실전**
+
+```powershell
+& '\\vmware-host\Shared Folders\IR-Tools\windows-ir-collector\Run.cmd'
+```
+
+**Linux 실전**
+
+```bash
+bash /mnt/hgfs/IR-Tools/linux-ir-collector/run.sh
+```
+
+실행 후 사건 ID 입력란에 발급받은 ID를 입력한다. 예를 들어 `IR-20261216-01`을 다섯 VM에 동일하게 사용한다. 수집자명에는 현재 로그인 계정이 자동으로 들어간다. Linux에서 `sudo`가 암호를 물으면 해당 VM의 암호를 입력한다. 같은 VM을 재수집할 때는 `IR-20261216-01-R2`처럼 새 ID를 사용한다.
+
+Linux 기본 실행은 DB In-depth, API 원본 로그와 회전본, FS Samba 공유 파일과 최근 7일 저널 보존이다. DB·API에서 휘발성 자료를 먼저 확보할 때만 다음을 실행한다.
+
+```bash
+bash /mnt/hgfs/IR-Tools/linux-ir-collector/run.sh initial
+```
+
+API에서 원본 로그 외에 호스트 자료까지 필요하면 다음을 별도로 실행한다.
+
+```bash
+bash /mnt/hgfs/IR-Tools/linux-ir-collector/run.sh in-depth
+```
+
+`SKY-SIEM01`·`SKY-FW01`은 §6의 별도 로그 보존 절차를 사용한다. 종료 상태, 결과 경로, 해시 대조 결과를 기록한다. Linux 수집기가 만든 압축본 내부의 해시는 §5에서 별도로 대조한다. [최종 시험 명령 전체](collector-vm-checklist.md#시험을-한-줄로-실행)
+
+## 1. VM별 실전 순서
+
+| 호스트 | VM | 실행 순서 |
 | --- | --- | --- |
-| 노트북 A | SKY-PC01 | §3 Windows, **PC** 자동 선택 |
-| 노트북 A | SKY-DC01 | §3 Windows, **DC** 자동 선택 |
-| 노트북 A | SKY-DB01 | §4 Linux **db** In-depth. 휘발성 자료가 필요하면 Initial 추가 |
-| 노트북 A | SKY-API01 | §6 API·인증·감사 로그 보존. 호스트 추가 증거가 필요하면 §4 Linux **api** |
-| 노트북 A | SKY-FS01 | §6 Samba 파일·로그 보존. 공유 이전 및 실제 경로 확인 후 수행 |
-| 노트북 A | SKY-FW01 | §6 pfSense·Suricata 로그와 설정 보존 |
-| 노트북 B | SKY-SIEM01 (Wazuh) | §6 사건 구간 중앙 로그 보존. SIEM 자체 침해나 로그 훼손이 의심되면 호스트 수집 범위를 별도 결정 |
+| 노트북 A | `SKY-PC01`, `SKY-DC01` | 메모리 포함 VMware 스냅샷 → 상단 Windows 한 줄 → §5 Windows 검증 |
+| 노트북 A | `SKY-DB01` | 상단 Linux 한 줄 → §5 Linux 검증. 휘발성 자료가 필요하면 Initial부터 실행 |
+| 노트북 A | `SKY-API01` | 상단 Linux 한 줄로 원본 로그 보존. 추가 호스트 증거는 상단의 `in-depth` 명령 → §5 |
+| 노트북 A | `SKY-FS01` | 상단 Linux 한 줄로 Samba 파일·로그 보존 |
+| 노트북 B | `SKY-SIEM01` | §6 Wazuh 중앙 로그 보존. SIEM 자체 침해나 로그 훼손이 의심되면 호스트 수집 검토 |
+| 노트북 A | `SKY-FW01` | §6 pfSense·Suricata 로그와 설정 보존 |
 
-웹 EC2는 R-AWS가 SSM·EBS로 보존한다. 자산별 증거 번호와 담당자는 [증거 수집표](triage-and-wazuh-logs.md#2-증거-수집-순서와-방법-휘발성-순)를 따른다.
+웹 EC2는 R-AWS가 SSM·EBS로 보존한다. [증거 수집표](triage-and-wazuh-logs.md#2-증거-수집-순서와-방법-휘발성-순)
 
-## 2. 시나리오 전에 준비하고 수집 시 연결
+## 2. 수집 전 준비
 
-1. [최종 시험](collector-vm-checklist.md)을 VM별로 실행한다. 시험 결과와 본 수집 결과는 실행 ID로 구분한다.
-2. R-DFIR이 발급한 사건 ID와 수집자명을 준비한다. 같은 사건 ID를 여러 VM에서 쓸 수 있다. 같은 VM을 재수집할 때는 실행 ID에 **-R2** 등을 붙이고 증거 대장에 사건 ID와 실행 ID를 함께 남긴다.
-3. 공격 재현 중에는 공유를 분리한다. 수집 지시가 오면 격리·복구 전에 증거를 보존한다. PC와 DC는 **메모리를 포함한 VMware 스냅샷**을 먼저 확보하고 스냅샷 ID·획득 UTC와 별도로 보존한 메모리·디스크 파일을 기록한다.
-4. 수집기를 실행할 때 읽기 전용 **IR-Tools**와 VM에 맞는 쓰기 가능 결과 공유 **IR-Windows-Evidence** 또는 **IR-Linux-Evidence**를 연결한다. Linux에서 마운트가 보이지 않으면 [최종 시험 §3](collector-vm-checklist.md#3-linux-vm-공유와-수집기-점검)을 따른다.
+1. [VM별 최종 시험](collector-vm-checklist.md)에서 시험한 커밋을 사용한다. [Windows 수집기](https://github.com/fkrdud1125/windows-ir-collector.git)와 [Linux 수집기](https://github.com/fkrdud1125/linux-ir-collector.git)는 노트북 A의 `C:\Initial-Response-Script\IR-Tools`에 있다.
+2. 수집 지시가 오면 해당 VM에 필요한 공유만 연결한다. `IR-Tools`는 읽기 전용, `IR-Windows-Evidence`·`IR-Linux-Evidence`는 해당 VM에서 쓰기 가능으로 연결한다. Linux 공유가 안 보이면 [최종 시험 §3](collector-vm-checklist.md#3-linux-vm-공유와-수집기-점검)의 마운트 블록을 실행한다.
+3. 발급받은 사건 ID와 사건 시작·종료 UTC를 준비한다. 별도 보존 절차에서 요청하는 수집자명도 기록한다. 같은 사건 ID를 여러 VM에서 사용한다. 같은 VM의 같은 모드를 재수집할 때는 사건 ID에 `-R2` 등을 붙이고 증거 대장에 원래 사건 ID와 재수집 ID를 함께 남긴다.
+4. PC·DC는 격리·복구 전에 메모리를 포함한 VMware 스냅샷부터 확보한다. 스냅샷 ID와 획득 UTC를 기록하고 상단 Windows 한 줄을 실행한다. 별도 메모리·디스크 획득은 [증거 수집표 E1·E2·E6](triage-and-wazuh-logs.md#2-증거-수집-순서와-방법-휘발성-순)를 따른다.
 
 ## 3. Windows VM | SKY-PC01·SKY-DC01
 
-VM 안에서 **관리자 64비트 Windows PowerShell 5.1**을 열고 실행한다. VM 이름에 맞게 PC 또는 DC를 선택한다. 승인된 랩의 검증된 UNC 실행본에 전날 사용한 프로세스 실행 옵션을 적용한다.
+Windows 한 줄 실행을 수동 재현할 때 사용하는 블록이다. **VM 안**의 관리자 64비트 Windows PowerShell 5.1에서 실행하고 사건 ID와 수집자명을 입력한다.
 
 ```powershell
 & {
@@ -42,8 +76,9 @@ VM 안에서 **관리자 64비트 Windows PowerShell 5.1**을 열고 실행한�
         throw '관리자 64비트 Windows PowerShell 5.1에서 실행하세요.'
     }
     if (-not (Test-Path -LiteralPath "$repo\Invoke-IRCollect.ps1" -PathType Leaf) -or
+        -not (Test-Path -LiteralPath "$repo\tools\bin\RawCopy64.exe" -PathType Leaf) -or
         -not (Test-Path -LiteralPath $out -PathType Container)) {
-        throw 'VMware의 IR-Tools와 IR-Windows-Evidence 공유를 확인하세요.'
+        throw 'VMware 공유 두 개와 RawCopy를 확인하세요. 최종 시험 §1~2를 참고하세요.'
     }
     $caseId = Read-Host '발급받은 사건 ID 또는 재수집 ID'
     $operator = Read-Host '수집자명'
@@ -58,6 +93,7 @@ VM 안에서 **관리자 64비트 Windows PowerShell 5.1**을 열고 실행한�
     & $ps51 -NoLogo -NoProfile -ExecutionPolicy Bypass -File "$repo\Invoke-IRCollect.ps1" -Profile $kind -CaseId $caseId -Operator $operator -OutputPath $out
     $rc = $LASTEXITCODE
     "collector_exit=$rc"
+    "run_id=$caseId"
     $r = @(Get-ChildItem -LiteralPath $out -Directory -Filter $pattern)
     if ($r.Count -gt 1) { throw "동일 실행 ID의 결과가 여러 건입니다." }
     if ($r.Count -eq 1) {
@@ -70,76 +106,60 @@ VM 안에서 **관리자 64비트 Windows PowerShell 5.1**을 열고 실행한�
 }
 ```
 
-**OverallStatus**, **collector_exit**, **result_dir**를 기록한다. **summary.txt**에서 필수 항목의 **MISSING**과 **REVIEW**를 확인하고 §5에서 해시를 대조한다.
+`OverallStatus`, `collector_exit`, `run_id`, `result_dir`를 기록한다. `summary.txt`에서 `MISSING`·`REVIEW`를 확인하고 §5에서 `run_id`로 해시를 검증한다.
 
 ## 4. Linux VM | SKY-DB01·SKY-API01
 
-각 VM의 Ubuntu Bash에서 4-1부터 실행한다. DB는 **db**, API는 **api**를 입력한다. 로그 위주로 수집할 때는 Initial 질문에서 **Enter**를 누르고, 프로세스·연결 등 휘발성 상태부터 확보할 때는 **y**를 입력한다. Initial을 실행했다면 결과와 종료 코드를 확인한다. 준비가 끝나면 **같은 터미널에서** 4-2를 실행한다.
-
-### 4-1. 수집 준비와 선택적 Initial
+Linux 한 줄 실행의 호스트 수집 부분을 수동으로 재현할 때 사용하는 블록이다. **VM 안**의 Ubuntu Bash에서 실행한다. DB는 `db`, API는 `api`를 자동 선택한다. 사건 ID·수집자명을 입력하고, 모드 질문에서 **Enter**를 누르면 In-depth, **i**를 입력하면 Initial을 실행한다. 두 모드가 필요하면 Initial 결과를 확인한 뒤 같은 블록으로 In-depth를 실행한다. 사건 ID는 동일하게 입력할 수 있다.
 
 ```bash
-{
-    ir_kit=/mnt/hgfs/IR-Tools/linux-ir-collector
-    ir_out=/mnt/hgfs/IR-Linux-Evidence
-    ir_ready=0
-    ir_host=$(hostname)
-    ir_host=${ir_host//[^a-zA-Z0-9_.-]/_}
-    ir_host=${ir_host:0:63}
-    printf "수집 호스트명: %s\n" "$ir_host"
-    read -r -p '이 VM 역할 (DB=db, API=api): ' ir_role
-    read -r -p '발급받은 사건 ID 또는 재수집 ID: ' ir_case
-    read -r -p '수집자명: ' ir_operator
-    read -r -p 'Initial도 실행할까요? (y/N): ' ir_volatile
+(
+    kit=/mnt/hgfs/IR-Tools/linux-ir-collector
+    out=/mnt/hgfs/IR-Linux-Evidence
+    host=$(hostname) || exit 1
+    case "$(printf '%s' "${host%%.*}" | tr '[:upper:]' '[:lower:]')" in
+        sky-db01|skydb01|skydb) role=db ;;
+        sky-api01|skyapi01|skyapi) role=api ;;
+        *) printf 'DB 또는 API VM에서 실행하세요. 현재 %s\n' "$host" >&2; exit 1 ;;
+    esac
+    [[ -r "$kit/collect-ir.sh" && -d "$out" ]] ||
+        { echo 'IR-Tools와 IR-Linux-Evidence의 마운트를 확인하세요.' >&2; exit 1; }
+    case "$(findmnt -n -o FSTYPE -T "$out")" in
+        fuse.vmhgfs-fuse|vmhgfs-fuse|vmhgfs|hgfs) ;;
+        *) echo '결과 경로가 HGFS에 없습니다.' >&2; exit 1 ;;
+    esac
+    read -r -p '사건 ID 또는 재수집 ID: ' case_id
+    read -r -p '수집자명: ' operator
+    read -r -p '모드 (Enter=In-depth, i=Initial): ' choice
+    [[ $case_id =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,59}$ && $operator =~ [^[:space:]] ]] ||
+        { echo 'ID는 영문·숫자로 시작하는 영문·숫자·하이픈 1~60자이며 수집자명은 필수입니다.' >&2; exit 1; }
+    case "$choice" in
+        ''|[dD]) mode=in-depth; run_id="$case_id-D" ;;
+        [iI]) mode=initial; run_id="$case_id-I" ;;
+        *) echo 'Enter 또는 i를 입력하세요.' >&2; exit 1 ;;
+    esac
 
-    ir_run() {
-        local mode=$1 run_case=$2 rc
-        local -a paths
-        sudo bash "$ir_kit/collect-ir.sh" --profile "$ir_role" --mode "$mode" \
-          --no-memdump --days 7 --output-dir "$ir_out" --media hgfs \
-          --case "$run_case" --operator "$ir_operator" --summary 'SkyLogis incident collection'
-        rc=$?
-        printf 'collector_exit=%s\n' "$rc"
-        paths=("$ir_out/${run_case}_${ir_host}_"*"_${mode}_"*)
-        if [[ ${#paths[@]} -eq 1 && -f ${paths[0]}/status.txt ]]; then
-            printf 'result_dir=%s\n' "${paths[0]}"
-            cat -- "${paths[0]}/status.txt"
-        fi
-        return "$rc"
-    }
+    host=${host//[^a-zA-Z0-9_.-]/_}
+    host=${host:0:63}
+    shopt -s nullglob
+    existing=("$out/${run_id}_${host}_"*)
+    (( ${#existing[@]} == 0 )) ||
+        { echo '같은 VM의 실행 ID가 이미 있습니다. 재수집 ID를 사용하세요.' >&2; exit 1; }
 
-    (
-        case "$ir_role" in db|api) ;; *) echo '역할을 확인하세요.' >&2; exit 1 ;; esac
-        [[ $ir_case =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,59}$ && $ir_operator =~ [^[:space:]] ]] ||
-          { echo 'ID는 영문·숫자로 시작하는 영문·숫자·하이픈 1~60자, 수집자명은 필수입니다.' >&2; exit 1; }
-        [[ -r "$ir_kit/collect-ir.sh" && -d "$ir_out" ]] || { echo '공유 경로를 확인하세요.' >&2; exit 1; }
-        findmnt -n -o TARGET,SOURCE,FSTYPE -T "$ir_out" || exit 1
-        for old in "$ir_out/${ir_case}-I_${ir_host}_"* "$ir_out/${ir_case}-D_${ir_host}_"*; do
-            [[ ! -d $old ]] || { echo '같은 실행 ID가 이미 있습니다. 재수집 ID를 사용하세요.' >&2; exit 1; }
-        done
-        case "$ir_volatile" in
-            [yY]) ir_run initial "$ir_case-I" ;;
-            ''|[nN]) echo '준비 완료. 4-2에서 In-depth를 실행하세요.' ;;
-            *) echo 'Initial 질문에는 y, n 또는 Enter를 입력하세요.' >&2; exit 1 ;;
-        esac
-    )
-    ir_rc=$?
-    if [[ $ir_rc -eq 0 || $ir_rc -eq 2 ]]; then ir_ready=1; fi
-}
+    sudo bash "$kit/collect-ir.sh" --profile "$role" --mode "$mode" --no-memdump --days 7 \
+        --output-dir "$out" --media hgfs --case "$run_id" --operator "$operator" --summary 'SkyLogis incident collection'
+    rc=$?
+    printf 'collector_exit=%s\nrun_id=%s\nsource_host=%s\n' "$rc" "$run_id" "$host"
+    result=("$out/${run_id}_${host}_"*)
+    if [[ ${#result[@]} -eq 1 && -f ${result[0]}/status.txt ]]; then
+        printf 'result_dir=%s\n' "${result[0]}"
+        cat -- "${result[0]}/status.txt"
+    fi
+    exit "$rc"
+)
 ```
 
-### 4-2. In-depth
-
-```bash
-if [[ ${ir_ready:-0} -eq 1 ]]; then
-    ir_ready=0
-    ir_run in-depth "$ir_case-D"
-else
-    echo '4-1의 준비 결과 또는 Initial 오류부터 확인하세요.'
-fi
-```
-
-예를 들어 사건 ID가 **IR-20261216-01**이면 In-depth 실행 ID는 **IR-20261216-01-D**, Initial도 실행한 경우 그 실행 ID는 **IR-20261216-01-I**다. Initial은 휘발성 자료 위주이며 In-depth는 기본 휘발성 자료에 더해 원본 서비스·시스템 로그와 최근 파일을 수집한다. **--days 7**은 파생 조회·최근 파일 조사 범위다. 원본 로그는 회전본도 수집 범위에 들어간다. 두 모드 모두 메모리를 제외한다.
+In-depth는 기본 시스템·프로세스·연결 상태와 원본 서비스·시스템 로그를 함께 확보한다. `--days 7`은 최근 파일과 파생 조회 범위다. 원본 로그 수집에는 회전본도 포함된다. 두 모드 모두 메모리를 제외한다.
 
 ## 5. 결과 확인과 인수인계
 
@@ -147,13 +167,13 @@ fi
 
 ### Windows | 호스트에서 파일 크기·SHA-256 대조
 
-수집 VM을 실행한 Windows 호스트에서 실행한다. **C:\Initial-Response-Script**를 공유 폴더들의 상위 경로로 사용한다. 호스트에서 다른 경로에 공유했다면 **$base** 한 줄만 맞춘다.
+수집 VM을 실행한 **Windows 호스트**의 PowerShell에 붙여넣는다. 출력된 `run_id`와 수집한 VM 이름만 입력한다.
 
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
     $base = 'C:\Initial-Response-Script'
-    $caseId = Read-Host '수집에 사용한 실행 ID'
+    $caseId = Read-Host '출력된 case_id 또는 run_id'
     $vm = Read-Host '수집한 VM 이름 (SKY-PC01 또는 SKY-DC01)'
     if ($caseId -notmatch '^[A-Za-z0-9][A-Za-z0-9-]{0,63}$' -or $vm -notin 'SKY-PC01','SKY-DC01') {
         throw '실행 ID와 VM 이름을 확인하세요.'
@@ -169,14 +189,14 @@ fi
 
 ### Linux | 압축본과 내부 파일의 SHA-256 대조
 
-결과 공유를 연결한 깨끗한 Ubuntu 검증 환경에서 실행한다. 검증 사본을 풀 공간이 있어야 한다. 수집 당시 **수집 호스트명** 줄의 값을 입력한다.
+`IR-Linux-Evidence`를 연결한 검증용 Ubuntu의 Bash에 붙여넣는다. 수집 때 출력된 `run_id`와 `source_host`를 입력한다. 압축 해제는 검증 VM의 임시 폴더를 사용한다.
 
 ```bash
 (
     set -e
     ir_out=/mnt/hgfs/IR-Linux-Evidence
-    read -r -p 'Linux 실행 ID (-I 또는 -D 포함): ' run_case
-    read -r -p '수집 당시 hostname 출력값: ' source_host
+    read -r -p '출력된 run_id (-I 또는 -D 포함): ' run_case
+    read -r -p '출력된 source_host: ' source_host
     [[ $run_case =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,63}$ &&
        $source_host =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$ ]] ||
       { echo '실행 ID와 호스트명을 확인하세요.' >&2; exit 1; }
@@ -206,9 +226,139 @@ fi
 
 ## 6. 원본 파일과 로그 별도 보존
 
-- **SKY-API01**에서 API 요청(`/home/skyapi/skylogis-api/logs/api.log`), 인증(`/var/log/auth.log`), 감사(`/var/log/audit/audit.log`) 로그와 사건 구간에 걸치는 회전본을 확보한다. 서비스·시스템 자료까지 추가로 필요하면 §4의 `api`로 수집한다. [API 서비스와 로그 설정](../01-infra/onprem-servers-dc-db-api.md)
-- **SKY-FS01**에서 `sudo testparm -s`로 `Finance`의 실제 공유 경로와 Samba 로그 설정을 확인한다. 이전이 완료되면 실제 사용 중인 공유에서 사건 관련 결산·변경 파일을 복사하고 Samba 접근·감사 로그와 관련 시스템 로그를 보존한다. 이전 전에는 실제로 사용 중인 공유에서 확보하고 증거 대장에 원본 서버를 기록한다. 파일의 크기·SHA-256을 기록하고 전체 볼륨 상태가 필요하면 VM 스냅샷도 확보한다. 현재 수집기에 FS 전용 프로필이 없으므로 이 절차로 확보한다. [파일 서버 설계(작업 브랜치)](https://github.com/skylogis-project/skylogis-docs/blob/e517c56f4058f63ada309890300dbc675b76bfe4/01-infra/onprem-fileserver-sky-fs01.md)
-- **SKY-SIEM01**에서 `/var/ossec/logs/alerts/alerts.json`과 `/var/ossec/logs/archives/archives.json`을 확보한다. 사건 UTC 범위와 겹치는 일별 회전본도 함께 보존한다. 기간별 추출과 상관분석은 검증 사본에서 수행한다. [Wazuh 로그 저장 경로](../01-infra/onprem-wazuh-siem.md)
-- **SKY-FW01**에서 사건 구간 pfSense `filterlog` 원본, 수집 중인 인터페이스별 Suricata `eve.json`과 해당 회전본, pfSense 설정 백업을 확보한다. [증거 수집표 E8](triage-and-wazuh-logs.md#2-증거-수집-순서와-방법-휘발성-순)
+### SKY-API01 · SKY-FS01 · SKY-SIEM01
 
-별도 확보분도 사건 ID, 자산, 원본 경로, 수집 UTC, 로그 대상 기간, SHA-256 및 보관 위치를 증거 대장에 남긴다. 현재 기록 중인 로그는 사본을 만든 뒤 사본의 해시를 기록한다. 공유 경로나 소스 로그가 확인되지 않으면 누락 사유를 함께 남긴다.
+해당 **VM 안**에서 [최종 시험 §3](collector-vm-checklist.md#3-linux-vm-공유와-수집기-점검)의 마운트 블록을 실행한 뒤 아래 블록을 붙여넣는다. 호스트명으로 대상을 선택한다. 사건 ID와 수집자명을 입력한다. FS에서만 사건 시작·종료 UTC(예: `2026-12-16T02:00:00Z`)도 입력한다.
+
+| VM | 확보 대상 |
+| --- | --- |
+| `SKY-API01` | `/home/skyapi/skylogis-api/logs/api.log`, `/var/log/auth.log`, `/var/log/audit/audit.log` 및 회전본 |
+| `SKY-FS01` | 실제 Samba `Finance`·`Downloads` 경로, Samba 로그·syslog, 사건 구간 systemd 저널 |
+| `SKY-SIEM01` | `/var/ossec/logs/alerts/alerts.json`, `/var/ossec/logs/archives/archives.json` 및 두 폴더의 JSON 회전본 |
+
+현재 공유 용량을 확인한다. 원본 로그와 회전본은 그대로 보존하고 기간 필터링은 사본에서 한다. FS가 아직 이전 전이면 현재 서비스 중인 공유에서 증거를 확보하고 증거 대장에 실제 서버를 기록한다. [파일 서버 구성](../01-infra/onprem-fileserver-sky-fs01.md)
+
+```bash
+(
+    set -eu
+    out=/mnt/hgfs/IR-Linux-Evidence
+    case "$(hostname -s | tr '[:upper:]' '[:lower:]')" in
+        sky-api01|skyapi01|skyapi) vm=SKY-API01 ;;
+        sky-fs01|skyfs01|skyfs) vm=SKY-FS01 ;;
+        sky-siem01|skysiem01|skysiem) vm=SKY-SIEM01 ;;
+        *) echo 'API·FS·SIEM VM에서 실행하세요.' >&2; exit 1 ;;
+    esac
+    case "$(findmnt -n -o FSTYPE -T "$out")" in
+        fuse.vmhgfs-fuse|vmhgfs-fuse|vmhgfs|hgfs) ;;
+        *) echo 'IR-Linux-Evidence를 먼저 연결하세요.' >&2; exit 1 ;;
+    esac
+    df -h -- "$out"
+    read -r -p '사건 ID 또는 시험 ID: ' case_id
+    read -r -p '수집자명: ' operator
+    [[ $case_id =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,59}$ && $operator =~ [^[:space:]] ]] ||
+        { echo 'ID는 영문·숫자로 시작하는 영문·숫자·하이픈 1~60자이며 수집자명은 필수입니다.' >&2; exit 1; }
+    from= to=
+    if [[ $vm == SKY-FS01 ]]; then
+        read -r -p '사건 시작 UTC (YYYY-MM-DDTHH:MM:SSZ): ' from
+        read -r -p '사건 종료 UTC (YYYY-MM-DDTHH:MM:SSZ): ' to
+        iso='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
+        [[ $from =~ $iso && $to =~ $iso ]] || { echo 'UTC 입력 형식을 확인하세요.' >&2; exit 1; }
+        start_epoch=$(date -d "$from" +%s)
+        end_epoch=$(date -d "$to" +%s)
+        (( start_epoch <= end_epoch )) || { echo '종료 UTC가 시작 UTC보다 빠릅니다.' >&2; exit 1; }
+    fi
+    stamp=$(date -u +%Y%m%dT%H%M%SZ)
+    dir=$(mktemp -d "$out/${case_id}_${vm}_${stamp}_originals_XXXXXXXX")
+    printf 'result_dir=%s\n' "$dir"
+    cd -- "$dir"
+    printf 'case=%s\nasset=%s\noperator=%s\nutc=%s\njournal_from=%s\njournal_to=%s\n' \
+        "$case_id" "$vm" "$operator" "$stamp" "$from" "$to" > acquisition.txt
+
+    sudo bash -s -- "$vm" > sources.nul 2> sources.stderr <<'SOURCES'
+set -eu
+cd /
+shopt -s nullglob
+case "$1" in
+    SKY-API01)
+        for log in home/skyapi/skylogis-api/logs/api.log var/log/auth.log var/log/audit/audit.log; do
+            [[ -f $log ]] || printf '원본 없음: /%s\n' "$log" >&2
+            for file in "$log"*; do
+                [[ ! -f $file ]] || printf '%s\0' "$file"
+            done
+        done ;;
+    SKY-SIEM01)
+        for log in var/ossec/logs/alerts/alerts.json var/ossec/logs/archives/archives.json; do
+            [[ -f $log ]] || printf '원본 없음: /%s\n' "$log" >&2
+        done
+        find var/ossec/logs/alerts var/ossec/logs/archives -type f \( -name '*.json' -o -name '*.json.gz' \) -print0 ;;
+    SKY-FS01)
+        for share in Finance Downloads; do
+            path=$(testparm -s --section-name="$share" --parameter-name=path)
+            [[ $path == /* && $path != / && -d $path ]] ||
+                { printf 'Samba 공유 경로 확인 실패: %s\n' "$share" >&2; exit 1; }
+            printf '%s\0' "${path#/}"
+        done
+        for path in var/log/samba var/log/syslog*; do
+            [[ ! -e $path ]] || printf '%s\0' "$path"
+        done ;;
+esac
+SOURCES
+
+    if [[ -s sources.stderr ]]; then cat sources.stderr >&2; fi
+    [[ -s sources.nul ]] || { echo '보존 대상 파일이나 폴더를 찾지 못했습니다.' >&2; exit 1; }
+    tr '\0' '\n' < sources.nul > sources.txt
+    files=(acquisition.txt sources.nul sources.txt sources.stderr)
+    if [[ $vm == SKY-FS01 ]]; then
+        sudo testparm -s > samba-config.txt
+        sudo journalctl --utc --no-pager -o short-iso-precise --since "@$start_epoch" --until "@$end_epoch" > journal.txt
+        files+=(samba-config.txt journal.txt)
+    fi
+    tar_rc=0
+    sudo tar -C / -czf - --null -T - < sources.nul > originals.tar.gz 2> tar.stderr || tar_rc=$?
+    printf 'tar_exit=%s\n' "$tar_rc" | tee -a acquisition.txt
+    sha256sum -- "${files[@]}" originals.tar.gz tar.stderr > SHA256SUMS
+    sha256sum --strict -c SHA256SUMS
+    if (( tar_rc != 0 )); then
+        cat tar.stderr >&2
+        echo '남은 확보분을 보존하고 오류·누락을 기록하세요.' >&2
+        exit "$tar_rc"
+    fi
+    tar -tzf originals.tar.gz > /dev/null
+)
+```
+
+`sources.txt`와 `sources.stderr`에서 표의 필수 원본을 확인한다. 필수 로그가 누락되면 압축과 해시가 성공했어도 누락으로 기록한다. FS에서는 `samba-config.txt`의 경로를 확인하고 `journal.txt`와 Samba 로그의 대상 시각을 대조한다. 전체 파일 시스템 상태가 필요하다면 VM 스냅샷도 보존한다.
+
+### SKY-FW01
+
+1. pfSense **VM 콘솔의 Shell**에서 원본 로그 위치와 시간을 확인한다.
+
+```sh
+date -u '+%Y-%m-%dT%H:%M:%SZ'
+ls -l /var/log/filter.log*
+find /var/log/suricata -type f -name 'eve.json*' -print
+```
+
+2. `filter.log`와 인터페이스별 `eve.json` 및 해당 회전본을 현장에서 승인한 경로로 반출한다. FW 로그의 호스트 반출 경로는 프로젝트 문서에 확정된 값이 없다. EVE 파일이 안 보이면 Suricata의 EVE 출력 설정과 Wazuh 중앙 수신본을 확인한다. 확보한 원본 파일과 중앙 수신본은 출처를 구분해 기록한다. [pfSense·Suricata 운영 문서](../01-infra/onprem-pfsense-suricata.md)
+3. pfSense 웹 관리 화면의 **Diagnostics → Backup & Restore**에서 설정 백업을 내려받는다.
+4. 아래를 **Windows 호스트** PowerShell에서 실행한다. 열린 사건 폴더로 로그와 설정 백업을 복사한 뒤 PowerShell 창에서 Enter를 누른다.
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    $id = Read-Host '사건 ID 또는 시험 ID'
+    if ($id -notmatch '^[A-Za-z0-9][A-Za-z0-9-]{0,63}$') { throw '실행 ID를 확인하세요.' }
+    $dest = "C:\Initial-Response-Script\IR-Linux-Evidence\${id}_SKY-FW01"
+    New-Item -ItemType Directory -Force -Path $dest | Out-Null
+    $manifest = "$dest\sha256.csv"
+    if (Test-Path -LiteralPath $manifest) { throw '이미 해시 대장이 있습니다. 재수집 ID를 사용하세요.' }
+    Invoke-Item -LiteralPath $dest
+    Read-Host '로그와 설정 백업을 복사한 뒤 Enter' | Out-Null
+    $files = @(Get-ChildItem -LiteralPath $dest -Recurse -File)
+    if ($files.Count -eq 0) { throw '사건 폴더에 복사된 파일이 없습니다.' }
+    $files | Get-FileHash -Algorithm SHA256 | Export-Csv -LiteralPath $manifest -Encoding UTF8 -NoTypeInformation
+    Import-Csv -LiteralPath $manifest | Format-Table -AutoSize
+}
+```
+
+별도 확보분도 사건 ID, 자산, 원본 경로, 로그 대상 기간, 수집 UTC, SHA-256과 보관 위치를 증거 대장에 기록한다.
