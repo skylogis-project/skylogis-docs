@@ -19,7 +19,7 @@ flowchart TB
   PC -->|"리버스셸 (C2)"| K
   PC -->|"③ SharpHound · Kerberoasting<br/>Mimikatz · PtH"| DC["SKY-DC01<br/>Domain Admin 장악"]
   W -->|"4 포털 양식 교체 (워터링홀)"| W
-  DC -->|"4 모기업 결산 파일 오염"| FIN["\\\\SKY-FS01\\Finance<br/>D-53"]
+  DC -->|"4 모기업 결산 파일 오염"| FIN["\\\\SKY-FS01\\Finance<br/>D-54"]
   DC -->|"5 svc_backup 예약작업<br/>backup_admin 평문 D-39"| DB
   DB -->|"shipment_recipients 덤프·유출"| K
   DC -->|"5 .SKYLOCK · wevtutil cl · 타임스톰핑"| PC

@@ -153,7 +153,7 @@ flowchart LR
 | `SKY-AI01` OS | 노트북 C 콘솔 (관제망 격리 모드에서는 원격 접속 차단) | `sky-ai01` | `rapa6074` | Ubuntu 관리자. OS 호스트명 `sky-ai01`, 작업 폴더 `/home/sky-ai01/skylogis-ai`. 사용자 확정 2026-12-05 |
 | `SKY-DB01` OS | 콘솔 / SSH | `skyadmin` | `Sky@1234` | Ubuntu 관리자. 노션 '계정 정보' 반영, 사용자 확정 2026-12-05 |
 | `SKY-API01` OS | 콘솔 / SSH | `skyapi` | `Sky@1234` | 앱 경로 `/home/skyapi/skylogis-api`. 사용자 확정 2026-12-05 |
-| `SKY-FS01` OS | 콘솔 / SSH | `skyfs` | `Sky@1234` | Samba 파일 서버. AD 도메인 조인, Wazuh Agent. 사용자 확정 2026-12-08 (D-53) |
+| `SKY-FS01` OS | 콘솔 / SSH | `skyfs` | `Sky@1234` | Samba 파일 서버. AD 도메인 조인, Wazuh Agent. 사용자 확정 2026-12-08 (D-54) |
 | `SKY-PC01` 도메인 로그온 (**주 사용**) | 콘솔 (도메인 로그인) | `SKYLOGIS\Administrator` (도메인) | `Sky@1234` | **평상시 주로 사용하는 계정.** 도메인 `Administrator`(§1.2)와 동일. 사용자 확정 2026-12-05 |
 | `SKY-PC01` 로컬 | 콘솔 | `localadmin` (로컬) | `kisec123` | 보조 로컬 관리자. 공격 경로: `GG_ITOps` → 로컬 Administrators (D-35), 크랙한 `EMP-011`로 획득. 사용자 확정 2026-12-05 |
 | `skylogis-web-ec2` | **SSM Session Manager 전용** (SSH 22 차단) | IAM `skylogis-web-role` | 해당 없음 (키 없음) | 앱 서비스 계정 `skylogis` (uid/gid 1500, nologin) |

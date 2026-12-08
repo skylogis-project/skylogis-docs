@@ -33,7 +33,7 @@ flowchart LR
 | DNS | AD 통합 영역, 전달자 → `10.20.30.1` |
 | 시각 | `w32tm /config /manualpeerlist:10.20.30.1 /syncfromflags:manual /reliable:yes`, VM 시간 동기화 끔 |
 | 메일 | hMailServer — 도메인 `skylogis.co`, SMTP 25/587, IMAP 143 |
-| 파일 공유 | `\\SKY-FS01\Finance`로 이전 (D-53). 기존 `\\SKY-DC01\Finance`(D-38)는 폐기. 상세 → `onprem-fileserver-sky-fs01.md` |
+| 파일 공유 | `\\SKY-FS01\Finance`로 이전 (D-54). 기존 `\\SKY-DC01\Finance`(D-38)는 폐기. 상세 → `onprem-fileserver-sky-fs01.md` |
 | 자원 | 2 vCPU / 4GiB / 64GB |
 
 ### 1.2 계정·그룹 구성

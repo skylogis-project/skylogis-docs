@@ -16,7 +16,7 @@
 | 파일 | 버전 | 경로 | SHA-256 | 기록 UTC | 기록자 | DB 반영 |
 | --- | --- | --- | --- | --- | --- | --- |
 | `skylogis_waybill_form.zip` | 1.0 | `/var/www/skylogis/downloads/` | `fe16b0521651eecdfb442d8c97e32c9e78eddc860d6ffa03f6e922f187dca266` (레포 `infra/seed-data/golden-files/` 원본과 일치) | `2026-12-07T03:02Z` | R-AWS | 미반영 (`portal_downloads.sha256`, `published_at` — 아래 SQL을 `SKY-DB01`에서 실행 필요) |
-| `모기업_결산_202612.xlsx` (D-53) | 2026-12 | `\\SKY-FS01\Finance\` | `<구축 시 기록>` | | R-WIN | — |
+| `모기업_결산_202612.xlsx` (D-54) | 2026-12 | `\\SKY-FS01\Finance\` | `<구축 시 기록>` | | R-WIN | — |
 | `skylogis-portal.jar` | Log4j 2.14.1 | `/opt/skylogis/` | `d58bfba38d6fa7a2f9ad050ed5dd16100c19bd1c11185c58d46b47fbc92d6cd7` (로컬 빌드 산출물과 일치, 내장 `log4j-core-2.14.1.jar`) | `2026-12-07T03:02Z` | R-AWS | — |
 | `skylogis-portal.jar` (v2, **현행**) | Log4j 2.14.1 | `/opt/skylogis/` | `84e0a1230aaaab0805a183c441f0a2dea42fbb923264c481d4ab8f92ff97f8af` (포털 `main` `8c63287` 로컬 빌드와 일치 — 푸터 정리 + 파트너 로그인 API 위임 D-52, 내장 `log4j-core-2.14.1.jar`). 위 v1은 대체됨 | `2026-12-07T15:22Z` | R-AWS | — |
 

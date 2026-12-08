@@ -1,6 +1,6 @@
 # 온프레미스 파일 서버 — SKY-FS01
 
-> **담당:** R-WIN · **코드:** `infra/onprem/servers/sky-fs01/` (생성 예정) · **근거:** `../00-ssot/project-plan.md` §3, D-53 · **상태:** 구축 대기 (기준일 2026-12-08)
+> **담당:** R-WIN · **코드:** `infra/onprem/servers/sky-fs01/` (생성 예정) · **근거:** `../00-ssot/project-plan.md` §3, D-54 · **상태:** 구축 대기 (기준일 2026-12-08)
 > 서버망 `10.20.30.0/24`, IP `10.20.30.40`. DC·DB·API와 같은 서브넷이므로 pfSense를 거치지 않는다.
 
 ## 1. 개요
@@ -19,7 +19,7 @@
 
 | 공유명 | 경로 | 접근 권한 | 용도 |
 | --- | --- | --- | --- |
-| `Finance` | `/srv/samba/finance` | `SKYLOGIS\Domain Users` 읽기, `SKYLOGIS\Domain Admins` 전체 | 모기업 제출 결산 파일 (D-38 → D-53) |
+| `Finance` | `/srv/samba/finance` | `SKYLOGIS\Domain Users` 읽기, `SKYLOGIS\Domain Admins` 전체 | 모기업 제출 결산 파일 (D-38 → D-54) |
 | `Downloads` | `/srv/samba/downloads` | `SKYLOGIS\Domain Users` 읽기 | 포털 다운로드 양식 원본 |
 
 ### 2.1 smb.conf 핵심 설정

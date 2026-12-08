@@ -101,7 +101,7 @@ flowchart LR
 | 결산 업무 문서 (더미 `.xlsx`·`.docx`·`.pdf` 30~50개) | `C:\Users\<사용자>\Documents\결산\` | 5단계 `.SKYLOCK` 확장자 변경 대상 |
 | 정상 결산 메일 1~2건 (모기업 요청·회신 형식) | Thunderbird 받은편지함 | 피싱 프리텍스트의 정상 기준선 |
 | 브라우저 기록 (포털 `https://skylogis.co` 방문) | Edge/Chrome 프로필 | 디스크 분석 정상 활동 |
-| 모기업 제출 결산 파일 (D-53) | `\\SKY-FS01\Finance` (SMB 공유) | 4단계 공급망 오염 대상. PC에서 `net use` 또는 UNC 경로로 접근 |
+| 모기업 제출 결산 파일 (D-54) | `\\SKY-FS01\Finance` (SMB 공유) | 4단계 공급망 오염 대상. PC에서 `net use` 또는 UNC 경로로 접근 |
 
 ## 5. 증거 수집 준비
 

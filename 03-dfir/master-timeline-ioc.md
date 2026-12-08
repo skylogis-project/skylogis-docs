@@ -55,7 +55,7 @@ flowchart LR
 | 11 | | `SKY-DC01` | 4624 Type 3 NTLM (출발 `10.20.20.10`) | T1550.002 | 3 | | Security | | |
 | 12 | | `skylogis-web-ec2` | `skylogis_waybill_form.zip` 변경 | T1189 | 4 | | FIM, auditd | | |
 | 13 | | `skylogis-web-ec2` | 거래처 IP 변조 파일 다운로드 (첫 건) | T1189 | 4 | | Nginx, ALB | | |
-| 14 | | `\\SKY-FS01\Finance` (D-53) | 결산 파일 오염 | T1565.001 | 4 | | FS01 Samba `full_audit`, FIM | | |
+| 14 | | `\\SKY-FS01\Finance` (D-54) | 결산 파일 오염 | T1565.001 | 4 | | FS01 Samba `full_audit`, FIM | | |
 | 15 | | `SKY-DB01` | `shipment_recipients` 대량 SELECT | T1005 | 5 | | general.log | | |
 | 16 | | `SKY-FW01` | 내부 → 외부 대용량 전송 | T1048 | 5 | | Suricata, filterlog | | |
 | 17 | | `SKY-PC01` | `.SKYLOCK` 대량 이름 변경 시작 | T1486 | 5 | | Sysmon 11, `$J` | | |
