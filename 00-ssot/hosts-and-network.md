@@ -82,7 +82,7 @@ flowchart TB
 | 서버망 | `SKY-DB01` | `DC` | `10.20.30.20` | Ubuntu 24.04, MariaDB 10.11.14 | `3306/TCP`, DB `skylogis_db` |
 | 서버망 | `SKY-API01` | `DC` | `10.20.30.30` | Ubuntu Server 24.04 LTS (1 vCPU/2GB/10GB) | `5000/TCP` FastAPI — 고객조회(`shipment_recipients`, `customer_api`) + 파트너 로그인 인증(`partner_accounts`, `partner_api`) 전담 (D-52) |
 | 서버망 | `SKY-FS01` | `DC` | `10.20.30.40` | Ubuntu Server 24.04 LTS (1 vCPU/1GB/20GB) | `445/TCP` Samba — 파일 공유(`Finance` 결산, 포털 다운로드 양식). AD 도메인 조인, Wazuh Agent |
-| 관제망 | `SKY-SIEM01` (OS 호스트명 `skysiem`) | `SIEM` | NIC2 `10.20.40.10` (NIC1 VMware NAT) | Ubuntu 24.04, Wazuh 4.14.11 일체형 | `1514/TCP` 에이전트, `1515/TCP` 등록, `514/UDP` syslog, `443/TCP` 대시보드, `9200/TCP` 인덱서(관제망 내부 전용) |
+| 관제망 | `SKY-SIEM01` (OS 호스트명 `skysiem`) | `SIEM` | NIC2 `10.20.40.10` (NIC1 VMware NAT) | Ubuntu 24.04, Wazuh 4.14.11 일체형 | `1514/TCP` 에이전트, `1515/TCP` 등록, `514/UDP` syslog(filterlog), `514/TCP` rsyslog(Suricata EVE, D-55), `443/TCP` 대시보드, `9200/TCP` 인덱서(관제망 내부 전용) |
 | 관제망 | `SKY-AI01` (OS 호스트명 `sky-ai01`) | `SIEM` | `10.20.40.20` (USB 유선랜) | Ubuntu 24.04 LTS — **노트북 C에 직접 설치**(VM 아님, ASUS TUF Gaming A14 `FA401UU-RG032`, RTX 4050 6GB, Windows 11 Home 멀티부팅) | 로컬 LLM 분석 노드. Ollama `127.0.0.1:11434`, Streamlit `127.0.0.1:8501`(외부 노출 없음) |
 | 외부 | `kali-attacker` | 교육장 Wi-Fi | `<실습 시 기입>` | Kali Linux | 공격 수행. 공인 IP는 실습마다 `allowed_cidrs`에 등록 |
 
@@ -123,7 +123,7 @@ flowchart LR
 | F-06 | `10.20.20.0/24` | `10.20.30.10` | AD: `53`, `88`, `123/UDP`, `135`, `389`, `445`, `464`, `636`, `3268`, `49152-65535/TCP` | `WORK` | 도메인 로그온·GPO (= 3단계 내부 이동 경로) |
 | F-07 | `10.20.20.0/24` | `10.20.30.10` | 메일: `25`, `587`, `143` | `WORK` | Thunderbird ↔ hMailServer |
 | F-08 | `10.20.20.0/24`, `10.20.30.0/24` | `10.20.40.10` | `1514/TCP` (상시), `1515/TCP` (등록 기간) | `WORK`, `DC` | 온프레미스 에이전트 |
-| F-09 | `10.20.40.1` | `10.20.40.10` | `514/UDP` (filterlog), `514/TCP`(EVE 전달 채택 시) | `SKY-FW01` 로컬 송신 | 경계 로그 |
+| F-09 | `10.20.40.1` | `10.20.40.10` | `514/UDP` (filterlog), `514/TCP` (Suricata EVE, `syslog-ng` 전달, D-55) | `SKY-FW01` 로컬 송신 | 경계 로그 |
 | F-10 | `10.20.40.20` | `10.20.40.10` | `22/TCP` (SSH/SCP로 `alerts.json` 읽기 전용 수집), `443/TCP` (대시보드 비교) | 관제망 L2 직접 | AI 분석 데이터 수집 |
 | F-11 | 관리자 호스트 `10.20.40.201`·`10.20.40.202` | `10.20.40.1:443`, `10.20.40.10:443` | `443/TCP` | `SIEM` / Wazuh 호스트 방화벽 | pfSense·Wazuh 관리 |
 | F-12 | 각 내부망 | 인터넷 | any | 각 탭 마지막 | 업데이트 (`SIEM`은 차단 권장, NIC1로 별도) |

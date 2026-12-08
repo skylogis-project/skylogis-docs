@@ -151,7 +151,7 @@ flowchart LR
 - **`archives.json` 선행 확인(미실행):** `logall_json` 활성 여부, `alertfetch` 읽기 권한, 하루 증가량. 명령은 `01-infra/onprem-wazuh-siem.md` §6.
 - **12/04 실측:** 관제망 격리 모드에서 `alerts.json` 6,075건 수집, 파싱 실패 0건.
 - **룰 OFF 기간 점검 포인트:**
-  - Suricata는 커스텀 룰 OFF에서 `alert` 0건이 정상이다. 공격 전에 테스트 패킷으로 EVE 연동만 1회 확인한다. 유출량 집계는 `eve.json`의 `flow`, DNS 터널링은 `dns` 이벤트를 쓴다(Flows는 기준선에서 꺼져 있으므로 쓰려면 R-NET이 해당 회차에 켠다).
+  - Suricata는 팀 커스텀 룰이 OFF여도 기본 룰(엔진 이벤트 룰 + ET Open 6개 카테고리, [`onprem-pfsense-suricata.md`](../01-infra/onprem-pfsense-suricata.md) §5, D-55)의 `alert`가 나온다. 12/08 실측에서 `SURICATA QUIC failed decrypt`가 반복 발생해 Wazuh 룰 `86601` 경보가 되었다. 공격 전에 테스트 패킷으로 EVE 연동만 1회 확인한다(12/08 완료, `onprem-pfsense-suricata.md` §7.1). 유출량 집계는 `eve.json`의 `flow`, DNS 터널링은 `dns` 이벤트를 쓴다(Flows는 기준선에서 꺼져 있으므로 쓰려면 R-NET이 해당 회차에 켠다).
   - pfSense `filterlog`는 Wazuh UDP 514 수신과 `allowed-ips 10.20.40.1`을 확인하고, 단일 차단 패킷까지 보려면 위 §2 주의의 level 3 가시화 자식 룰을 추가한다.
 
 ## 6. 파이프라인

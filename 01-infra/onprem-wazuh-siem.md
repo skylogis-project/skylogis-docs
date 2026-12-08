@@ -1,6 +1,6 @@
 # 관제망 — SKY-SIEM01 (Wazuh SIEM)
 
-> **담당:** R-SIEM · **코드:** `infra/onprem/soc-wazuh/sky-wazuh/` (`ossec.conf`, `agent-install/`) · **상태:** 구축 진행 중 (2026-12-05)
+> **담당:** R-SIEM · **코드:** `infra/onprem/soc-wazuh/sky-wazuh/` (`ossec.conf`, `agent-install/`) · **상태:** 구축 진행 중 (2026-12-05) · FW·Suricata 로그 수신 연동 완료 (2026-12-08)
 > AWS 웹·온프레미스 에이전트·pfSense/Suricata 로그를 한곳에 모으는 유일한 SIEM. 이 문서는 수집·보관·가시화 기준선이며, 팀 탐지 룰(룰 ON)은 `05-remediation/suricata-wazuh-rules.md`에 둔다.
 
 ## 1. 서버 구성
@@ -13,7 +13,7 @@
 | NIC2 | `10.20.40.10/24` — VMnet0 브리지(유선) → L2 스위치. 게이트웨이 없음 |
 | 정적 경로 (NIC2, 영구) | `10.20.0.0/16`, `10.30.0.0/16`, `10.99.0.0/30` via `10.20.40.1` |
 | 시각 | UTC, chrony `server 10.20.40.1`, 대시보드 `dateFormat:tz = UTC` |
-| 호스트 방화벽 | 1514/1515 ← 에이전트 IP만, 514/UDP ← `10.20.40.1`만, 443 ← `10.20.40.201`·`10.20.40.202`·`10.20.40.20`, 22 ← `10.20.40.20`(AI 수집 계정)과 관리자 호스트만, 9200은 외부 미노출 |
+| 호스트 방화벽 | 1514/1515 ← 에이전트 IP만, 514/UDP·514/TCP(Suricata EVE, §3.1) ← `10.20.40.1`만, 443 ← `10.20.40.201`·`10.20.40.202`·`10.20.40.20`, 22 ← `10.20.40.20`(AI 수집 계정)과 관리자 호스트만, 9200은 외부 미노출 |
 
 검수: 재부팅 후 `ip route get 10.20.30.20` → `via 10.20.40.1 dev <NIC2> src 10.20.40.10`, `ip route get 10.30.20.10` 동일.
 
@@ -32,6 +32,7 @@ flowchart LR
   subgraph MGR["SKY-SIEM01 Wazuh 4.14.11"]
     RM["remoted 1514/TCP"]
     SL["syslog 514/UDP"]
+    RS["rsyslog 514/TCP<br/>→ localfile json"]
     AN["analysisd<br/>디코더 · 룰"]
     AR[("archives.json<br/>전체 이벤트")]
     AL[("alerts.json<br/>level 3 이상")]
@@ -43,9 +44,11 @@ flowchart LR
   D --> RM
   B --> RM
   A --> RM
-  F --> SL
+  F -->|"filterlog UDP"| SL
+  F -->|"EVE syslog-ng TCP"| RS
   RM --> AN
   SL --> AN
+  RS --> AN
   AN --> AR
   AN --> AL
   AR --> IX
@@ -62,7 +65,7 @@ flowchart LR
 | 004 | `SKY-DB01` | Agent | MySQL `general.log`·`error.log`, `auth.log`, `audit.log` |
 | 005 | `SKY-API01` | Agent | `api.log`, `audit.log`, `auth.log` |
 | — | `SKY-FW01` filterlog | syslog `514/UDP` | 방화벽 허용·차단 (RFC 5424) |
-| — | `SKY-FW01` Suricata EVE | syslog 또는 TCP 전달 → `localfile json` | alert, dns, http, tls, smb, krb5, smtp |
+| — | `SKY-FW01` Suricata EVE | `syslog-ng` TCP 514 → `rsyslog` → `/var/log/pfsense-suricata.log` → `localfile json` (D-55, §3.1) | alert, dns, http, tls, smb, krb5, smtp 등 |
 
 > 에이전트 ID는 등록 순서에 따라 달라질 수 있다. 실제 ID는 등록 후 이 표를 갱신한다.
 
@@ -80,7 +83,7 @@ flowchart LR
     <protocol>tcp</protocol>
   </remote>
 
-  <remote>                                    <!-- pfSense filterlog + Suricata EVE(syslog 1안) -->
+  <remote>                                    <!-- pfSense filterlog (RFC 5424) -->
     <connection>syslog</connection>
     <port>514</port>
     <protocol>udp</protocol>
@@ -88,13 +91,11 @@ flowchart LR
     <local_ip>10.20.40.10</local_ip>
   </remote>
 
-  <!-- Suricata EVE 2안(TCP 전달) 채택 시: rsyslog가 기록한 파일을 읽는다 -->
-  <!--
+  <!-- Suricata EVE (D-55 2안): rsyslog가 기록한 파일을 읽는다 -->
   <localfile>
     <log_format>json</log_format>
-    <location>/var/log/skylogis/suricata-eve.json</location>
+    <location>/var/log/pfsense-suricata.log</location>
   </localfile>
-  -->
 </ossec_config>
 ```
 
@@ -103,6 +104,71 @@ flowchart LR
 | `/var/ossec/etc/local_internal_options.conf` | `remoted.verify_msg_id=0` | 웹 EC2 디스크 원복 후 에이전트 카운터(`rids`) 불일치로 인한 수신 거부 방지 |
 | Filebeat | `archives.enabled: true` + 인덱스 패턴 `wazuh-archives-*` | 경보 없는 정상 이벤트도 대시보드에서 검색 (기준선·AI 입력) |
 | 보관 | 실습 종료까지 삭제 없음, 디스크 70% 경보 | 증거 보존 |
+
+### 3.1 pfSense 방화벽·Suricata 로그 수신 (D-55, 2026-12-08)
+
+pfSense(`SKY-FW01`)의 `filterlog`와 Suricata EVE를 Wazuh가 해석하게 만든 설정이다. pfSense 쪽 설정은 [`onprem-pfsense-suricata.md`](onprem-pfsense-suricata.md) §6.1, 막혔던 원인과 해결 과정은 같은 문서 §6.2에 있다. 요약하면 pfSense가 보내는 RFC 5424 로그를 Wazuh 기본 설정이 해석하지 못해서, `filterlog`는 Wazuh 쪽 decoder·룰을 고치고 Suricata는 JSON 한 줄을 파일로 받아 읽도록 바꿨다.
+
+| 문제 | 해결 | 위치 |
+| --- | --- | --- |
+| `filterlog`가 도착해도 `decoder`가 비어 있다(`predecoder: null`). Wazuh predecoder는 5424 헤더를 풀지 못해 `program_name`이 비고, stock `pf` decoder가 `program_name=filterlog`를 요구해 매칭이 안 된다 | stock decoder 복사본의 `pf` 부모 조건을 5424 헤더 `prematch`로 교체 | ① |
+| decoder는 `pf`로 잡히는데 차단 룰 `87701`이 걸리지 않는다. 룰 `87700`이 `program_name filterlog`도 요구한다 | `local_rules.xml`에 `87700`을 `overwrite="yes"`로 다시 정의해 `program_name` 조건을 뺀다 | ② |
+| Suricata 줄이 JSON decoder에 안 잡힌다. 5424 헤더가 JSON 앞에 붙어 `^\s*{` 조건이 깨진다 | pfSense에서 JSON 한 줄만 TCP로 보내고, SIEM `rsyslog`가 파일에 그대로 기록, Wazuh는 `localfile json`으로 읽는다. stock `json` decoder와 룰 `86601`이 그대로 동작한다 | ③ ④ |
+
+**① `/var/ossec/etc/decoders/0455-pfsense_decoders.xml`** — stock 파일을 복사해 일부만 고친 것. 같은 이름 파일이 `etc/decoders/`에 있으면 stock 파일 대신 이 파일이 쓰인다. 기존 `<program_name>filterlog</program_name>` 한 줄을 아래 `prematch`로 바꾸고, 첫 번째 `pf-fields` 정규식만 `offset="after_parent"`로 바꾼다. 나머지 정규식(`offset="after_regex"`)은 그대로 둔다.
+
+```xml
+<decoder name="pf">
+  <prematch>^1 \S+ \S+ filterlog \S+ - - </prematch>
+</decoder>
+<!-- 첫 번째 pf-fields 정규식만 변경 (헤더 뒤부터 CSV 필드를 읽는다) -->
+<regex offset="after_parent">^\S*,\S*,\S*,(\S*),\S*,\S*,(\S*),</regex>
+```
+
+**② `/var/ossec/etc/rules/local_rules.xml`** (추가). `etc/rules/`에 stock과 같은 이름의 복사본을 두는 방식은 룰에 적용되지 않았으므로 `local_rules.xml`에서 `overwrite="yes"`로 덮어쓴다.
+
+```xml
+<group name="pfsense,">
+  <rule id="87700" level="0" overwrite="yes">
+    <decoded_as>pf</decoded_as>
+    <description>pfSense firewall rules grouped.</description>
+  </rule>
+</group>
+```
+
+**③ `/etc/rsyslog.d/30-pfsense-suricata.conf`** — pfSense `syslog-ng`가 보내는 TCP 514를 받아 JSON 한 줄을 파일로 쓴다. UDP 514는 `wazuh-remoted`가 그대로 쓴다.
+
+```conf
+global(maxMessageSize="64k")
+$AllowedSender TCP, 10.20.40.1, 127.0.0.1
+module(load="imtcp")
+template(name="jsononly" type="string" string="%rawmsg%\n")
+ruleset(name="pfsuri") {
+  action(type="omfile" file="/var/log/pfsense-suricata.log" template="jsononly")
+}
+input(type="imtcp" port="514" ruleset="pfsuri")
+```
+
+- `$AllowedSender`로 TCP 514 송신지를 `10.20.40.1`(pfSense)과 로컬 시험용 `127.0.0.1`로 제한했다. §1의 호스트 방화벽 의도와 같다.
+- Suricata JSON 한 줄이 길어 `maxMessageSize`를 올렸다(기본 8k면 잘릴 수 있음).
+- `%rawmsg%`는 받은 줄을 그대로 쓴다. pfSense `syslog-ng`가 헤더 없이 JSON만 보내므로 정규식이 필요 없다.
+
+**④ `localfile`** — §3 `ossec.conf` 스니펫의 `/var/log/pfsense-suricata.log` 항목.
+
+**적용·롤백.** 수정 전 `ossec.conf.bak-…`, `ossec.conf.bak2-…`, `local_rules.xml.bak-…`을 만들어 두었다. decoder를 되돌리려면 ①의 복사본을 지우고 매니저를 재시작하면 stock 파일이 다시 쓰인다. 룰은 ②를 지운다. 수정 후에는 `wazuh-logtest`로 샘플 매칭을 확인하고 `sudo /var/ossec/bin/wazuh-analysisd -t`로 문법을 검사한 뒤 `sudo systemctl restart wazuh-manager`로 재시작한다.
+
+**확인 명령.** 먼저 `filterlog`는 `location`이 `10.20.40.1`인 줄로 고른다. 이 서버의 `sudo`·`journald` 로그에도 `filterlog` 문자열이 섞여 나오기 때문이다.
+
+```bash
+# filterlog 가 pf decoder 로 해석되는지
+sudo tail -n 5000 /var/ossec/logs/archives/archives.json | jq -c 'select(.location=="10.20.40.1") | {decoder: .decoder.name, rule: .rule.id}' | tail -3
+# Suricata 줄이 파일에 쌓이는지
+sudo tail -n 2 /var/log/pfsense-suricata.log
+# TCP 514(rsyslogd), UDP 514(wazuh-remoted)
+sudo ss -lntup | grep ':514 '
+```
+
+> **주의.** SIEM의 `ufw`는 비활성(`inactive`)이고 `iptables`에도 차단 규칙이 없다. §1 호스트 방화벽 행의 허용·차단 정책은 아직 적용되지 않은 상태다. 이번 연동에서 고치지 않았고 R-SIEM 확인 사항으로 남긴다.
 
 ## 4. 이벤트 저장 위치와 읽는 법
 
@@ -194,6 +260,8 @@ flowchart TB
 | --- | --- | --- |
 | pfSense 단일 차단 패킷 | 기본 룰 `87700`은 level 0이라 `alerts.json`·AI 입력에 남지 않는다 | `<if_sid>87700</if_sid>` level 3 가시화 자식 룰 1개 추가 (ID `100092`) |
 
+> 2026-12-08 확인: 차단 패킷용 stock 룰 `87701`은 level 5이지만 `no_log` 옵션이 있어 `alerts.json`에는 남지 않고 `archives.json`에만 남는다(`87702`는 같은 출발지 18회/45초 반복 시 level 10 경보). 그래서 단일 차단 패킷의 가시화 필요 여부는 위 조치안대로 R-SIEM이 판단한다. `87700` 재정의는 §3.1 ②로 이미 적용했다.
+
 ## 6. AI 서버 연동
 
 `SKY-AI01`은 인덱서(9200)를 쓰지 않고 `alerts.json`(판정 대상)과 `archives.json`(판정 맥락)을 SSH로 **증분 수집**해 상시 트리아지한다(D-31, D-53). Wazuh 설정·룰은 바꾸지 않는다.
@@ -205,6 +273,7 @@ flowchart TB
 | 계정 | 전용 읽기 계정 `alertfetch` (`wazuh` 그룹만, sudo 없음, SSH 키 인증 전용). `alerts.json`은 `-rw-r----- wazuh:wazuh`이므로 `wazuh` 그룹 소속으로 읽기 가능. 비밀번호 로그인 비활성. 계정 상세는 `accounts-registry.md` §4. (D-44, 기존 `skysiem` 겸용에서 전환) |
 | 방화벽 | §1 호스트 방화벽에서 22는 `10.20.40.20`과 관리자 호스트만 허용 |
 | 12/04 실측 | 관제망 격리 모드에서 SSH 접속 성공, `alerts.json` 6,075건 수집·파싱 실패 0 |
+| 12/08 방화벽·IDS 로그 | §3.1 연동 후 트리아지 DB에 `filterlog`·Suricata 행이 적재되고, `network_after`가 호스트 IP 기준으로 두 출처 행을 함께 반환함을 시험했다(`04-ai/ai-anomaly-timeline-module.md`, 결정 배경 D-55). Suricata 경보는 ET Open 범주 활성화 후 시험 요청으로 전 구간 확인 |
 | 주의 | AI 판정 대상은 경보(level 3 이상)다. 경보가 안 되는 이벤트는 `archives.json`에서 판정 근거로만 조회한다. 판정 대상으로 올려야 하면 §5.4처럼 가시화 룰을 추가한다 |
 
 `archives.json` 선행 확인 (D-53). `2026-12-07T10:43Z` `logall_json yes` 적용·확인 완료, 크기·출처 실측은 `04-ai/local-llm-build-log.md` §6-3과 `04-ai/ai-anomaly-timeline-module.md` §4.1.1 미결 7:
