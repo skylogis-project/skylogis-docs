@@ -34,7 +34,7 @@
 [Finance]
    path = /srv/samba/finance
    read only = yes
-   write list = @"Domain Admins"
+   write list = @"SKYLOGIS\domain admins"
    vfs objects = full_audit
    full_audit:prefix = %u|%I|%m|%S
    full_audit:success = open read write renameat unlinkat
@@ -45,7 +45,7 @@
 [Downloads]
    path = /srv/samba/downloads
    read only = yes
-   write list = @"Domain Admins"
+   write list = @"SKYLOGIS\domain admins"
    vfs objects = full_audit
    full_audit:prefix = %u|%I|%m|%S
    full_audit:success = open read write renameat unlinkat
