@@ -25,7 +25,7 @@ flowchart LR
     W["001 웹 EC2<br/>Nginx · app · auditd · FIM"]
     P["002 SKY-PC01<br/>Security · Sysmon · PS"]
     D["003 SKY-DC01<br/>4769 · 4662 · hMail"]
-    B["004 SKY-DB01<br/>general.log"]
+    B["003 SKY-DB01 (실측)<br/>general.log"]
     A["005 SKY-API01<br/>api.log · auditd"]
     F["SKY-FW01<br/>filterlog · Suricata EVE"]
   end
@@ -62,12 +62,13 @@ flowchart LR
 | 001 | `skylogis-web-ec2` | Agent (WireGuard 경유) | Nginx JSON·error, `app.log`, `audit.log`, FIM(whodata) |
 | 002 | `SKY-PC01` | Agent | Security, Sysmon, PowerShell/Operational, System, FIM |
 | 003 | `SKY-DC01` | Agent | Security(4769·4662·4624·4776·1102), Sysmon, PowerShell, System, Directory Service, hMailServer 로그 |
-| 004 | `SKY-DB01` | Agent | MySQL `general.log`·`error.log`, `auth.log`, `audit.log` |
+| 003 (실측) | `SKY-DB01` | Agent | MySQL `general.log`·`error.log`, `auth.log`, `audit.log` |
 | 005 | `SKY-API01` | Agent | `api.log`, `audit.log`, `auth.log` |
 | — | `SKY-FW01` filterlog | syslog `514/UDP` | 방화벽 허용·차단 (RFC 5424) |
 | — | `SKY-FW01` Suricata EVE | `syslog-ng` TCP 514 → `rsyslog` → `/var/log/pfsense-suricata.log` → `localfile json` (D-55, §3.1) | alert, dns, http, tls, smb, krb5, smtp 등 |
 
 > 에이전트 ID는 등록 순서에 따라 달라질 수 있다. 실제 ID는 등록 후 이 표를 갱신한다.
+> 2026-12-09 `SKY-SIEM01`의 `archives.json`에서 `SKY-DB01`의 `general.log`가 `agent.id=003`으로 수신됨을 확인했다. DB01 조회 시 `agent.id:"003" AND agent.name:"SKY-DB01"`을 사용한다.
 
 ## 3. 매니저 설정 (`/var/ossec/etc/ossec.conf`)
 
