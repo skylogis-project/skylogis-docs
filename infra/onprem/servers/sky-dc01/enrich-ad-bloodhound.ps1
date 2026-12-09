@@ -110,7 +110,7 @@ $legacyOU = "OU=Legacy,$baseOU"
 $da  = (Get-ADGroup 'Domain Admins').DistinguishedName
 $sid = (Get-ADGroup GG_Tier1Admins).SID
 $acl = Get-Acl "AD:\$da"
-$acl.Access | Where-Object { $_.IdentityReference -eq $sid } | ForEach-Object { $acl.RemoveAccessRule($_) | Out-Null }
+$acl.Access | Where-Object { $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]) -eq $sid } | ForEach-Object { $acl.RemoveAccessRule($_) | Out-Null }
 Set-Acl "AD:\$da" $acl
 # 2) Remove the objects created above. Computers are removed by name only (never by OU search):
 #    a real server may have been joined into this OU.
