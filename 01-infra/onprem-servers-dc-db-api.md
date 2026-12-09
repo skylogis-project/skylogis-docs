@@ -185,10 +185,10 @@ API 서버는 민감 데이터(고객 PII·파트너 로그인 자격증명)를 
 | --- | --- |
 | 메서드 / 경로 | `GET /api/customer/{id}` |
 | `{id}` | 현재 정수. 배송 포털(`infra/cloud/portal/`의 `CustomerApiClient`)은 `shipments.shipment_id`를 넣어 호출한다. API 쪽 확정은 R-DB가 확인 |
-| 현재 응답 | `501` `{"server":"SKY-API01","code":"CUSTOMER_DB_NOT_CONNECTED"}` (DB 연동 전 임시) |
-| 연동 후 | 수취인 이름·마스킹된 전화번호·주소 JSON. 요청자 인가(예: 내부 API 키 헤더) 추가 |
+| 현재 응답 | DB 연동 후 `200` + JSON. 이름·전화는 **API가 마스킹**해 반환한다(이름 첫 글자만 `홍**`, 전화 끝 4자리만 `*********5678`, 4자 이하 `****`). 기본 주소는 그대로. DB 오류·미연동은 `501` `{"server":"SKY-API01","code":"CUSTOMER_DB_NOT_CONNECTED"}`, 없는 ID는 `404`. 원칙: API는 포털이 화면에 보여 주는 것보다 많이 주지 않는다(사용자 확정 2026-12-09) |
+| 마스킹 규칙 | 포털 `RecipientInfo.maskName`·`maskPhone`과 같은 규칙(`customer_api.py` `mask_name`·`mask_phone`, 자가 검사 `test_masking.py`). 포털이 한 번 더 마스킹해도 결과가 같다(멱등). 5단계 5-①의 원문 5,000행은 여전히 DB 직접 덤프(`backup_admin`, D-39)로만 얻는다 |
 | 포털이 읽는 응답 키 | `recipient_name`, `recipient_phone`, `address_line1` (`shipment_recipients` 열 이름과 같음). 포털은 받은 값을 한 번 더 마스킹해 표시하고, `501`·연결 실패 시 "수취인 정보 조회 불가"로 표시한 뒤 배송 조회는 계속한다 |
-| 접근 통제 | 네트워크: 웹 EC2만 / 애플리케이션 인증: 미구현 (기준선 미흡) |
+| 접근 통제 | 네트워크: 웹 EC2만 / 애플리케이션 인증: 미구현 유지 (기준선 미흡). 1단계 셸이 ID를 열거해도 마스킹된 값만 얻는다 |
 
 #### 3.2.2 파트너 로그인 인증 (`partner_api`, D-52)
 
