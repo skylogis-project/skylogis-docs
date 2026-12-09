@@ -22,14 +22,15 @@
 ```mermaid
 flowchart LR
   subgraph SRC["출처"]
-    W["001 웹 EC2<br/>Nginx · app · auditd · FIM"]
-    P["002 SKY-PC01<br/>Security · Sysmon · PS"]
-    D["003 SKY-DC01<br/>4769 · 4662 · hMail"]
-    B["003 SKY-DB01 (실측)<br/>general.log"]
-    A["005 SKY-API01<br/>api.log · auditd"]
+    P["001 SKY-PC01<br/>Security · Sysmon · PS"]
+    D["002 SKY-DC01<br/>4769 · 4662 · hMail"]
+    B["003 SKY-DB01<br/>general.log"]
+    A["004 SKY-API01<br/>api.log · auditd"]
+    W["005 웹 EC2<br/>Nginx · app · auditd · FIM"]
+    FS["006 SKY-FS01<br/>Samba 감사 로그 · FIM"]
     F["SKY-FW01<br/>filterlog · Suricata EVE"]
   end
-  subgraph MGR["SKY-SIEM01 Wazuh 4.14.11"]
+  subgraph MGR["000 SKY-SIEM01 (skysiem)<br/>Wazuh 4.14.11"]
     RM["remoted 1514/TCP"]
     SL["syslog 514/UDP"]
     RS["rsyslog 514/TCP<br/>→ localfile json"]
@@ -44,6 +45,7 @@ flowchart LR
   D --> RM
   B --> RM
   A --> RM
+  FS --> RM
   F -->|"filterlog UDP"| SL
   F -->|"EVE syslog-ng TCP"| RS
   RM --> AN
@@ -59,15 +61,17 @@ flowchart LR
 
 | ID | 출처 | 방식 | 수집 로그 |
 | --- | --- | --- | --- |
-| 001 | `skylogis-web-ec2` | Agent (WireGuard 경유) | Nginx JSON·error, `app.log`, `audit.log`, FIM(whodata) |
-| 002 | `SKY-PC01` | Agent | Security, Sysmon, PowerShell/Operational, System, FIM |
-| 003 | `SKY-DC01` | Agent | Security(4769·4662·4624·4776·1102), Sysmon, PowerShell, System, Directory Service, hMailServer 로그 |
-| 003 (실측) | `SKY-DB01` | Agent | MySQL `general.log`·`error.log`, `auth.log`, `audit.log` |
-| 005 | `SKY-API01` | Agent | `api.log`, `audit.log`, `auth.log` |
+| 000 | `SKY-SIEM01` (`skysiem`) | Wazuh 매니저 (로컬) | 매니저에서 수집한 이벤트 |
+| 001 | `SKY-PC01` | Agent | Security, Sysmon, PowerShell/Operational, System, FIM |
+| 002 | `SKY-DC01` | Agent | Security(4769·4662·4624·4776·1102), Sysmon, PowerShell, System, Directory Service, hMailServer 로그 |
+| 003 | `SKY-DB01` | Agent | MySQL `general.log`·`error.log`, `auth.log`, `audit.log` |
+| 004 | `SKY-API01` | Agent | `api.log`, `audit.log`, `auth.log` |
+| 005 | `skylogis-web-ec2` | Agent (WireGuard 경유) | Nginx JSON·error, `app.log`, `audit.log`, FIM(whodata) |
+| 006 | `SKY-FS01` | Agent | Samba 감사 로그·공유 경로 FIM |
 | — | `SKY-FW01` filterlog | syslog `514/UDP` | 방화벽 허용·차단 (RFC 5424) |
 | — | `SKY-FW01` Suricata EVE | `syslog-ng` TCP 514 → `rsyslog` → `/var/log/pfsense-suricata.log` → `localfile json` (D-55, §3.1) | alert, dns, http, tls, smb, krb5, smtp 등 |
 
-> 에이전트 ID는 등록 순서에 따라 달라질 수 있다. 실제 ID는 등록 후 이 표를 갱신한다.
+> ID는 2026-12-09 `SKY-SIEM01`에서 `agent_control -l`로 확인한 등록값이다. 에이전트 재등록 후에는 매니저 목록과 이 표를 대조한다.
 > 2026-12-09 `SKY-SIEM01`의 `archives.json`에서 `SKY-DB01`의 `general.log`가 `agent.id=003`으로 수신됨을 확인했다. DB01 조회 시 `agent.id:"003" AND agent.name:"SKY-DB01"`을 사용한다.
 
 ## 3. 매니저 설정 (`/var/ossec/etc/ossec.conf`)
@@ -291,7 +295,7 @@ sudo -u alertfetch head -c 200 /var/ossec/logs/archives/archives.json  # 읽기 
 | ID | 시험 | 합격 기준 |
 | --- | --- | --- |
 | SOC-01 | 노트북 B 유선(`10.20.40.202`)에서 `https://10.20.40.10` | 대시보드 로그인, 노트북 B Wi-Fi 기본 경로 유지 |
-| SOC-02 | `agent_control -l` | 001~005 `Active` |
+| SOC-02 | `agent_control -l` | `000` 매니저 `Active/Local`, `001`~`006` 에이전트 `Active` |
 | SOC-03 | 출처별 식별 가능한 정상 이벤트 1건씩 (웹 배송 조회, PC 로그온 4624, DC 4769, DB 쿼리, API 요청, FW 차단, Suricata 테스트 경보) | 발생지 원본과 `archives.json`·대시보드 사본이 시각·식별자로 1:1 대조 (ONP-04) |
 | SOC-04 | 가시화 룰 | `rule.id:100090`, `audit.key:web_app_exec` 검색 결과 ≥ 1 |
 | SOC-05 | 재부팅 전후 경로·수신 | 정적 경로 유지, 에이전트 재연결 (ONP-05) |
