@@ -255,6 +255,35 @@ flowchart LR
 - S3 `baseline/SHA256SUMS` 갱신(v1 목록은 `baseline/v1/SHA256SUMS`로 보존). v1 대비 `skylogis-portal.jar` 한 줄만 변경(`84e0a123…`, `integrity-wateringhole.md` §2 v2 행), 나머지 7개 동일
 - 재검증: 포털 `/login`→`/partner` 200, SKY-API01 `/api/partner/auth` 실측(`onprem-servers-dc-db-api.md` §4 SRV-12)
 
+**2026-12-09 메타 노출 제거 배포 (R-AWS, 이벤트 시각 UTC)** — **공격 시험 기간 중 작업.** 포털 JAR 교체(포털 `main` `260ee31` = PR #6), 서버 설정 파일 주석 제거, user-data 템플릿 교체(terraform PR #3 `2ea1843`)를 웹 EC2 `i-02f268a440a0f88fe`에만 적용했다. 동작 값(비밀번호 줄, `trustURLCodebase=true`, Log4j 2.14.1, API 주소, 권한)은 바꾸지 않았다. 게이트웨이·C2·보안그룹·terraform apply는 건드리지 않았다.
+
+| 이벤트 | UTC | 내용 |
+| --- | --- | --- |
+| JAR·설정 파일 백업, JAR 업로드(S3 임시 객체)·내려받기 | `2026-12-09T05:56:14Z` | `/root/rb/*.bak-20261209`(root 전용), 받은 JAR SHA-256 일치 확인 후 S3 임시 객체 삭제 |
+| 설정 3개 주석 정리, JAR 설치 | `2026-12-09T05:57:18Z` | 값 줄 동일(`cmp`), 소유자·권한·inode 유지 |
+| nginx reload, `skylogis` 재시작 | `2026-12-09T05:57:31Z` ~ `05:58:43Z` | 재시작 명령이 `05:58:43Z`에 반환, 포털 `/` 200은 `05:59:11Z` 첫 시도에 확인. **포털 JVM 재시작으로 기존 프로세스(1단계 셸 포함)가 끊김** |
+| 웹 EC2 정지 요청 → `stopped` | `2026-12-09T06:00:36Z` → `06:01:09Z` | user-data 교체는 정지 중 `06:01:10Z` |
+| 시작 요청 → `running` → SSM `Online` | `2026-12-09T06:01:17Z` → `06:01:35Z` → `06:01:36Z` | 사설 IP `10.30.20.10` 유지, `skylogis` 서비스 `ActiveEnterTimestamp` `06:01:29Z` |
+
+SHA-256 (배포 후):
+
+| 대상 | 값 |
+| --- | --- |
+| `/opt/skylogis/skylogis-portal.jar` (v3) | `9ea75fe60b6c461c253dcf3dfa2bd09e91f9926a15ccfaff7a83d31b43df8e6b` |
+| `/etc/skylogis/jvm.env` | `35e51436feb0bb852c9539df427a347d04a097f50241ddedf5f150fab5ed7645` |
+| `/etc/nginx/sites-available/skylogis.conf` | `0fb7fea597a3df1d09884e698db69c8fa8329c7b78c9821682b99026a743e296` |
+| `/etc/skylogis/application.properties` (주석·`spring.datasource.password` 줄 제외한 값 줄) | `4f70f945ba46cdae3b5814795424fe5f7fe83f5507a2bbd1b2a4d9d2dba5ff65` (배포 전 백업과 동일) |
+| user-data (IMDSv2 `/latest/user-data`, 3167 B) | `9ac17c8c2622e81d378a762458ff76f51c7cf0e3979f0fb4f36a25f805e945be` |
+
+배포 후 확인(웹 EC2, 명령 출력 기준):
+- `/`·`/track?trackingNo=SL-202612-000001`·`/login`·`/resources` 200, 수취인 `이**`·연락처 `********0001`, 웹 EC2→`10.20.30.30:5000/api/customer/1` 200(WireGuard 경로 정상)
+- 포털 README(`deploy/README.md` "사전 점검: 메타 노출 금지") grep을 `skylogis` 권한으로 실행해 0건. user-data에서도 같은 패턴 0건
+- 내장 `log4j-core-2.14.1.jar`, `jvm.env`의 `trustURLCodebase=true` 유지
+- 재기동(정지·시작) 뒤에도 새 JAR·주석 정리한 설정이 디스크에서 그대로 올라옴(위 해시 동일), `cloud-init` 스크립트는 재실행되지 않음, auditd `skylogis_cred_access` 규칙 2건·`lost 0`
+- 남은 문자열: `/track` 응답에 일반 HTML 주석 `Case 3: Shipment Found`·`Recipient Information`과 화면 배지 `고객조회 API 연동`이 있다(운영 문구로 판단, 단계·의도 설명 아님)
+
+**복원 주의:** 이 배포보다 앞선 스냅샷(`skylogis-web-baseline-v1`·`v2`)으로 Replace Root Volume 하면 디스크의 JAR와 `/etc/skylogis/application.properties`(·`jvm.env`·nginx 설정) 주석이 이전 상태로 돌아가므로 JAR 교체와 주석 제거를 다시 해야 한다. user-data는 EBS 스냅샷에 들어 있지 않은 인스턴스 속성이라 디스크를 되돌려도 유지되고, 인스턴스를 terraform으로 새로 만들어도 PR #3 템플릿이 쓰이므로 재작업 대상이 아니다. 이 배포 이후 기준선 v3 스냅샷을 새로 뜨면 그 스냅샷으로의 복원에는 해당하지 않는다. **기준선 v3 스냅샷과 S3 `baseline/SHA256SUMS` 갱신은 아직 하지 않았다(⏳).** 그전까지 Replace Root Volume 복구 기준은 v2다.
+
 ## 9. V1.2 원본 대비 보정 사항
 
 | 원본 (V1.2) | 이 문서 (확정) | 근거 |
