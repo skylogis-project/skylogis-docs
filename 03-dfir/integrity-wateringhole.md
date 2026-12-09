@@ -19,6 +19,7 @@
 | `모기업_결산_202612.xlsx` (D-54) | 2026-12 | `\\SKY-FS01\Finance\` | `<구축 시 기록>` | | R-WIN | — |
 | `skylogis-portal.jar` | Log4j 2.14.1 | `/opt/skylogis/` | `d58bfba38d6fa7a2f9ad050ed5dd16100c19bd1c11185c58d46b47fbc92d6cd7` (로컬 빌드 산출물과 일치, 내장 `log4j-core-2.14.1.jar`) | `2026-12-07T03:02Z` | R-AWS | — |
 | `skylogis-portal.jar` (v2, **현행**) | Log4j 2.14.1 | `/opt/skylogis/` | `84e0a1230aaaab0805a183c441f0a2dea42fbb923264c481d4ab8f92ff97f8af` (포털 `main` `8c63287` 로컬 빌드와 일치 — 푸터 정리 + 파트너 로그인 API 위임 D-52, 내장 `log4j-core-2.14.1.jar`). 위 v1은 대체됨 | `2026-12-07T15:22Z` | R-AWS | — |
+| `skylogis-portal.jar` (v3) | Log4j 2.14.1 | `/opt/skylogis/` | `9ea75fe60b6c461c253dcf3dfa2bd09e91f9926a15ccfaff7a83d31b43df8e6b` (포털 `main` `260ee31` = PR #6 로컬 빌드와 일치 — 메타 노출 제거, 내장 `log4j-core-2.14.1.jar`. **같은 커밋을 다시 빌드해도 zip 메타데이터 때문에 해시가 달라진다**(엔트리 CRC는 동일)이므로 이 값은 실제 배포한 파일의 값이다). 위 v2는 대체됨. 공격 시험 기간 중 배포(`cloud-aws-web-dmz.md` §8 "2026-12-09 메타 노출 제거 배포") | `2026-12-09T05:56Z` | R-AWS | — |
 
 ```sql
 -- 승인 원본 해시를 DB에 반영 (SKY-DB01 로컬 관리자)
