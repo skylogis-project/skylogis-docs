@@ -97,17 +97,17 @@ flowchart LR
 
 </details>
 
-### 1.5 BloodHound 시각화용 데코이 (사용자 확정 2026-12-07)
+### 1.5 BloodHound 시각화용 데코이 (사용자 확정 2026-12-07, 이름·비활성 변경 사용자 확정 2026-12-09)
 
-발표용 그래프 밀도·ACL 공격 경로 보강용. **실제 공격 경로(Kerberoasting→PtH→DA)와 무관**하며, 실 머신이 없어 `HasSession` 엣지는 생기지 않는다. `OU=Decoys,OU=SkyLogis-Lab`에 모아 cleanup을 쉽게 한다. 생성 스크립트: `infra/onprem/servers/sky-dc01/enrich-ad-bloodhound.ps1`.
+발표용 그래프 밀도·ACL 공격 경로 보강용. **실제 공격 경로(Kerberoasting→PtH→DA)와 무관**하며, 실 머신이 없어 `HasSession` 엣지는 생기지 않는다. `OU=Legacy,OU=SkyLogis-Lab`(구 `Decoys`)에 모아 cleanup을 쉽게 한다. 이름에 decoy·Lab 등 제작 의도가 드러나지 않게 운영 문체로 지었다(공격자가 LDAP·BloodHound로 읽는 값). 생성 스크립트: `infra/onprem/servers/sky-dc01/enrich-ad-bloodhound.ps1`.
 
 | 종류 | 객체 | 비밀번호 (실습용) | 비고 |
 | --- | --- | --- | --- |
-| 사용자 | `decoy-help01`, `decoy-help02`, `decoy-itadmin01`, `decoy-svcops01` | `Decoy@Lab2026!` (공통) | 암호 만료 없음 |
+| 사용자 | `helpdesk01`, `helpdesk02`, `itadmin02`, `svcops01` (구 `decoy-help01`·`decoy-help02`·`decoy-itadmin01`·`decoy-svcops01`) | `Welcome@2026!` (공통, 사용자 승인 방침 2026-12-09) | **비활성(`Enabled=False`)** — 로그인 불가, 그래프·ACL 엣지는 그대로 보임. 암호 만료 없음 |
 | 그룹 | `GG_Helpdesk`, `GG_ServerOps`, `GG_Tier1Admins` | — | `GG_Helpdesk`→`GG_Tier1Admins` 중첩 |
-| 컴퓨터 | `SKY-PC02`~`05`, `SKY-FS01`, `SKY-APP01` | — | 노드만 (실 머신 없음) |
+| 컴퓨터 | `SKY-PC02`~`05`, `SKY-APP01` | — | 노드만 (실 머신 없음). **`SKY-FS01`은 실제 파일 서버(D-54)라 목록에서 제외** — 이름이 겹치면 도메인 조인이 decoy 개체를 재사용해 실제 FS01에 ACE가 붙는다 |
 
-ACL 엣지: `GG_Helpdesk`→(ForceChangePassword)→`decoy-itadmin01`→(GenericAll)→`GG_ServerOps`→(GenericWrite)→`SKY-FS01`, `GG_Tier1Admins`→(GenericAll)→`Domain Admins`. SharpHound 재수집 시 DFIR 분석팀에 "데코이"임을 공유한다.
+ACL 엣지: `GG_Helpdesk`→(ForceChangePassword)→`itadmin02`→(GenericAll)→`GG_ServerOps`→(GenericWrite)→`SKY-APP01`, `GG_Tier1Admins`→(GenericAll)→`Domain Admins`. SharpHound 재수집 시 DFIR 분석팀에 "데코이"임을 공유한다.
 
 ## 2. 메일 계정 (`SKY-DC01` hMailServer, 도메인 `skylogis.co`)
 
