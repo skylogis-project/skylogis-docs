@@ -4,7 +4,7 @@
 
   <EventFiltering>
 
-    <!-- Event ID 1: Process Creation — 전부 기록 (WinRAR→cmd/PowerShell 체인 포함) -->
+    <!-- Event ID 1: Process Creation -->
     <RuleGroup name="ProcessCreate" groupRelation="or">
       <ProcessCreate onmatch="exclude">
         <!-- 노이즈 최소 제외 -->
@@ -31,14 +31,14 @@
       </NetworkConnect>
     </RuleGroup>
 
-    <!-- Event ID 10: Process Access — lsass.exe 대상 전부 -->
+    <!-- Event ID 10: Process Access -->
     <RuleGroup name="ProcessAccess" groupRelation="or">
       <ProcessAccess onmatch="include">
         <TargetImage condition="is">C:\Windows\System32\lsass.exe</TargetImage>
       </ProcessAccess>
     </RuleGroup>
 
-    <!-- Event ID 11: File Create — WinRAR 임시 추출 + SKYLOCK -->
+    <!-- Event ID 11: File Create -->
     <RuleGroup name="FileCreate" groupRelation="or">
       <FileCreate onmatch="include">
         <TargetFilename condition="contains">Rar$</TargetFilename>
@@ -47,7 +47,7 @@
       </FileCreate>
     </RuleGroup>
 
-    <!-- Event ID 15: FileCreateStreamHash — Zone.Identifier/MOTW -->
+    <!-- Event ID 15: FileCreateStreamHash -->
     <RuleGroup name="FileCreateStreamHash" groupRelation="or">
       <FileCreateStreamHash onmatch="include">
         <TargetFilename condition="contains">Zone.Identifier</TargetFilename>
@@ -63,7 +63,7 @@
       </DnsQuery>
     </RuleGroup>
 
-    <!-- WinRAR ParentImage 전부 포함 (Event 1 보강) -->
+    <!-- Event ID 1: additional rules -->
     <RuleGroup name="ProcessCreate_WinRAR" groupRelation="or">
       <ProcessCreate onmatch="include">
         <ParentImage condition="end with">WinRAR.exe</ParentImage>
