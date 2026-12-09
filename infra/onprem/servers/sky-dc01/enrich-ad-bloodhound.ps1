@@ -1,22 +1,13 @@
 #Requires -Modules ActiveDirectory
 <#
-  enrich-ad-bloodhound.ps1
-  SKY-DC01 (skylogis.local) - decoy AD objects for BloodHound visualization
+  SKY-DC01 (skylogis.local) - additional OU, groups, accounts and ACEs
 
-  Purpose : boost graph density and ACL attack-path edges for the demo.
-            The real attack path (Kerberoasting -> PtH -> Domain Admin) is unchanged;
-            this just makes BloodHound "Shortest Path to Domain Admins" show more routes.
-  Scope   : project lab assets only (safety-checklist S-11).
-  Note    : decoy computers have no real machine, so no HasSession edges (nodes only).
-            SharpHound will collect these objects - tell the DFIR team they are decoys.
-  Run     : once, in an elevated PowerShell on the DC. Delete this file afterwards
-            (avoid forensic contamination).
-  Password: decoy users share Decoy@Lab2026! (recorded in accounts-registry.md).
+  Run     : once, in an elevated PowerShell on the DC.
   Revert  : see the Cleanup block at the end.
-
-  (Korean rationale lives in 00-ssot/accounts-registry.md 1.5. This file is ASCII-only
-   on purpose so Windows PowerShell 5.1 does not misread it under a non-UTF-8 codepage.)
+  (This file is ASCII-only on purpose so Windows PowerShell 5.1 does not misread it
+   under a non-UTF-8 codepage.)
 #>
+
 
 Import-Module ActiveDirectory
 $ErrorActionPreference = 'Stop'
@@ -24,7 +15,7 @@ $ErrorActionPreference = 'Stop'
 $LabPassword        = ConvertTo-SecureString 'Decoy@Lab2026!' -AsPlainText -Force
 $ForceChangePwdGuid = [guid]'00299570-246d-11d0-a768-00aa006e0529'  # User-Force-Change-Password
 
-# --- 0. Dedicated Decoys OU (keeps cleanup simple) ---
+# --- 0. OU ---
 $labOU = (Get-ADOrganizationalUnit -Filter 'Name -eq "SkyLogis-Lab"').DistinguishedName
 if (-not $labOU) { throw 'SkyLogis-Lab OU not found.' }
 $decoyOU = "OU=Decoys,$labOU"
@@ -33,7 +24,7 @@ if (-not (Get-ADOrganizationalUnit -Filter "Name -eq 'Decoys'" -SearchBase $labO
     Write-Host "[+] OU: $decoyOU"
 }
 
-# --- 1. Decoy computers (nodes) ---
+# --- 1. Computers ---
 $computers = @(
     @{Name='SKY-PC02';  OS='Windows 10 Pro'},
     @{Name='SKY-PC03';  OS='Windows 10 Pro'},
@@ -49,7 +40,7 @@ foreach ($c in $computers) {
     }
 }
 
-# --- 2. Decoy groups ---
+# --- 2. Groups ---
 foreach ($g in 'GG_Helpdesk','GG_ServerOps','GG_Tier1Admins') {
     if (-not (Get-ADGroup -Filter "Name -eq '$g'" -ErrorAction SilentlyContinue)) {
         New-ADGroup -Name $g -GroupScope Global -GroupCategory Security -Path $decoyOU
@@ -57,7 +48,7 @@ foreach ($g in 'GG_Helpdesk','GG_ServerOps','GG_Tier1Admins') {
     }
 }
 
-# --- 3. Decoy users ---
+# --- 3. Users ---
 foreach ($u in 'decoy-help01','decoy-help02','decoy-itadmin01','decoy-svcops01') {
     if (-not (Get-ADUser -Filter "Name -eq '$u'" -ErrorAction SilentlyContinue)) {
         New-ADUser -Name $u -SamAccountName $u -Path $decoyOU `
@@ -66,12 +57,12 @@ foreach ($u in 'decoy-help01','decoy-help02','decoy-itadmin01','decoy-svcops01')
     }
 }
 
-# --- 4. Group membership (MemberOf edges, incl. nesting) ---
+# --- 4. Group membership ---
 Add-ADGroupMember -Identity GG_Helpdesk    -Members decoy-help01,decoy-help02
 Add-ADGroupMember -Identity GG_ServerOps   -Members decoy-svcops01
 Add-ADGroupMember -Identity GG_Tier1Admins -Members GG_Helpdesk   # nested group
 
-# --- 5. ACL edges (BloodHound attack path) ---
+# --- 5. ACEs ---
 function Grant-AdAcl {
     param(
         [string]$TargetDN,
@@ -106,13 +97,11 @@ Grant-AdAcl -TargetDN $dnItAdmin      -Sid $sidHelpdesk  -Rights ExtendedRight -
 Grant-AdAcl -TargetDN $dnServerOps    -Sid $sidItAdmin   -Rights GenericAll
 # GG_ServerOps --GenericWrite--> SKY-FS01
 Grant-AdAcl -TargetDN $dnFS01         -Sid $sidServerOps -Rights GenericWrite
-# GG_Tier1Admins --GenericAll--> Domain Admins (path terminus = DA)
+# GG_Tier1Admins --GenericAll--> Domain Admins
 Grant-AdAcl -TargetDN $dnDomainAdmins -Sid $sidTier1     -Rights GenericAll
 
 Write-Host ""
-Write-Host "[done] Decoy objects and ACL edges created. Re-run SharpHound to enrich BloodHound."
-Write-Host "  path1: decoy-help01 -> GG_Helpdesk -> GG_Tier1Admins -> (GenericAll) Domain Admins"
-Write-Host "  path2: GG_Helpdesk -> (ForceChangePassword) decoy-itadmin01 -> (GenericAll) GG_ServerOps -> (GenericWrite) SKY-FS01"
+Write-Host "[done] objects and ACEs created."
 
 <#
 === Cleanup (revert) ===
