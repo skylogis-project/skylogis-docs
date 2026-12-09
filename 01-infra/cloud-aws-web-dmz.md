@@ -103,14 +103,13 @@ flowchart LR
 ### 4.3 외부 설정 (기준선)
 
 ```properties
-# /etc/skylogis/application.properties (1~4단계)
+# /etc/skylogis/application.properties
 server.address=127.0.0.1
 server.port=8080
 server.forward-headers-strategy=NATIVE
 spring.application.name=skylogis-delivery-portal
 spring.datasource.url=jdbc:mysql://10.20.30.20:3306/skylogis_db?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useSSL=false&allowPublicKeyRetrieval=true
 spring.datasource.username=webapp_user
-# 아래 줄의 평문 기재 자체가 의도된 취약점이다. 실제 값은 accounts-registry.md §3
 spring.datasource.password=<accounts-registry §3: webapp_user>
 spring.datasource.hikari.connection-timeout=5000
 spring.datasource.hikari.maximum-pool-size=5
@@ -118,6 +117,7 @@ skylogis.customer-api.base-url=http://10.20.30.30:5000
 logging.config=classpath:log4j2-spring.xml
 ```
 
+- 서버에 배치하는 파일에는 위 블록의 설명을 적지 않는다(공격자가 읽는 파일이다). 비밀번호 줄의 평문 기재 자체가 1단계 취약점이며, 레포 예시 파일(`deploy/etc-skylogis/application.properties.example`)의 자리표시는 `<CHANGE_ME>`다.
 - `useSSL=false`: AWS↔온프레미스 구간은 WireGuard 암호화로 갈음하고, 서버망 Suricata가 MySQL 평문을 볼 수 있게 한다.
 - `log4j2-spring.xml` 패턴: `%d{yyyy-MM-dd'T'HH:mm:ss.SSS'Z'}{UTC} [%t] %-5level %logger{36} [req=%X{requestId} trace=%X{traceId}] - %msg%n` → `/var/log/skylogis/app.log`
 - `RequestTraceFilter`: Nginx `X-Request-Id`(주키, 64자) + ALB `X-Amzn-Trace-Id`(보조키, 128자)를 CR/LF 제거 후 MDC에 주입.
