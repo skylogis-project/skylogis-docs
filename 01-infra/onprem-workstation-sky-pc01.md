@@ -1,6 +1,6 @@
 # 업무망 단말 — SKY-PC01 (경영지원팀 업무 PC)
 
-> **담당:** R-WIN · **코드:** `infra/onprem/workstation/sky-pc01/` (`sysmon-config.xml`, `winrar-6.22-setup.ps1`, `thunderbird-setup.md`) · **상태:** 구축 대기 (2026-12-05)
+> **담당:** R-WIN · **코드:** `infra/onprem/workstation/sky-pc01/` (`sysmon-config.xml`, `winrar-6.22-setup.ps1`, `thunderbird-setup.md`) · **상태:** Sysmon ProcessCreate exclude 방식 적용 (기준일 2026-12-10)
 > 2단계 피싱 표적이자 3단계 내부 이동 거점. 단말 증거(메모리·디스크·이벤트 로그)의 주 수집 대상이다.
 
 ## 1. 기본 사양
@@ -54,9 +54,9 @@ flowchart LR
 | 항목 | 값 |
 | --- | --- |
 | 버전 | Sysmon 최신 (설치 시 버전 기록) |
-| 설정 | `sysmon-config.xml` — 공개 기준 설정(예: SwiftOnSecurity / olafhartong modular) 기반 + 아래 필수 이벤트 보장 |
-| 필수 이벤트 | **1** 프로세스 생성 (WinRAR→cmd/PowerShell 체인), **3** 네트워크 연결 (C2), **10** 프로세스 접근 (`lsass.exe` 대상, GrantedAccess 기록), **11** 파일 생성 (임시 추출 폴더, `.SKYLOCK`), **15** FileCreateStreamHash (Zone.Identifier/MOTW), **22** DNS 질의 |
-| 포함 규칙 | `ParentImage` = `WinRAR.exe` 전부, `TargetImage` = `lsass.exe` 전부, `%TEMP%\Rar$*` 경로 파일 생성 전부 |
+| 설정 | `sysmon-config.xml` — 킬체인 전 단계 가시성 확보를 위해 ProcessCreate를 exclude 방식으로 변경 (2026-12-10) |
+| 필수 이벤트 | **1** 프로세스 생성 (전체, `conhost.exe`·`wermgr.exe`·`backgroundTaskHost.exe`만 제외), **3** 네트워크 연결 (C2), **5** 프로세스 종료, **10** 프로세스 접근 (`lsass.exe` 대상, GrantedAccess 기록), **11** 파일 생성 (`.SKYLOCK` 등), **12/13** 레지스트리, **15** FileCreateStreamHash (Zone.Identifier/MOTW), **22** DNS 질의 |
+| ProcessCreate 제외 | `conhost.exe`, `wermgr.exe`, `backgroundTaskHost.exe` (노이즈 감소) |
 
 ### 3.2 Windows 감사 정책 (GPO `SKY-Audit-Workstation`, `SKY-DC01`에서 배포)
 

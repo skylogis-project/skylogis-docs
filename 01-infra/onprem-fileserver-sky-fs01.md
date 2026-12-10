@@ -73,7 +73,7 @@ ufw default deny incoming
 </syscheck>
 ```
 
-파일 변조(4단계 워터링홀, 5단계 랜섬 모사) 시 Wazuh FIM `syscheck` 경보가 발생한다.
+파일 변조(4단계 워터링홀, 5단계 랜섬 모사) 시 Wazuh FIM `syscheck` 경보가 발생한다. `whodata="yes"`는 `auditd`에 의존한다 — 2026-12-10에 `auditd`를 설치(`apt install auditd`)하고 Wazuh Agent를 재시작하여 whodata(변경 주체 계정 정보)가 기록되도록 했다.
 
 ## 5. 킬체인 관련
 

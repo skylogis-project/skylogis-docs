@@ -73,6 +73,7 @@ flowchart LR
 
 > ID는 2026-12-09 `SKY-SIEM01`에서 `agent_control -l`로 확인한 등록값이다. 에이전트 재등록 후에는 매니저 목록과 이 표를 대조한다.
 > 2026-12-09 `SKY-SIEM01`의 `archives.json`에서 `SKY-DB01`의 `general.log`가 `agent.id=003`으로 수신됨을 확인했다. DB01 조회 시 `agent.id:"003" AND agent.name:"SKY-DB01"`을 사용한다.
+> 2026-12-10 `SKY-DC01` 에이전트 `ossec.conf`에 hMailServer `localfile`과 Directory Service `eventchannel`을 추가하고, PowerShell `ModuleLogging\ModuleNames = *` 레지스트리를 등록했다. `SKY-FS01`에 `auditd`를 설치하여 FIM whodata가 동작하도록 했다. `SKY-PC01` Sysmon `ProcessCreate`를 exclude 방식(conhost·wermgr·backgroundTaskHost 제외)으로 변경했다.
 
 ## 3. 매니저 설정 (`/var/ossec/etc/ossec.conf`)
 

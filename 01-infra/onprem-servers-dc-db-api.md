@@ -73,9 +73,9 @@ Set-ADUser -Identity 'svc_backup' -Replace @{'msDS-SupportedEncryptionTypes'=4}
 | Process Creation (+ 명령줄) | 성공 | 4688 |
 | Security Group Management / User Account Management | 성공 | 4728/4732/4756, 4720/4738 |
 | Audit Policy Change / 로그 삭제 | 성공 | 4719, **1102** |
-| PowerShell | Script Block Logging | 4104 |
+| PowerShell | Script Block Logging + Module Logging (`ModuleNames = *`, 2026-12-10 추가) | 4104, 4103, 4100 |
 
-DC에도 Sysmon(`SKY-PC01`과 같은 설정)과 Wazuh Agent(`SKY-DC01`, Security·Sysmon·PowerShell·System·Directory Service 채널)를 설치한다.
+DC에도 Sysmon(`SKY-PC01`과 같은 설정)과 Wazuh Agent(`SKY-DC01`, Security·Sysmon·PowerShell·System·Directory Service·hMailServer 채널)를 설치한다. 2026-12-10에 Directory Service 채널과 hMailServer `localfile`을 에이전트 `ossec.conf`에 추가하고, PowerShell `ModuleLogging\ModuleNames` 레지스트리에 `*`를 등록했다.
 
 ### 1.4 hMailServer (의도적 미흡 설정)
 
