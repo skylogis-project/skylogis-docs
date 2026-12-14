@@ -1,7 +1,7 @@
 # WBS 및 수행 일정 (SSOT)
 
 > 기간: 2026-12-02(수) ~ 2026-12-28(월), 4주·수행 20일. 12/25(금)은 휴일로 본다. 수행 절차는 `project-plan.md` §4의 6단계를 따르며, 공격 시 룰 OFF → 분석 후 룰 ON 재검증 원칙을 지킨다.
-> 상태 기호: ✅ 완료 · 🔄 진행 · ⏳ 대기 · ⚠️ 지연/차단. 현황은 기준일 2026-12-05에 참조 문서로 확인된 범위만 적는다.
+> 상태 기호: ✅ 완료 · 🔄 진행 · ⏳ 대기 · ⚠️ 지연/차단. 현황은 참조 문서로 확인된 범위만 적는다. 2026-12-14에는 R-SIEM·R-DFIR의 수집·분석 준비 현황(2.9·4.1·4.3)을 갱신했으며, 다른 항목과 목표 일정은 기존 기록을 유지한다.
 
 ## 1. 팀 역할 (R&R)
 
@@ -108,7 +108,7 @@
 | 2.6 | `SKY-API01` FastAPI·`customer_api`·auditd | R-DB | 최락영 | 심수용 | 12/04–12/09 | 2.5 | 동일 §3 | ✅ (FastAPI 서비스 Running, curl 정상 응답, auditd·ufw 적용) |
 | 2.7 | `SKY-PC01` 도메인 가입·Thunderbird·WinRAR 6.22·Sysmon | R-WIN | 심수용 | 최락영 | 12/07–12/10 | 2.3, 2.4 | `onprem-workstation-sky-pc01.md` | ✅ (도메인가입·IP변경·WinRAR 6.22·Sysmon·GPO감사정책·Defender OFF·Wazuh Agent·Thunderbird·더미결산파일25개 완료. 브라우저 히스토리 보류) |
 | 2.8 | 관제망 물리 연결 (A·B·C ↔ L2 스위치) | R-NET | 심수용 | 최락영 | 12/04–12/08 | — | `hosts-and-network.md` §6 | ✅ (A↔Wazuh ping, B→Wazuh·AI ping, C→Wazuh SSH(alertfetch) 모두 확인, 12/07) |
-| 2.9 | `SKY-SIEM01` 수집 구성 (에이전트·syslog·EVE·archives·가시화 룰) | R-SIEM | 최락영 | 심수용 | 12/04–12/10 | 2.8 | `onprem-wazuh-siem.md` | 🔄 |
+| 2.9 | `SKY-SIEM01` 수집 구성 (에이전트·syslog·EVE·archives·가시화 룰) | R-SIEM | 최락영 | 심수용 | 12/04–12/10 | 2.8 | `onprem-wazuh-siem.md` | 🔄 (12/14 정리: DB general.log 중앙 수신, 웹 가시화 룰 100090·100091 logtest 매칭, audit-keys 7개 추가. 전 호스트 수집·운영 룰 검증 완료 판정은 별도. [수행 기록](../03-dfir/triage-and-wazuh-logs.md#23-본-수집-및-분석-준비-진행상황-2026-12-14)) |
 | 2.10 | `SKY-AI01` 로컬 LLM 노드 구축 | R-AI | 구건호 | 최락영 | 12/03–12/09 | 2.8 | `04-ai/local-llm-setup-guide.md`, `local-llm-build-log.md` | 🔄 (Ubuntu·드라이버·Ollama·모델 3종·가상환경·관제망 전환 스크립트 완료, `alerts.json` 6,075건 수집 확인. 분석 파이프라인·대시보드 미착수) |
 | 2.11 | AI 분석 파이프라인·Streamlit 대시보드 (패키지 2) | R-AI | 구건호 | 최락영 | 12/08–12/16 | 2.10 | `04-ai/ai-anomaly-timeline-module.md` | 🔄 (1차 핵심 모듈 `ingest`·`normalize`·`fold`·`detect`·`aggregate`·`incidents`·`secfilter`·`bundle`·`decode`·`guard` + `inject_attack.py` 구현 및 `pytest` 22/22 PASS, AI-07 PASS 12/07. 남은 것: `llm`·AI-1~3 연동·Streamlit·보고서) |
 | 2.12 | 로그 연동 사전 테스트·기준선 보존 (클라우드 9항목, ONP-01~08) | R-ALL | 전원 | — | 12/10–12/11 | 2.1–2.10 | `verification-off-vs-on.md` §5 | ⏳ |
@@ -121,9 +121,9 @@
 | 3.5 | 5단계 유출·랜섬웨어 모사·안티포렌식 | R-ATK | 심수용 | 구건호, 최락영 | 12/16 | 3.4 | `stage5-exfil-skylock.md` | ⏳ |
 | 3.6 | 공격 행위 UTC 기록·OFF 화면 캡처·로그 발생 확인 | R-ATK | 심수용 | 최락영 (Wazuh 수신 확인) | 12/14–12/16 | 각 단계 | `killchain-overview.md` §5, `assets/attack-off/` | ⏳ |
 | **4** | **사고 대응 및 분석** | | | | 12/16–12/21 | | | |
-| 4.1 | 초동대응·증거 수집 (자산 운영자별), 증거 대장 | R-DFIR | 최락영 | 심수용, 구건호 | 12/16–12/17 | 3.5 | [`03-dfir/triage-and-wazuh-logs.md`](../03-dfir/triage-and-wazuh-logs.md) | ⏳ (12/07 수집기 사전 시험: PC·DC·API, 수정 및 결과는 §2.2. 본 수집은 일정대로 대기) |
+| 4.1 | 초동대응·증거 수집 (자산 운영자별), 증거 대장 | R-DFIR | 최락영 | 심수용, 구건호 | 12/16–12/17 | 3.5 | [`03-dfir/triage-and-wazuh-logs.md`](../03-dfir/triage-and-wazuh-logs.md) | 🔄 (12/11 PC·DC·DB·API·FS 메모리 포함 초동 수집, SIEM·FW 및 AWS 자료 확보. 12/12 PC·DC·DB·FS 추가 수집, 12/14 분석 입력 정리. 수집 실행·산출물·보존 유의사항은 §2.3) |
 | 4.2 | Wazuh 로그 상관분석·ATT&CK 매핑 | R-DFIR | 최락영 | 구건호 (공동) | 12/17–12/18 | 4.1 | 동일 | ⏳ |
-| 4.3 | 메모리(Vol3)·디스크(EZ Tools)·피싱 압축 분석 | R-DFIR | 최락영 | — | 12/17–12/18 | 4.1 | `memory-vol3-and-disk-eztools.md` | ⏳ |
+| 4.3 | 메모리(Vol3)·디스크(EZ Tools)·피싱 압축 분석 | R-DFIR | 최락영 | — | 12/17–12/18 | 4.1 | `memory-vol3-and-disk-eztools.md` | ⏳ (입력 자료 확보: Windows raw·Linux LiME 메모리, EVTX·NTFS·레지스트리·사용자 파일 및 별도 디스크 사본. 커널 심볼·분석 환경 준비 후 수행, 분석 완료 판정 전) |
 | 4.4 | 웹 EC2 디스크·워터링홀 무결성 / 결산 파일 오염 | R-DFIR | 구건호 | 심수용 (결산 파일) | 12/17–12/18 | 4.1 | `integrity-wateringhole.md` | ⏳ |
 | 4.5 | AI 2-레인 상관분석·타임테이블·ISMS-P 대조표 초안 → 근거 검증 | R-AI | 구건호 | 최락영 | 12/17–12/18 | 4.2 | `04-ai/` | ⏳ |
 | 4.6 | 마스터 타임라인·IOC·근본 원인 확정 | R-DFIR | 최락영 | 구건호 | 12/18–12/21 | 4.2–4.5 | `master-timeline-ioc.md` | ⏳ |
