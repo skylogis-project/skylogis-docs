@@ -31,7 +31,7 @@ flowchart LR
 | --- | --- |
 | AD DS | 포리스트·도메인 `skylogis.local`, NetBIOS `SKYLOGIS`, 기능 수준 2016 |
 | DNS | AD 통합 영역, 전달자 → `10.20.30.1` |
-| 시각 | `w32tm /config /manualpeerlist:10.20.30.1 /syncfromflags:manual /reliable:yes`, VM 시간 동기화 끔 |
+| 시각 | `w32tm /config /manualpeerlist:10.20.30.1 /syncfromflags:manual /reliable:yes`, VM 시간 동기화 끔, 시간대 `UTC`(2026-12-15 변경, §1.4) |
 | 메일 | hMailServer — 도메인 `skylogis.co`, SMTP 25/587, IMAP 143 |
 | 파일 공유 | `\\SKY-FS01\Finance`로 이전 (D-54). 기존 `\\SKY-DC01\Finance`(D-38)는 폐기. 상세 → `onprem-fileserver-sky-fs01.md` |
 | 자원 | 2 vCPU / 4GiB / 64GB |
@@ -85,6 +85,8 @@ DC에도 Sysmon(`SKY-PC01`과 같은 설정)과 Wazuh Agent(`SKY-DC01`, Security
 | 첨부 차단 | 없음 | `.zip` 수신 허용 |
 | IP 범위 | 업무망·서버망 내부 + `10.30.20.10`(웹 EC2, D-36) SMTP 허용 | 포털 알림 메일 업무 정당화 — 공격자가 악용 |
 | 로그 | SMTP·IMAP 로그 켬 (`C:\Program Files (x86)\hMailServer\Logs\`) → Wazuh `localfile` | 수신 시각·발신 IP 증거 |
+
+> **2026-12-15 시간대 수정 (`SKY-DC01`, 사용자 적용):** Windows 시간대가 `Pacific Standard Time`(UTC−8)이어서 hMailServer 로그 시각이 Wazuh 매니저(UTC) 수신 시각보다 8시간 늦게 기록되고 있었다. SIEM 보관분(`2026/Dec/ossec-archive-10.json.gz`)의 `hmailserver_2026-12-10.log` IMAPD 408줄이 전부 −8시간이었고(시계 자체는 정확, 수신 지연은 수 초), 사용자가 `tzutil /s "UTC"`로 시간대를 `UTC`로 바꾼 뒤 `2026-12-15T02:18Z`경 hMailServer 서비스를 재시작했다. 새 PowerShell 창에서 시각이 UTC로 표시되는 것을 사용자가 확인했다. `w32tm /resync`는 `The computer did not resync because no time data was available`로 실패했고 시계는 바꾸지 않았다. 수정 전에 기록된 로그(마지막 기록 `hmailserver_2026-12-10.log`의 `2026-12-10 01:14:59`)는 고치지 않고 보존하며, 그 시각은 UTC−8이다. **수정 후 로그 시각의 UTC 반영은 미확인이다.** 2026-12-10 이후 새 로그 파일이 없고(메일 사용이 없었다는 것이 사용자 설명), 다음 메일 사용 후 로그 시각을 파일 `LastWriteTime`·SIEM 수신 시각과 비교해 확인한다. 2026-12-15 이전 스냅샷으로 `SKY-DC01`을 되돌리면 시간대를 다시 `UTC`로 바꾼다.
 
 ## 2. SKY-DB01 (Ubuntu 24.04 + MariaDB 10.11.14, `10.20.30.20`)
 
