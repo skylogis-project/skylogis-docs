@@ -82,9 +82,10 @@ flowchart LR
 | | `memory-vol3-and-disk-eztools.md` | 메모리·디스크·악성 파일 분석 | R-DFIR |
 | | `integrity-wateringhole.md` | 승인 원본 해시·피해 다운로드 산정·복구 검증 | R-DFIR (실무 R-AWS·R-WIN 담당자) |
 | | `master-timeline-ioc.md` | UTC 타임라인·IOC·근본 원인 | R-DFIR |
-| `04-ai/` | `ai-anomaly-timeline-module.md` | 로컬 LLM 보안분석 설계 — AI-1~3 모듈, 수집·파이프라인, 모델, 대시보드, 사람 검증 | R-AI |
-| | `local-llm-setup-guide.md` | 노트북 C(`SKY-AI01`) 구축 실행 가이드 (실측 보정 반영) | R-AI |
-| | `local-llm-build-log.md` | 구축 실측 기록 (12/04) | R-AI |
+| `04-ai/` | `ai-anomaly-timeline-module.md` | 로컬 LLM 보안분석 설계 개요 — 원칙, 사람 검증, 평가 지표, 보안·운영 규칙, 이전 구조 요약 | R-AI |
+| | `mac-mini-live-analysis.md` | 맥미니 실시간 분석 현행 구조 — 구성, 모델 설정, 운영, 검증 기록, 한계, 미확정 | R-AI |
+| | `local-llm-setup-guide.md` | 이전 구조: 노트북 C(`SKY-AI01`) 구축 실행 가이드 (실측 보정 반영) | R-AI |
+| | `local-llm-build-log.md` | 이전 구조: 노트북 노드 구축 실측 기록 (12/04~12/08) | R-AI |
 | `05-remediation/` | `suricata-wazuh-rules.md` | 탐지·차단 룰 카탈로그·초안 | R-REM (R-SIEM, R-NET) |
 | | `secure-coding-and-hardening.md` | 근본 원인별 패치·하드닝 | R-REM (각 구축 파트) |
 | | `verification-off-vs-on.md` | OFF/ON 대조표·정상 업무 회귀 | R-REM |

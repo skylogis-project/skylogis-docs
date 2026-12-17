@@ -29,7 +29,7 @@
 - WireGuard·pfSense·Suricata → `01-infra/onprem-pfsense-suricata.md` (탐지·차단 룰은 `05-remediation/suricata-wazuh-rules.md`)
 - 업무 PC(Win10·WinRAR·Sysmon) → `01-infra/onprem-workstation-sky-pc01.md`
 - SKY-DC01·SKY-DB01·SKY-API01 → `01-infra/onprem-servers-dc-db-api.md`
-- Wazuh → `01-infra/onprem-wazuh-siem.md`, AI 분석 설계 → `04-ai/ai-anomaly-timeline-module.md` (노드 구축은 `04-ai/local-llm-setup-guide.md`, 실측은 `local-llm-build-log.md`)
+- Wazuh → `01-infra/onprem-wazuh-siem.md`, AI 분석 설계 개요 → `04-ai/ai-anomaly-timeline-module.md`, 현행 맥미니 구조 → `04-ai/mac-mini-live-analysis.md` (이전 노트북 노드 구축은 `04-ai/local-llm-setup-guide.md`, 실측은 `local-llm-build-log.md`)
 - 공격 재현 → `02-attack/`, 포렌식·타임라인·IOC → `03-dfir/`
 - 탐지 룰·패치·재검증 → `05-remediation/`
 - 법규·산출물 → `06-compliance/`
