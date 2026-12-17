@@ -1,6 +1,6 @@
 # AI 활용 모듈 — 로컬 LLM 보안분석 설계 개요
 
-> **담당:** R-AI · **코드:** `skylogis-ai` 레포 `app/`·`board/`·`eval/` · **근거:** `../00-ssot/project-plan.md` §5.2 · **상태:** 맥미니 실시간 분석 가동 중(`2026-12-17T05:05:03Z`~). 2026-12-09 재설계 전의 노트북 노드(`SKY-AI01`) 구조는 §6에 요약만 남기고 상세는 Git 이력으로 본다. 이전 모듈(AI-1~3)과 Streamlit 보고서의 현행 여부는 미확정 (기준일 2026-12-17)
+> **담당:** R-AI · **코드:** `skylogis-ai` 레포 `app/`·`board/`·`eval/` · **근거:** `../00-ssot/project-plan.md` §5.2 · **상태:** 맥미니 실시간 분석 가동 중(`2026-12-17T05:05:03Z`~). 2026-12-09 재설계 전의 노트북 노드(`SKY-AI01`) 구조는 §6에 요약만 남기고 상세는 Git 이력으로 본다. 이전 모듈(AI-1~3)과 Streamlit 보고서의 현행 여부는 미확정. 맥미니 대체는 D-57로 확정 (기준일 2026-12-17)
 > 원본 "05 로컬 LLM 보안분석 도입 세부계획서 V1.2"를 합친 문서였다. 지금 돌고 있는 구조의 상세는 [`mac-mini-live-analysis.md`](mac-mini-live-analysis.md), 옛 노트북 노드 구축은 [`local-llm-setup-guide.md`](local-llm-setup-guide.md)·[`local-llm-build-log.md`](local-llm-build-log.md)에 있다.
 > 문서 작성 보조가 아니라 **관제·분석 파이프라인에 직접 결합**한다. 사람이 실행하지 않고 상시 자동으로 돌며, 사람에게는 사건 카드를 올린다. AI 출력은 언제나 **초안**이며 사람이 원본 증거로 확인한 항목만 보고서에 들어간다.
 
@@ -98,7 +98,7 @@ git show 5a8e068:04-ai/ai-anomaly-timeline-module.md
 
 | 이전 구성 | 요약 | 현행 |
 | --- | --- | --- |
-| 장비 | 노트북 C(ASUS TUF A14, RTX 4050 6GB)에 Ubuntu 24.04 직접 설치, `10.20.40.20`. D-14·D-31 | 분석은 맥미니로 이동. `SKY-AI01`의 현재 역할은 미확정 |
+| 장비 | 노트북 C(ASUS TUF A14, RTX 4050 6GB)에 Ubuntu 24.04 직접 설치, `10.20.40.20`. D-14·D-31 | 분석은 맥미니로 이동. `SKY-AI01` 이름과 `10.20.40.20`은 맥미니가 이어받고 노트북 C는 AI 노드에서 제외(D-57) |
 | 추론 | Ollama `127.0.0.1:11434`, 모델 `gemma4`·`exaone`·`qwen3`·`fsec` 프로필 | 맥미니 `oMLX` + Qwen4 |
 | 입력 | Wazuh `alerts.json`(판정 대상) + `archives.json`(맥락), SSH 증분 수집(`alertfetch`, D-44) | `archives.json` 원본을 Vector로 보내 원본 DB에 보관, Wazuh 룰 정보는 입력에서 뺌 |
 | 상시 트리아지(AI-0, D-53) | 패턴 묶기 → 캐시 → 증거 묶음 → LLM 판정(정상·의심·판단 불가) → Guard → 트리아지 큐 | 사건 카드 방식으로 대체 |
@@ -109,4 +109,4 @@ git show 5a8e068:04-ai/ai-anomaly-timeline-module.md
 | 검수 | AI-01~AI-08 (노트북 노드 기준, 2026-12-05~08 기록) | 맥미니에 적용 안 됨. 필요 여부는 미확정 |
 
 - 이전 구조의 구축 절차와 실측은 [`local-llm-setup-guide.md`](local-llm-setup-guide.md)·[`local-llm-build-log.md`](local-llm-build-log.md)에 기록으로 남아 있다.
-- 일정 문서 `../00-ssot/wbs-schedule.md` WBS 2.10·2.11·4.5와 `decision-log.md`의 D-14·D-31·D-53은 이전 구조 기준이다. 맥미니 전환을 반영하려면 사용자 확정 후 새 D 항목을 추가해야 한다([`mac-mini-live-analysis.md`](mac-mini-live-analysis.md) §9).
+- 일정 문서 `../00-ssot/wbs-schedule.md` WBS 2.11·4.5는 이전 구조 기준이다. 맥미니 전환은 `decision-log.md` D-57(사용자 확정 2026-12-17)이 D-14·D-31·D-53을 대체한다. 남은 확인 항목은 [`mac-mini-live-analysis.md`](mac-mini-live-analysis.md) §9.
