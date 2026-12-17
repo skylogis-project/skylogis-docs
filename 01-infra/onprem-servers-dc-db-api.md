@@ -77,6 +77,8 @@ Set-ADUser -Identity 'svc_backup' -Replace @{'msDS-SupportedEncryptionTypes'=4}
 
 DC에도 Sysmon(`SKY-PC01`과 같은 설정)과 Wazuh Agent(`SKY-DC01`, Security·Sysmon·PowerShell·System·Directory Service 채널)를 설치한다.
 
+> **2026-12-10 Sysmon 보완 (`SKY-DC01`, 사용자 확인):** `12/06` 설정 변경 이후 `C:\Windows\sysmon-config.xml`에 `ProcessCreate` 그룹이 중복되어 ID 1 수집이 중단되어 있었다. 중복 `ProcessCreate` 그룹을 통합하고 `RegistryEvent`(ID 12·13)를 추가했다(`FileCreateStreamHash` ID 15는 다운로드 시에만 발생하는 기존 `include` 규칙 유지). 수정 전 백업은 `C:\Windows\sysmon-config.xml.bak-20261210`에 보관했으며, 적용 후 로컬 Sysmon 로그와 Wazuh 매니저(`archives.json`)에서 ID 1·12·13·15 수신을 확인했다. DC01 ID 1이 모든 프로세스를 기록하므로 수 시간~1일 뒤 이벤트량과 에이전트 부하를 점검한다.
+
 ### 1.4 hMailServer (의도적 미흡 설정)
 
 | 설정 | 기준선 값 | 의도 |
@@ -235,5 +237,5 @@ API 서버는 민감 데이터(고객 PII·파트너 로그인 자격증명)를 
 | SRV-08 | API: 로컬·웹 EC2에서 `curl -i http://10.20.30.30:5000/api/customer/1` | `200` + 수취인 JSON (DB 연동 후; 미연동 시 `501`) + `api.log` 기록 | ✅ (사용자 배포 2026-12-07, `customer HTTP 200`) |
 | SRV-09 | API: auditd 규칙 등록 (`main:app` 전환 후 `customer_api.py`·`partner_auth.py`·`main.py`·`api.env`) | `auditctl -l`에 `skylogis_api_change` 3건 + `skylogis_api_cred` 1건 | ✅ (사용자 배포 2026-12-07, 4줄 등록 확인) |
 | SRV-10 | 세 서버 Wazuh 에이전트 | `Active` + 시험 이벤트 수신 | 🔄 |
-| SRV-11 | 기준선 보존 | VM 스냅샷 3개 ID, `mysqldump` 백업 + SHA-256. 2026-12-09 이전 스냅샷으로 SKY-API01을 되돌리면 §3.2.1 마스킹 재배포를 다시 한다 | ⏳ |
+| SRV-11 | 기준선 보존 | VM 스냅샷 3개 ID, `mysqldump` 백업 + SHA-256. 2026-12-09 이전 스냅샷으로 SKY-API01을 되돌리면 §3.2.1 마스킹 재배포를, 2026-12-10 이전 스냅샷으로 SKY-DC01을 되돌리면 §1.3 Sysmon 설정(`ProcessCreate` 통합·`RegistryEvent` 추가)을 다시 적용한다 | ⏳ |
 | SRV-12 | API: `curl -X POST http://10.20.30.30:5000/api/partner/auth` (D-52) | `partner001`→`{"result":"SUCCESS","partner_id":1}`, 오답→`FAILURE`, 5회→`LOCKED` | ✅ (2026-12-07, 웹 EC2에서 실측: `partner001`→`{"result":"SUCCESS","partner_id":1}`, 오답 5회 **동시** 요청 → `FAILURE` 4 + `LOCKED` 1(원자 증가 확인), 잠금 후 정답→`LOCKED`, 포털 `/login` 성공→`/partner` 200·잠금 안내 표시. 2026-12-08 `partner001` 잠금 해제 및 포털 `/login`→`/partner` 200·`/logout` 200 재확인) |
