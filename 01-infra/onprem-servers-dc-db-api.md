@@ -31,7 +31,7 @@ flowchart LR
 | --- | --- |
 | AD DS | 포리스트·도메인 `skylogis.local`, NetBIOS `SKYLOGIS`, 기능 수준 2016 |
 | DNS | AD 통합 영역, 전달자 → `10.20.30.1` |
-| 시각 | `w32tm /config /manualpeerlist:10.20.30.1 /syncfromflags:manual /reliable:yes`, VM 시간 동기화 끔 |
+| 시각 | `w32tm /config /manualpeerlist:10.20.30.1 /syncfromflags:manual /reliable:yes`, VM 시간 동기화 끔, 시간대 `UTC`(2026-12-15 변경, §1.4) |
 | 메일 | hMailServer — 도메인 `skylogis.co`, SMTP 25/587, IMAP 143 |
 | 파일 공유 | `\\SKY-FS01\Finance`로 이전 (D-54). 기존 `\\SKY-DC01\Finance`(D-38)는 폐기. 상세 → `onprem-fileserver-sky-fs01.md` |
 | 자원 | 2 vCPU / 4GiB / 64GB |
@@ -59,7 +59,7 @@ Set-ADUser -Identity 'svc_backup' -Replace @{'msDS-SupportedEncryptionTypes'=4}
 
 > 기존 'AD 계정·그룹 구성 기록'의 1차 적용분(구 명부 8·5·4·3명)은 명부가 다르므로 정리 후 재적용한다(D-12). 그룹 검수 기대값: 직접 사용자 수 6·3·3·5·3, `DL_Shipment_Read` 재귀 사용자 9명.
 
-6. (선택) BloodHound 발표 시각화용 데코이 객체 — `OU=Decoys,OU=SkyLogis-Lab`에 컴퓨터·사용자·그룹·ACL 엣지 생성. 스크립트 `infra/onprem/servers/sky-dc01/enrich-ad-bloodhound.ps1`, 계정은 `accounts-registry.md` §1.5. 실 공격 경로와 무관하며 실행 후 DC에서 스크립트 삭제(포렌식 오염 방지).
+6. (선택) BloodHound 발표 시각화용 데코이 객체 — `OU=Legacy,OU=SkyLogis-Lab`에 컴퓨터·사용자(비활성)·그룹·ACL 엣지 생성(컴퓨터는 실제 `SKY-FS01` 제외). 스크립트 `infra/onprem/servers/sky-dc01/enrich-ad-bloodhound.ps1`, 계정은 `accounts-registry.md` §1.5. 실 공격 경로와 무관하며 실행 후 DC에서 스크립트 삭제(포렌식 오염 방지).
 
 ### 1.3 감사 정책 (GPO `SKY-Audit-DC`, Default Domain Controllers Policy에 연결)
 
@@ -77,6 +77,8 @@ Set-ADUser -Identity 'svc_backup' -Replace @{'msDS-SupportedEncryptionTypes'=4}
 
 DC에도 Sysmon(`SKY-PC01`과 같은 설정)과 Wazuh Agent(`SKY-DC01`, Security·Sysmon·PowerShell·System·Directory Service·hMailServer 채널)를 설치한다. 2026-12-10에 Directory Service 채널과 hMailServer `localfile`을 에이전트 `ossec.conf`에 추가하고, PowerShell `ModuleLogging\ModuleNames` 레지스트리에 `*`를 등록했다.
 
+> **2026-12-10 Sysmon 보완 (`SKY-DC01`, 사용자 확인):** `12/06` 설정 변경 이후 `C:\Windows\sysmon-config.xml`에 `ProcessCreate` 그룹이 중복되어 ID 1 수집이 중단되어 있었다. 중복 `ProcessCreate` 그룹을 통합하고 `RegistryEvent`(ID 12·13)를 추가했다(`FileCreateStreamHash` ID 15는 다운로드 시에만 발생하는 기존 `include` 규칙 유지). 수정 전 백업은 `C:\Windows\sysmon-config.xml.bak-20261210`에 보관했으며, 적용 후 로컬 Sysmon 로그와 Wazuh 매니저(`archives.json`)에서 ID 1·12·13·15 수신을 확인했다. DC01 ID 1이 모든 프로세스를 기록하므로 수 시간~1일 뒤 이벤트량과 에이전트 부하를 점검한다.
+
 ### 1.4 hMailServer (의도적 미흡 설정)
 
 | 설정 | 기준선 값 | 의도 |
@@ -85,6 +87,8 @@ DC에도 Sysmon(`SKY-PC01`과 같은 설정)과 Wazuh Agent(`SKY-DC01`, Security
 | 첨부 차단 | 없음 | `.zip` 수신 허용 |
 | IP 범위 | 업무망·서버망 내부 + `10.30.20.10`(웹 EC2, D-36) SMTP 허용 | 포털 알림 메일 업무 정당화 — 공격자가 악용 |
 | 로그 | SMTP·IMAP 로그 켬 (`C:\Program Files (x86)\hMailServer\Logs\`) → Wazuh `localfile` | 수신 시각·발신 IP 증거 |
+
+> **2026-12-15 시간대 수정 (`SKY-DC01`, 사용자 적용):** Windows 시간대가 `Pacific Standard Time`(UTC−8)이어서 hMailServer 로그 시각이 Wazuh 매니저(UTC) 수신 시각보다 8시간 늦게 기록되고 있었다. SIEM 보관분(`2026/Dec/ossec-archive-10.json.gz`)의 `hmailserver_2026-12-10.log` IMAPD 408줄이 전부 −8시간이었고(시계 자체는 정확, 수신 지연은 수 초), 사용자가 `tzutil /s "UTC"`로 시간대를 `UTC`로 바꾼 뒤 `2026-12-15T02:18Z`경 hMailServer 서비스를 재시작했다. 새 PowerShell 창에서 시각이 UTC로 표시되는 것을 사용자가 확인했다. `w32tm /resync`는 `The computer did not resync because no time data was available`로 실패했고 시계는 바꾸지 않았다. 수정 전에 기록된 로그(마지막 기록 `hmailserver_2026-12-10.log`의 `2026-12-10 01:14:59`)는 고치지 않고 보존하며, 그 시각은 UTC−8이다. **수정 후 로그 시각의 UTC 반영은 미확인이다.** 2026-12-10 이후 새 로그 파일이 없고(메일 사용이 없었다는 것이 사용자 설명), 다음 메일 사용 후 로그 시각을 파일 `LastWriteTime`·SIEM 수신 시각과 비교해 확인한다. 2026-12-15 이전 스냅샷으로 `SKY-DC01`을 되돌리면 시간대를 다시 `UTC`로 바꾼다.
 
 ## 2. SKY-DB01 (Ubuntu 24.04 + MariaDB 10.11.14, `10.20.30.20`)
 
@@ -185,10 +189,10 @@ API 서버는 민감 데이터(고객 PII·파트너 로그인 자격증명)를 
 | --- | --- |
 | 메서드 / 경로 | `GET /api/customer/{id}` |
 | `{id}` | 현재 정수. 배송 포털(`infra/cloud/portal/`의 `CustomerApiClient`)은 `shipments.shipment_id`를 넣어 호출한다. API 쪽 확정은 R-DB가 확인 |
-| 현재 응답 | `501` `{"server":"SKY-API01","code":"CUSTOMER_DB_NOT_CONNECTED"}` (DB 연동 전 임시) |
-| 연동 후 | 수취인 이름·마스킹된 전화번호·주소 JSON. 요청자 인가(예: 내부 API 키 헤더) 추가 |
+| 현재 응답 | DB 연동 후 `200` + JSON. 이름·전화는 **API가 마스킹**해 반환한다(이름 첫 글자만 `홍**`, 전화 끝 4자리만 `*********5678`, 4자 이하 `****`). 기본 주소는 그대로. DB 오류·미연동은 `501` `{"server":"SKY-API01","code":"CUSTOMER_DB_NOT_CONNECTED"}`, 없는 ID는 `404`. 원칙: API는 포털이 화면에 보여 주는 것보다 많이 주지 않는다(사용자 확정 2026-12-09). **배포 2026-12-09(공격 시험 기간 중 작업)**: SKY-API01 재배포 후 웹 EC2에서 `curl -s http://10.20.30.30:5000/api/customer/1` → `200`, `recipient_name` `이**`, `recipient_phone` `********0001` 확인. **이 배포보다 앞선 VM 스냅샷(SRV-11 등)으로 되돌리면 마스킹이 빠진 원문 반환 상태로 돌아가므로, 복원 후 `customer_api.py` 재배포(`setup-api.sh`)와 위 curl 확인을 다시 한다** |
+| 마스킹 규칙 | 포털 `RecipientInfo.maskName`·`maskPhone`과 같은 규칙(`customer_api.py` `mask_name`·`mask_phone`, 자가 검사 `test_masking.py`). 포털이 한 번 더 마스킹해도 결과가 같다(멱등). 5단계 5-①의 원문 5,000행은 여전히 DB 직접 덤프(`backup_admin`, D-39)로만 얻는다 |
 | 포털이 읽는 응답 키 | `recipient_name`, `recipient_phone`, `address_line1` (`shipment_recipients` 열 이름과 같음). 포털은 받은 값을 한 번 더 마스킹해 표시하고, `501`·연결 실패 시 "수취인 정보 조회 불가"로 표시한 뒤 배송 조회는 계속한다 |
-| 접근 통제 | 네트워크: 웹 EC2만 / 애플리케이션 인증: 미구현 (기준선 미흡) |
+| 접근 통제 | 네트워크: 웹 EC2만 / 애플리케이션 인증: 미구현 유지 (기준선 미흡). 1단계 셸이 ID를 열거해도 마스킹된 값만 얻는다 |
 
 #### 3.2.2 파트너 로그인 인증 (`partner_api`, D-52)
 
@@ -233,5 +237,5 @@ API 서버는 민감 데이터(고객 PII·파트너 로그인 자격증명)를 
 | SRV-08 | API: 로컬·웹 EC2에서 `curl -i http://10.20.30.30:5000/api/customer/1` | `200` + 수취인 JSON (DB 연동 후; 미연동 시 `501`) + `api.log` 기록 | ✅ (사용자 배포 2026-12-07, `customer HTTP 200`) |
 | SRV-09 | API: auditd 규칙 등록 (`main:app` 전환 후 `customer_api.py`·`partner_auth.py`·`main.py`·`api.env`) | `auditctl -l`에 `skylogis_api_change` 3건 + `skylogis_api_cred` 1건 | ✅ (사용자 배포 2026-12-07, 4줄 등록 확인) |
 | SRV-10 | 세 서버 Wazuh 에이전트 | `Active` + 시험 이벤트 수신 | 🔄 |
-| SRV-11 | 기준선 보존 | VM 스냅샷 3개 ID, `mysqldump` 백업 + SHA-256 | ⏳ |
+| SRV-11 | 기준선 보존 | VM 스냅샷 3개 ID, `mysqldump` 백업 + SHA-256. 2026-12-09 이전 스냅샷으로 SKY-API01을 되돌리면 §3.2.1 마스킹 재배포를, 2026-12-10 이전 스냅샷으로 SKY-DC01을 되돌리면 §1.3 Sysmon 설정(`ProcessCreate` 통합·`RegistryEvent` 추가)을 다시 적용한다 | ⏳ |
 | SRV-12 | API: `curl -X POST http://10.20.30.30:5000/api/partner/auth` (D-52) | `partner001`→`{"result":"SUCCESS","partner_id":1}`, 오답→`FAILURE`, 5회→`LOCKED` | ✅ (2026-12-07, 웹 EC2에서 실측: `partner001`→`{"result":"SUCCESS","partner_id":1}`, 오답 5회 **동시** 요청 → `FAILURE` 4 + `LOCKED` 1(원자 증가 확인), 잠금 후 정답→`LOCKED`, 포털 `/login` 성공→`/partner` 200·잠금 안내 표시. 2026-12-08 `partner001` 잠금 해제 및 포털 `/login`→`/partner` 200·`/logout` 200 재확인) |

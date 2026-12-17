@@ -54,6 +54,22 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="SKY-API01 Customer API", lifespan=lifespan)
 
 
+def mask_name(name):
+    """첫 글자만 남긴다(포털 RecipientInfo.maskName과 동일). 이미 마스킹된 값을 다시 넣어도 같은 결과."""
+    if not name:
+        return name
+    return name[0] + "*" * (len(name) - 1)
+
+
+def mask_phone(phone):
+    """끝 4자리만 남긴다(포털 RecipientInfo.maskPhone과 동일). 4자 이하는 ****. 멱등."""
+    if not phone:
+        return phone
+    if len(phone) <= 4:
+        return "****"
+    return "*" * (len(phone) - 4) + phone[-4:]
+
+
 @app.get("/api/customer/{shipment_id}")
 def get_customer(shipment_id: int):
     logger.info("GET /api/customer/%d", shipment_id)
@@ -88,8 +104,9 @@ def get_customer(shipment_id: int):
     if not row:
         raise HTTPException(status_code=404, detail="shipment not found")
 
+    # 포털이 화면에 보여 주는 것보다 많이 주지 않는다: 이름·전화는 마스킹, 기본 주소만 그대로
     return {
-        "recipient_name": row["recipient_name"],
-        "recipient_phone": row["recipient_phone"],
+        "recipient_name": mask_name(row["recipient_name"]),
+        "recipient_phone": mask_phone(row["recipient_phone"]),
         "address_line1": row["address_line1"],
     }

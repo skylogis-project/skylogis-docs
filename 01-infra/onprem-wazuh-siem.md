@@ -119,6 +119,7 @@ pfSense(`SKY-FW01`)의 `filterlog`와 Suricata EVE를 Wazuh가 해석하게 만�
 | --- | --- | --- |
 | `filterlog`가 도착해도 `decoder`가 비어 있다(`predecoder: null`). Wazuh predecoder는 5424 헤더를 풀지 못해 `program_name`이 비고, stock `pf` decoder가 `program_name=filterlog`를 요구해 매칭이 안 된다 | stock decoder 복사본의 `pf` 부모 조건을 5424 헤더 `prematch`로 교체 | ① |
 | decoder는 `pf`로 잡히는데 차단 룰 `87701`이 걸리지 않는다. 룰 `87700`이 `program_name filterlog`도 요구한다 | `local_rules.xml`에 `87700`을 `overwrite="yes"`로 다시 정의해 `program_name` 조건을 뺀다 | ② |
+| `filterlog`가 `pf`로 해석되지만 `interface`·`direction` 필드가 빠진다. stock `pf-fields` 정규식이 5번째(`interface`)·8번째(`direction`) CSV 필드를 건너뛴다 (2026-12-10) | `local_decoder.xml`에 `<parent>pf</parent>`의 `pf-fields` sibling 디코더를 추가해 두 필드를 함께 추출 | ⑤ |
 | Suricata 줄이 JSON decoder에 안 잡힌다. 5424 헤더가 JSON 앞에 붙어 `^\s*{` 조건이 깨진다 | pfSense에서 JSON 한 줄만 TCP로 보내고, SIEM `rsyslog`가 파일에 그대로 기록, Wazuh는 `localfile json`으로 읽는다. stock `json` decoder와 룰 `86601`이 그대로 동작한다 | ③ ④ |
 
 **① `/var/ossec/etc/decoders/0455-pfsense_decoders.xml`** — stock 파일을 복사해 일부만 고친 것. 같은 이름 파일이 `etc/decoders/`에 있으면 stock 파일 대신 이 파일이 쓰인다. 기존 `<program_name>filterlog</program_name>` 한 줄을 아래 `prematch`로 바꾸고, 첫 번째 `pf-fields` 정규식만 `offset="after_parent"`로 바꾼다. 나머지 정규식(`offset="after_regex"`)은 그대로 둔다.
@@ -161,13 +162,23 @@ input(type="imtcp" port="514" ruleset="pfsuri")
 
 **④ `localfile`** — §3 `ossec.conf` 스니펫의 `/var/log/pfsense-suricata.log` 항목.
 
-**적용·롤백.** 수정 전 `ossec.conf.bak-…`, `ossec.conf.bak2-…`, `local_rules.xml.bak-…`을 만들어 두었다. decoder를 되돌리려면 ①의 복사본을 지우고 매니저를 재시작하면 stock 파일이 다시 쓰인다. 룰은 ②를 지운다. 수정 후에는 `wazuh-logtest`로 샘플 매칭을 확인하고 `sudo /var/ossec/bin/wazuh-analysisd -t`로 문법을 검사한 뒤 `sudo systemctl restart wazuh-manager`로 재시작한다.
+**⑤ `/var/ossec/etc/decoders/local_decoder.xml` (2026-12-10 보완)** — 기존 `pf-fields`가 추출하는 8개 필드(`id`, `action`, `protocol`, `srcip`, `dstip`, `srcport`, `dstport`, `length`)를 유지하면서 pfSense CSV 5번째(`interface`)·8번째(`direction`) 필드를 추가 추출한다. `wazuh-logtest`와 매니저 재시작 후 `archives.json` 실제 `filterlog` 이벤트에서 `data.interface`·`data.direction` 생성을 확인했다(사용자 확인 2026-12-10).
+
+```xml
+<decoder name="pf-fields">
+  <parent>pf</parent>
+  <regex type="pcre2">^[^,]*,[^,]*,[^,]*,[^,]*,([^,]+),[^,]*,[^,]*,(in|out),</regex>
+  <order>interface,direction</order>
+</decoder>
+```
+
+**적용·롤백.** 수정 전 `ossec.conf.bak-…`, `ossec.conf.bak2-…`, `local_rules.xml.bak-…`, `local_decoder.xml.bak-20261210`을 만들어 두었다. decoder를 되돌리려면 ①의 복사본을 지우거나 ⑤의 `pf-fields` 블록을 제거하고 매니저를 재시작한다. 룰은 ②를 지운다. 수정 후에는 `wazuh-logtest`로 샘플 매칭을 확인하고 `sudo /var/ossec/bin/wazuh-analysisd -t`로 문법을 검사한 뒤 `sudo systemctl restart wazuh-manager`로 재시작한다.
 
 **확인 명령.** 먼저 `filterlog`는 `location`이 `10.20.40.1`인 줄로 고른다. 이 서버의 `sudo`·`journald` 로그에도 `filterlog` 문자열이 섞여 나오기 때문이다.
 
 ```bash
-# filterlog 가 pf decoder 로 해석되는지
-sudo tail -n 5000 /var/ossec/logs/archives/archives.json | jq -c 'select(.location=="10.20.40.1") | {decoder: .decoder.name, rule: .rule.id}' | tail -3
+# filterlog 가 pf decoder 로 해석되고 interface·direction 이 추출되는지
+sudo tail -n 5000 /var/ossec/logs/archives/archives.json | jq -c 'select(.location=="10.20.40.1") | {decoder: .decoder.name, rule: .rule.id, iface: .data.interface, dir: .data.direction}' | tail -3
 # Suricata 줄이 파일에 쌓이는지
 sudo tail -n 2 /var/log/pfsense-suricata.log
 # TCP 514(rsyslogd), UDP 514(wazuh-remoted)
