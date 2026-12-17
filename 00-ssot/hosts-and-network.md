@@ -83,7 +83,7 @@ flowchart TB
 | 서버망 | `SKY-API01` | `DC` | `10.20.30.30` | Ubuntu Server 24.04 LTS (1 vCPU/2GB/10GB) | `5000/TCP` FastAPI — 고객조회(`shipment_recipients`, `customer_api`) + 파트너 로그인 인증(`partner_accounts`, `partner_api`) 전담 (D-52) |
 | 서버망 | `SKY-FS01` | `DC` | `10.20.30.40` | Ubuntu Server 24.04 LTS (1 vCPU/1GB/20GB) | `445/TCP` Samba — 파일 공유(`Finance` 결산, 포털 다운로드 양식). AD 도메인 조인, Wazuh Agent |
 | 관제망 | `SKY-SIEM01` (OS 호스트명 `skysiem`) | `SIEM` | NIC2 `10.20.40.10` (NIC1 VMware NAT) | Ubuntu 24.04, Wazuh 4.14.11 일체형 | `1514/TCP` 에이전트, `1515/TCP` 등록, `514/UDP` syslog(filterlog), `514/TCP` rsyslog(Suricata EVE, D-55), `443/TCP` 대시보드, `9200/TCP` 인덱서(관제망 내부 전용) |
-| 관제망 | `SKY-AI01` | `SIEM` | `10.20.40.20` | 맥미니(M6, 32GB), 로컬 `oMLX`(D-57). 노트북 C는 AI 노드에서 제외 | 로컬 LLM 분석 서버. Vector 수신 `8080/TCP`(`/ingest`), 사건 카드 화면 `8185/TCP`, 현황판 `8180/TCP`. 관제망 연결 방식·호스트 방화벽 `<미정>` |
+| 관제망 | `SKY-AI01` | `SIEM` | `10.20.40.20` | 맥미니(M6, 32GB), 로컬 `oMLX`(D-57). 노트북 C는 AI 노드에서 제외 | 로컬 LLM 분석 서버. Vector 수신 `8080/TCP`(`/ingest`), 사건 카드 화면 `8185/TCP`, 현황판 `8180/TCP`. 관제망 연결은 노트북 C와 같은 유선 연결(사용자 확정 2026-12-17). 호스트 방화벽 `<미정>` |
 | 외부 | `kali-attacker` | 교육장 Wi-Fi | `<실습 시 기입>` | Kali Linux | 공격 수행. 공인 IP는 실습마다 `allowed_cidrs`에 등록 |
 
 ## 3. 허용 통신 매트릭스 (룰 OFF 기준선)
@@ -124,7 +124,7 @@ flowchart LR
 | F-07 | `10.20.20.0/24` | `10.20.30.10` | 메일: `25`, `587`, `143` | `WORK` | Thunderbird ↔ hMailServer |
 | F-08 | `10.20.20.0/24`, `10.20.30.0/24` | `10.20.40.10` | `1514/TCP` (상시), `1515/TCP` (등록 기간) | `WORK`, `DC` | 온프레미스 에이전트 |
 | F-09 | `10.20.40.1` | `10.20.40.10` | `514/UDP` (filterlog), `514/TCP` (Suricata EVE, `syslog-ng` 전달, D-55) | `SKY-FW01` 로컬 송신 | 경계 로그 |
-| F-10 | `10.20.40.20` | `10.20.40.10` | `22/TCP` (SSH/SCP로 `alerts.json` 읽기 전용 수집), `443/TCP` (대시보드 비교) | 관제망 L2 직접 | 이전 구조(D-31·D-53, 노트북 C) 기준 — D-57로 수집 방향이 바뀌어 F-17로 대체. 현재 사용 여부 `<미정>` |
+| F-10 | `10.20.40.20` | `10.20.40.10` | `22/TCP` (SSH/SCP로 `alerts.json` 읽기 전용 수집), `443/TCP` (대시보드 비교) | 관제망 L2 직접 | 이전 구조(D-31·D-53, 노트북 C) 기준 — D-57로 수집 방향이 바뀌어 F-17로 대체. 현재 사용 여부는 확인 불가(사용자 2026-12-17) |
 | F-11 | 관리자 호스트 `10.20.40.201`·`10.20.40.202` | `10.20.40.1:443`, `10.20.40.10:443` | `443/TCP` | `SIEM` / Wazuh 호스트 방화벽 | pfSense·Wazuh 관리 |
 | F-12 | 각 내부망 | 인터넷 | any | 각 탭 마지막 | 업데이트 (`SIEM`은 차단 권장, NIC1로 별도) |
 | F-13 | Kali 공인 IP | `skylogis-c2-ec2` EIP | `22/TCP` | `skylogis-c2-sg` | SSH 리버스 터널 수립 (D-32) |
@@ -149,7 +149,7 @@ flowchart LR
 | 게이트웨이 EC2 | `10.20.0.0/16` | `wg0` (무 NAT) | 외부 NIC만 `MASQUERADE` |
 | `SKY-FW01` | `10.30.0.0/16` | `10.99.0.1` (`OPT_WG`) | Upstream gateway `None`, 게이트웨이 모니터링 액션 해제, Outbound NAT Hybrid + `10.20.0.0/16 → OPT_WG` Do not NAT |
 | `SKY-SIEM01` | `10.20.0.0/16`, `10.30.0.0/16`, `10.99.0.0/30` | `10.20.40.1` via NIC2 | 기본 경로는 NIC1(NAT) 하나만 |
-| `SKY-AI01` | `10.20.40.0/24` | 관제망 L2 연결 (맥미니, D-57). 연결 방식 `<미정>` | 노트북 C 시절의 USB 유선랜·Wi-Fi 동시 연결·UFW 규칙(D-46)은 이전 구조 기록이다. 맥미니의 방화벽·접근 제한은 `<미정>` |
+| `SKY-AI01` | `10.20.40.0/24` | 노트북 C와 같은 유선 연결로 관제망 L2에 연결 (맥미니, D-57, 사용자 확정 2026-12-17). IP는 노트북 C 때의 `10.20.40.20` 그대로 | 구축 중에는 환경 세팅용 임시 원격 접속 경로(Wi-Fi 경유)가 있고, 구축이 끝나면 그 경로를 제거하고 Wi-Fi 연결을 끊는다(사용자 확정 2026-12-17). 노트북 C 시절의 Wi-Fi 동시 연결·UFW 규칙(D-46)은 이전 구조 기록이다. 맥미니의 호스트 방화벽·접근 제한은 `<미정>` |
 | 노트북 A·B 호스트 | `10.20.40.0/24` | 유선 NIC 직접 | 기본 게이트웨이 비움, 인터넷은 Wi-Fi 유지 |
 
 ## 5. WireGuard 파라미터
@@ -206,7 +206,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | 노트북 A (온프레미스 운영, 32GB) | `SKY-FW01`, `SKY-PC01`, `SKY-DC01`, `SKY-DB01`, `SKY-API01`, `SKY-FS01` | `SKY-FW01` `SIEM` NIC(`10.20.40.1`) → VMnet0 브리지(유선 NIC 수동 지정) | `10.20.40.201` |
 | 노트북 B (관제, 16GB) | `SKY-SIEM01` (4 vCPU / 8GiB / 80GB) | NIC2 `10.20.40.10` → VMnet0 브리지 | `10.20.40.202` |
-| 맥미니 (AI 분석, 32GB) | `SKY-AI01` — VM이 아니라 호스트 자체(D-57). 노트북 C는 AI 노드에서 제외 | 관제망 L2 스위치 연결, 방식 `<미정>` | 해당 없음 (호스트가 `SKY-AI01`) |
+| 맥미니 (AI 분석, 32GB) | `SKY-AI01` — VM이 아니라 호스트 자체(D-57). 노트북 C는 AI 노드에서 제외 | 노트북 C와 같은 유선 연결로 관제망 L2 스위치에 연결 | 해당 없음 (호스트가 `SKY-AI01`) |
 | L2 스위치 | — | 인터넷 업링크 없음. A·B·C 유선 직결 (WAN 비운 공유기 LAN 포트 대체 가능) | — |
 
 - 각 노트북의 Wi-Fi는 인터넷·WireGuard 외곽 연결용으로만 쓴다. 유선 NIC와 Wi-Fi 사이의 인터넷 연결 공유·브리지는 끈다.
@@ -233,6 +233,6 @@ flowchart LR
 | `SKY-PC01` | 도메인 계층(DC) 추적 | `w32tm /query /status` |
 | `SKY-DB01`, `SKY-API01` | UTC + chrony `server 10.20.30.1`, MySQL `default-time-zone='+00:00'` | `chronyc tracking`, `SELECT @@global.time_zone, NOW();` |
 | `SKY-SIEM01` | UTC + chrony `server 10.20.40.1`, 대시보드 `dateFormat:tz=UTC` | `chronyc tracking` |
-| `SKY-AI01` (맥미니) | UTC. 동기화 방식 `<미정>` | `<미정>` |
+| `SKY-AI01` (맥미니) | 별도 동기화 설정을 정하지 않음(사용자 확정 2026-12-17) | — |
 
 공격 직전 전 자산의 오프셋(`< 1s`)을 `03-dfir/master-timeline-ioc.md`의 시각 기준 표에 기록한다.
