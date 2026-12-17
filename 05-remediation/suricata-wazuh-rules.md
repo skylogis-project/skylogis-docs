@@ -241,6 +241,6 @@ alert dns $HOME_NET any -> any 53 (msg:"SKYLOGIS long DNS label (possible tunnel
 | `9000201` | 업무 앱의 비표준 포트 | 허용 포트 목록 확정 |
 | 기본 `92213` | PowerShell 실행정책 확인 임시 파일 `…\AppData\Local\Temp\__PSScriptPolicyTest_<8>.<3>.ps1` 생성(Sysmon 11, level 15). 기준선 level 15 57건 전부 | 5단계에 level 0 자식 억제 룰 적용: `image`가 `powershell(_ise).exe`이고 파일명이 정확한 형식일 때만. Temp `.ps1` 전체 억제 금지(2단계 드롭 은폐). 공격 기간에는 적용하지 않음(D-53 ⑥), 5.5 재수행으로 공격 경보 유지 확인 |
 
-공격 기간 오탐은 `SKY-AI01` 트리아지 라벨로만 구분하고, AI가 낸 억제 룰 초안은 이 표에 추가한 뒤 5단계에 적용한다(D-53, `04-ai/ai-anomaly-timeline-module.md` §4.1).
+공격 기간 오탐은 `SKY-AI01` 트리아지 라벨로만 구분하고, AI가 낸 억제 룰 초안은 이 표에 추가한 뒤 5단계에 적용한다(D-53, 이전 구조 기록 `git show 5a8e068:04-ai/ai-anomaly-timeline-module.md` §4.1).
 
 오탐·미탐 결과는 `verification-off-vs-on.md` §3 대조표에 기록한다.

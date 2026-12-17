@@ -91,7 +91,7 @@ ON 회차는 원복(증거 스냅샷 완료 후) → 조치 적용 → 정상 �
 | 업무 PC PC-01~PC-07 | `01-infra/onprem-workstation-sky-pc01.md` §6 |
 | 서버 SRV-01~SRV-11 | `01-infra/onprem-servers-dc-db-api.md` §4 |
 | 관제 SOC-01~SOC-07 | `01-infra/onprem-wazuh-siem.md` §7 |
-| AI AI-01~AI-04 | `04-ai/ai-anomaly-timeline-module.md` §6 |
+| AI AI-01~AI-04 | 이전 구조 기록 `git show 5a8e068:04-ai/ai-anomaly-timeline-module.md` §12 (구축 검수 AI-01~AI-08) |
 
 ## 6. 캡처·영상 규칙
 

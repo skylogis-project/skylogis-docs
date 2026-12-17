@@ -139,7 +139,7 @@
 
 ## 6-3. 상시 트리아지 배포 실측 (2026-12-07~08 KST, D-53)
 
-설계와 미결 사항은 [`ai-anomaly-timeline-module.md`](ai-anomaly-timeline-module.md) §4.1.1. 시각은 UTC.
+설계와 미결 사항은 이전 구조 기록 `git show 5a8e068:04-ai/ai-anomaly-timeline-module.md` §4.1.1. 시각은 UTC.
 
 | 항목 | 확인 내용 |
 |---|---|

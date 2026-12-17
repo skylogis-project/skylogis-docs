@@ -282,7 +282,7 @@ flowchart TB
 | 12/08 방화벽·IDS 로그 | §3.1 연동 후 트리아지 DB에 `filterlog`·Suricata 행이 적재되고, `network_after`가 호스트 IP 기준으로 두 출처 행을 함께 반환함을 시험했다(`04-ai/ai-anomaly-timeline-module.md`, 결정 배경 D-55). Suricata 경보는 ET Open 범주 활성화 후 시험 요청으로 전 구간 확인 |
 | 주의 | AI 판정 대상은 경보(level 3 이상)다. 경보가 안 되는 이벤트는 `archives.json`에서 판정 근거로만 조회한다. 판정 대상으로 올려야 하면 §5.4처럼 가시화 룰을 추가한다 |
 
-`archives.json` 선행 확인 (D-53). `2026-12-07T10:43Z` `logall_json yes` 적용·확인 완료, 크기·출처 실측은 `04-ai/local-llm-build-log.md` §6-3과 `04-ai/ai-anomaly-timeline-module.md` §4.1.1 미결 7:
+`archives.json` 선행 확인 (D-53). `2026-12-07T10:43Z` `logall_json yes` 적용·확인 완료, 크기·출처 실측은 `04-ai/local-llm-build-log.md` §6-3과 이전 구조 기록 `git show 5a8e068:04-ai/ai-anomaly-timeline-module.md` §4.1.1 미결 7:
 
 ```bash
 sudo grep -n logall_json /var/ossec/etc/ossec.conf                  # yes 인지
