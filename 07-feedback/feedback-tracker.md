@@ -12,7 +12,7 @@
 | 2차 | 강사 | [`feedback-02-instructor.md`](feedback-02-instructor.md) | 2026-12-03 |
 | 3차 | 멘토 | [`feedback-03-mentor.md`](feedback-03-mentor.md) | 2026-12-03 |
 | 4차 | 멘토 | [`feedback-04-mentor.md`](feedback-04-mentor.md) | 2026-12-15 (녹음 파일 날짜 기준) |
-| 5차 | 강사 | *(전사 중, 정리 예정)* | 2026-12-15 (녹음 파일 날짜 기준) |
+| 5차 | 강사 | [`feedback-05-instructor.md`](feedback-05-instructor.md) | 2026-12-15 (녹음 파일 날짜 기준) |
 | 6차 | 멘토 | [`feedback-06-mentor.md`](feedback-06-mentor.md) | 2026-12-18 (녹음 파일 날짜 기준) |
 
 ## 1차 — 멘토
