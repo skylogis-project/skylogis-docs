@@ -1,6 +1,6 @@
 # 5단계 킬체인 개요
 
-> **담당:** R-ATK · **코드:** [`skylogis-killchain`](https://github.com/skylogis-project/skylogis-killchain) · **근거:** `../00-ssot/project-plan.md` §3 · **상태:** 설계 확정, 미정사항 전부 종결 (기준일 2026-12-07)
+> **담당:** R-ATK · **코드:** [`skylogis-killchain`](https://github.com/skylogis-project/skylogis-killchain) · **근거:** `../00-ssot/project-plan.md` §3 · **상태:** 설계 확정, 미정사항 전부 종결. 1~5단계 2026-12-10 실행(WBS 3.1~3.5 ✅, 기록·캡처 3.6 ⏳, §5.1) (기준일 2026-12-20)
 > 실제 악성코드 대신 에뮬레이션(Atomic Red Team 등)과 무해한 모사 파일로 재현한다. 공격은 **룰 OFF** 상태에서 수행하고, 분석 후 **룰 ON**에서 같은 공격을 다시 수행해 검증한다(`05-remediation/verification-off-vs-on.md`).
 
 ## 1. 전체 흐름
@@ -94,3 +94,15 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | A1-01 | | | | | | |
 | … | | | | | | | |
+
+### 5.1 2026-12-10 실행 기록 (룰 OFF)
+
+1~5단계를 2026-12-10에 실행했다(WBS 3.1~3.5 ✅). 전체 실행 구간은 `2026-12-10T09:02Z`~`2026-12-10T09:50Z`(KST 18:02~18:50)이고, ALB 기록 시각은 `2026-12-10T09:04:31Z`(KST 18:04:31)다. 증거는 로컬 증거 보관소에 있다. 단계별 시작·종료 시각은 이 레포에 기록이 없어 "미확인"으로 두며, 행위별 UTC와 캡처는 위 표에 채운다(WBS 3.6 ⏳).
+
+| 단계 | 문서 | 실행일 | 단계별 구간 UTC | 남는 흔적 (각 단계 문서의 설계 기준, 실제 관측 여부는 분석에서 확인) | WBS |
+| --- | --- | --- | --- | --- | --- |
+| 1 | [`stage1-log4shell-db.md`](stage1-log4shell-db.md#4-남는-증거) | 2026-12-10 | 미확인 | 웹 EC2 Nginx JSON·`app.log`·auditd, ALB·VPC Flow·Route 53(S3), Suricata `DC` EVE, `SKY-DB01` `general.log` | 3.1 ✅ |
+| 2 | [`stage2-phishing-winrar.md`](stage2-phishing-winrar.md#5-남는-증거) | 2026-12-10 | 미확인 | `SKY-DC01` hMailServer 로그, `SKY-PC01` 메일 원문·MOTW·Sysmon 1/3/11/15/22·4104/4688·Prefetch·Amcache·`$MFT`·메모리, Suricata `WORK` EVE·`filterlog` | 3.2 ✅ |
+| 3 | [`stage3-ad-lateral.md`](stage3-ad-lateral.md#4-남는-증거) | 2026-12-10 | 미확인 | `SKY-DC01` Security 4662·4769·4624 Type 3·4776·4672, `SKY-PC01` Sysmon 1/10/11·Prefetch·Amcache·메모리, Suricata `WORK` | 3.3 ✅ |
+| 4 | [`stage4-wateringhole-supply.md`](stage4-wateringhole-supply.md#5-남는-증거) | 2026-12-10 | 미확인 | 웹 EC2 FIM·auditd·파일시스템·Nginx JSON, ALB(S3), 결산 파일 위치 4663·Sysmon 11·해시, DB `portal_downloads.sha256` | 3.4 ✅ |
+| 5 | [`stage5-exfil-skylock.md`](stage5-exfil-skylock.md#4-남는-증거) | 2026-12-10 | 미확인 | `SKY-DB01` `general.log`, 출발 호스트 셸 기록·auditd·Sysmon, Suricata EVE·`filterlog`, `SKY-PC01` Sysmon 11(`.SKYLOCK`)·`$MFT`, Security 1102·System 104, 웹 EC2 auditd, Wazuh `archives.json` | 3.5 ✅ |

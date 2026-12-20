@@ -1,6 +1,6 @@
 # 5단계 — 고객정보 유출 · 랜섬웨어 모사 · 안티포렌식 (③)
 
-> **담당:** R-ATK · **코드:** [`skylogis-killchain/stage5-exfil-skylock/`](https://github.com/skylogis-project/skylogis-killchain/tree/main/stage5-exfil-skylock) (`01-exfil-receiver.py`, `02-exfil-commands.sh`, `skylock.cs`, `05-restore-extensions.ps1`) · **근거:** `project-plan.md` §3 · **상태:** 설계 확정, A5-06/07 생략 결정 (기준일 2026-12-10)
+> **담당:** R-ATK · **코드:** [`skylogis-killchain/stage5-exfil-skylock/`](https://github.com/skylogis-project/skylogis-killchain/tree/main/stage5-exfil-skylock) (`01-exfil-receiver.py`, `02-exfil-commands.sh`, `skylock.cs`, `05-restore-extensions.ps1`) · **근거:** `project-plan.md` §3 · **상태:** 설계 확정, A5-06/07 생략 결정, 2026-12-10 실행(WBS 3.5 ✅, [`killchain-overview.md` §5.1](killchain-overview.md#51-2026-12-10-실행-기록-룰-off)) (기준일 2026-12-20)
 > **ATT&CK:** T1005, T1213, T1560.001, T1048, T1041, T1486(모사), T1070.001, T1070.006
 
 ## 1. 목표와 성공 조건
