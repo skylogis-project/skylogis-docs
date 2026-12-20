@@ -1,6 +1,6 @@
 # skylogis-docs
 
-하늘로지스(Sky Logis) 하이브리드 환경 침해사고 원인 분석 및 대응방안 도출 프로젝트의 **공통 설계 문서** 레포다. 코드 레포(`infra/`, [`attack/`](https://github.com/skylogis-project/skylogis-killchain), `dfir/`, `ai/`, `remediation/`, `deliverables/`)와 1:1로 대응한다. 코드는 하나로 합치지 않고 `skylogis-project` 조직 안에 파트별 레포로 둔다(D-58): [`skylogis-ai`](https://github.com/skylogis-project/skylogis-ai)(AI), [`skylogis-cloud`](https://github.com/skylogis-project/skylogis-cloud)(`infra/cloud/terraform/`·`infra/cloud/bootstrap/`·`infra/cloud/vulnerable/`), [`skylogis-web`](https://github.com/skylogis-project/skylogis-web)(`infra/cloud/portal/`, 배송 포털).
+하늘로지스(Sky Logis) 하이브리드 환경 침해사고 원인 분석 및 대응방안 도출 프로젝트의 **공통 설계 문서** 레포다. 코드 레포(`infra/`, [`attack/`](https://github.com/skylogis-project/skylogis-killchain), `dfir/`, AI는 `skylogis-ai` 레포 `app/`·`board/`·`eval/`, `remediation/`, `deliverables/`)와 1:1로 대응한다. 코드는 하나로 합치지 않고 `skylogis-project` 조직 안에 파트별 레포로 둔다(D-58): [`skylogis-ai`](https://github.com/skylogis-project/skylogis-ai)(AI), [`skylogis-cloud`](https://github.com/skylogis-project/skylogis-cloud)(`infra/cloud/terraform/`·`infra/cloud/bootstrap/`·`infra/cloud/vulnerable/`), [`skylogis-web`](https://github.com/skylogis-project/skylogis-web)(`infra/cloud/portal/`, 배송 포털).
 
 - 기간: 2026-12-02 ~ 2026-12-28 (4주) · 팀: 3명
 - 계획 개요: [`00-ssot/project-plan.md`](00-ssot/project-plan.md) (계획서 v2.0에서 출발한 살아 있는 문서, 원문은 커밋 `d4d1f55`)
@@ -18,7 +18,7 @@ flowchart LR
     C1["infra/<br/>피해 환경 구축 · 룰 OFF"]
     C2["attack/<br/>5단계 킬체인"]
     C3["dfir/<br/>초동대응 · 포렌식"]
-    C4["ai/<br/>이상징후 · 타임라인"]
+    C4["skylogis-ai<br/>app/ · board/ · 사건 카드"]
     C5["remediation/<br/>룰 ON · 패치 · 검증"]
     C6["deliverables/<br/>산출물 7종"]
   end
