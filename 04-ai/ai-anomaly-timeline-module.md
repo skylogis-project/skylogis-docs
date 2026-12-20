@@ -1,7 +1,7 @@
 # AI 활용 모듈 — 로컬 LLM 보안분석 설계 개요
 
-> **담당:** R-AI · **코드:** `skylogis-ai` 레포 `app/`·`board/`·`eval/` · **근거:** `../00-ssot/project-plan.md` §5.2 · **상태:** 맥미니 실시간 분석 가동 중(`2026-12-17T05:05:03Z`~). 2026-12-09 재설계 전의 노트북 노드(`SKY-AI01`) 구조는 §6에 요약만 남기고 상세는 Git 이력으로 본다. 이전 모듈(AI-1~3)과 Streamlit 보고서는 맥미니 구조에 없어 이전 구조 기록으로 처리. 맥미니 대체는 D-57로 확정 (기준일 2026-12-17)
-> 원본 "05 로컬 LLM 보안분석 도입 세부계획서 V1.2"를 합친 문서였다. 지금 돌고 있는 구조의 상세는 [`mac-mini-live-analysis.md`](mac-mini-live-analysis.md), 옛 노트북 노드 구축은 [`local-llm-setup-guide.md`](local-llm-setup-guide.md)·[`local-llm-build-log.md`](local-llm-build-log.md)에 있다.
+> **담당:** R-AI · **코드:** `skylogis-ai` 레포 `app/`·`board/`·`eval/` · **근거:** `../00-ssot/project-plan.md` §5.2 · **상태:** AI 서버 실시간 분석 가동 중(`2026-12-17T05:05:03Z`~). 2026-12-09 재설계 전의 노트북 노드(`SKY-AI01`) 구조는 §6에 요약만 남기고 상세는 Git 이력으로 본다. 이전 모듈(AI-1~3)과 Streamlit 보고서는 현행 구조에 없어 이전 구조 기록으로 처리. AI 서버 대체는 D-57로 확정 (기준일 2026-12-17)
+> 원본 "05 로컬 LLM 보안분석 도입 세부계획서 V1.2"를 합친 문서였다. 지금 돌고 있는 구조의 상세는 [`ai-server-live-analysis.md`](ai-server-live-analysis.md), 옛 노트북 노드 구축은 [`local-llm-setup-guide.md`](local-llm-setup-guide.md)·[`local-llm-build-log.md`](local-llm-build-log.md)에 있다.
 > 문서 작성 보조가 아니라 **관제·분석 파이프라인에 직접 결합**한다. 사람이 실행하지 않고 상시 자동으로 돌며, 사람에게는 사건 카드를 올린다. AI 출력은 언제나 **초안**이며 사람이 원본 증거로 확인한 항목만 보고서에 들어간다.
 
 ## 1. 도입 목적과 원칙
@@ -27,11 +27,11 @@ DFIR 원시 로그에는 고객·임직원 개인정보(`shipment_recipients`, `
 
 | 항목 | 내용 |
 | --- | --- |
-| 서버 | 맥미니(M6, 32GB), 로컬 `oMLX`. 모델 `Qwen4-35B-A3B-oQ4e-mtp`, `temperature 0.0` |
-| 입력 | Wazuh `archives.json` 원본 로그를 Vector로 맥미니에 보내 원본 DB에 보관. 분석은 이 DB를 **읽기 전용**으로 읽음 |
+| 서버 | `SKY-AI01`(메모리 32GB), 로컬 `oMLX`. 모델 `Qwen4-35B-A3B-oQ4e-mtp`, `temperature 0.0` |
+| 입력 | Wazuh `archives.json` 원본 로그를 Vector로 AI 서버에 보내 원본 DB에 보관. 분석은 이 DB를 **읽기 전용**으로 읽음 |
 | 처리 | 도착 1분 창 → 정규화 → 균등 분할 → 패킹 → 모델 → 사건 카드 → 한국어 번역·요약 |
 | 출력 | 사건 카드 화면(`:8185`)과 현황판(`:8180`). 보고서 내려받기 기능은 없음(D-57) |
-| 상시 가동 | launchd 서비스 2개(워커, 화면). 상세·운영·검증·한계는 [`mac-mini-live-analysis.md`](mac-mini-live-analysis.md) |
+| 상시 가동 | launchd 서비스 2개(워커, 화면). 상세·운영·검증·한계는 [`ai-server-live-analysis.md`](ai-server-live-analysis.md) |
 
 ## 3. 사람 검증 (ONP-09)
 
@@ -60,7 +60,7 @@ stateDiagram-v2
 | 3 | 원본은 있으나 해석이 불확실 | "추정" 유지, 추가 증거 요청 |
 | 4 | 공격 기록(`02-attack/`)과 최종 대조 (분석 완료 후) | 탐지율 산출 |
 
-카드의 인용이 틀리면 기록용 필드(`invalid_refs`)에 남는다. 맥미니 구조 자료에는 Streamlit 승인·기각 토글에 해당하는 기능이 없으므로 위 판정은 사람이 문서에 기록한다.
+카드의 인용이 틀리면 기록용 필드(`invalid_refs`)에 남는다. 현행 구조 자료에는 Streamlit 승인·기각 토글에 해당하는 기능이 없으므로 위 판정은 사람이 문서에 기록한다.
 
 ## 4. 평가 지표 (발표·보고서용)
 
@@ -74,19 +74,19 @@ stateDiagram-v2
 | 지연 | 도착 후 판정까지의 밀림(분). 평시 기준 3분 |
 | 시간 절감 | 사람 단독 타임라인 작성 대비 소요 시간 (가능 시 측정) |
 
-실측값은 [`mac-mini-live-analysis.md`](mac-mini-live-analysis.md) §7. 기준 일부(공격 단계 기준)는 판단 AI가 실행 전에 적고 결과를 본 뒤 바꾸지 않는다.
+실측값은 [`ai-server-live-analysis.md`](ai-server-live-analysis.md) §7. 기준 일부(공격 단계 기준)는 판단 AI가 실행 전에 적고 결과를 본 뒤 바꾸지 않는다.
 
 ## 5. 보안·운영 규칙
 
 - **원본 보호:** 분석 코드는 원본 DB를 읽기 전용(`PRAGMA query_only=ON`)으로만 연다. 원본을 삭제·수정하거나 거르지 않는다. 로그를 받아 버리거나 지워서 잡음을 줄이지 않는다.
-- **외부 송신 금지:** 분석에 클라우드 AI를 쓰지 않는다. 모델은 맥미니 로컬 `oMLX`뿐이다.
+- **외부 송신 금지:** 분석에 클라우드 AI를 쓰지 않는다. 모델은 AI 서버 로컬 `oMLX`뿐이다.
 - **모델 서버:** 한 번에 요청 하나만 보낸다. `oMLX` 서버는 재시작하지 않고 설정도 바꾸지 않는다.
 - **판정 규칙을 코드에 심지 않는다:** 공격 키워드·시나리오를 코드나 프롬프트에 넣지 않는다. 프롬프트의 환경 정보는 `skylogis-docs` 소유 문서의 사실만 옮긴다.
 - **봉인 데이터:** 공격 정답표와 봉인 데이터(`tc` 등)는 열지 않는다. 판을 고정하기 전에 같은 데이터에 맞춰 프롬프트 문장을 고치지 않는다.
 - **비밀값:** 키·비밀번호·인증서는 저장소와 문서에 넣지 않는다.
 - **Wazuh:** AI는 경보 삭제·억제·Wazuh 룰 적용을 하지 않는다(D-53 ⑤·⑥).
 - 산출물에 실제 공인 IP가 들어가면 보고서 반영 전에 마스킹한다.
-- 프롬프트·코드·모델을 바꾸면 이 문서와 [`mac-mini-live-analysis.md`](mac-mini-live-analysis.md)를 함께 갱신하고, 워커가 읽는 파일 변경은 워커 내림 → 변경 → 올림 순서와 시각을 기록한다.
+- 프롬프트·코드·모델을 바꾸면 이 문서와 [`ai-server-live-analysis.md`](ai-server-live-analysis.md)를 함께 갱신하고, 워커가 읽는 파일 변경은 워커 내림 → 변경 → 올림 순서와 시각을 기록한다.
 
 ## 6. 이전 구조 기록 (2026-12-09 재설계 전, 노트북 노드 `SKY-AI01`)
 
@@ -98,15 +98,15 @@ git show 5a8e068:04-ai/ai-anomaly-timeline-module.md
 
 | 이전 구성 | 요약 | 현행 |
 | --- | --- | --- |
-| 장비 | 노트북 C(ASUS TUF A14, RTX 4050 6GB)에 Ubuntu 24.04 직접 설치, `10.20.40.20`. D-14·D-31 | 분석은 맥미니로 이동. `SKY-AI01` 이름과 `10.20.40.20`은 맥미니가 이어받고 노트북 C는 AI 노드에서 제외(D-57) |
-| 추론 | Ollama `127.0.0.1:11434`, 모델 `gemma4`·`exaone`·`qwen3`·`fsec` 프로필 | 맥미니 `oMLX` + Qwen4 |
+| 장비 | 노트북 C(ASUS TUF A14, RTX 4050 6GB)에 Ubuntu 24.04 직접 설치, `10.20.40.20`. D-14·D-31 | 분석은 새 AI 서버로 이동. `SKY-AI01` 이름과 `10.20.40.20`은 새 AI 서버가 이어받고 노트북 C는 AI 노드에서 제외(D-57) |
+| 추론 | Ollama `127.0.0.1:11434`, 모델 `gemma4`·`exaone`·`qwen3`·`fsec` 프로필 | 로컬 `oMLX` + Qwen4 |
 | 입력 | Wazuh `alerts.json`(판정 대상) + `archives.json`(맥락), SSH 증분 수집(`alertfetch`, D-44) | `archives.json` 원본을 Vector로 보내 원본 DB에 보관, Wazuh 룰 정보는 입력에서 뺌 |
 | 상시 트리아지(AI-0, D-53) | 패턴 묶기 → 캐시 → 증거 묶음 → LLM 판정(정상·의심·판단 불가) → Guard → 트리아지 큐 | 사건 카드 방식으로 대체 |
-| AI-1 | 클라우드·온프레미스 2-레인 상관분석, ATT&CK 매핑 | 맥미니 구조에 없음 — 이전 구조 기록(D-57) |
-| AI-2 | 사고 타임테이블, 경영진 5줄 요약, ISMS-P 대조표 | 맥미니 구조에 없음 — 이전 구조 기록(D-57) |
-| AI-3 | 난독화 스크립트·피싱 압축 정적 해설 | 맥미니 구조에 없음 — 이전 구조 기록(D-57) |
+| AI-1 | 클라우드·온프레미스 2-레인 상관분석, ATT&CK 매핑 | 현행 구조에 없음 — 이전 구조 기록(D-57) |
+| AI-2 | 사고 타임테이블, 경영진 5줄 요약, ISMS-P 대조표 | 현행 구조에 없음 — 이전 구조 기록(D-57) |
+| AI-3 | 난독화 스크립트·피싱 압축 정적 해설 | 현행 구조에 없음 — 이전 구조 기록(D-57) |
 | 화면 | Streamlit `127.0.0.1:8501`, 트리아지 큐·3탭, 보고서 MD·HTML 추출(D-50) | 사건 카드 화면 `:8185` + 현황판 `:8180`. 보고서 내려받기는 없음(D-57) |
-| 검수 | AI-01~AI-08 (노트북 노드 기준, 2026-12-05~08 기록) | 맥미니에 적용 안 됨. 필요 여부는 미확정 |
+| 검수 | AI-01~AI-08 (노트북 노드 기준, 2026-12-05~08 기록) | 현행 AI 서버에 적용 안 됨. 필요 여부는 미확정 |
 
 - 이전 구조의 구축 절차와 실측은 [`local-llm-setup-guide.md`](local-llm-setup-guide.md)·[`local-llm-build-log.md`](local-llm-build-log.md)에 기록으로 남아 있다.
-- 일정 문서 `../00-ssot/wbs-schedule.md` WBS 2.11·4.5는 이전 구조 기준이다. 맥미니 전환은 `decision-log.md` D-57(사용자 확정 2026-12-17)이 D-14·D-31·D-53을 대체한다. 남은 확인 항목은 [`mac-mini-live-analysis.md`](mac-mini-live-analysis.md) §9.
+- 일정 문서 `../00-ssot/wbs-schedule.md` WBS 2.11·4.5는 이전 구조 기준이다. AI 서버 전환은 `decision-log.md` D-57(사용자 확정 2026-12-17)이 D-14·D-31·D-53을 대체한다. 남은 확인 항목은 [`ai-server-live-analysis.md`](ai-server-live-analysis.md) §9.

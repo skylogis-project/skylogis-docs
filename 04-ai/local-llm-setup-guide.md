@@ -1,8 +1,8 @@
 # 로컬 LLM 노드(SKY-AI01) 구축 가이드 — FA401UU-RG032
 
-> **담당:** R-AI · **코드:** `skylogis-ai-legacy` 레포 `ai/`(노트북 노드 배포 스크립트, 장비 작업 폴더 `~/skylogis-ai/`) · **근거:** [`ai-anomaly-timeline-module.md`](ai-anomaly-timeline-module.md) · **상태:** 이전 구조(노트북 C `SKY-AI01`, Ollama) 구축 기록. 원본 "06 로컬 LLM 환경 구축 가이드라인 V1.0"에 실측 보정을 반영한 실행 문서이며 본문은 2026-12-07 기준 그대로다. 2026-12-09 재설계 뒤 분석은 맥미니로 옮겨져 **현행 분석 경로가 아니다**(현행은 [`mac-mini-live-analysis.md`](mac-mini-live-analysis.md)). 노트북 C는 AI 노드에서 제외되었다(D-57, 사용자 확정 2026-12-17)
+> **담당:** R-AI · **코드:** `skylogis-ai-legacy` 레포 `ai/`(노트북 노드 배포 스크립트, 장비 작업 폴더 `~/skylogis-ai/`) · **근거:** [`ai-anomaly-timeline-module.md`](ai-anomaly-timeline-module.md) · **상태:** 이전 구조(노트북 C `SKY-AI01`, Ollama) 구축 기록. 원본 "06 로컬 LLM 환경 구축 가이드라인 V1.0"에 실측 보정을 반영한 실행 문서이며 본문은 2026-12-07 기준 그대로다. 2026-12-09 재설계 뒤 분석은 새 AI 서버(로컬 `oMLX`)로 옮겨져 **현행 분석 경로가 아니다**(현행은 [`ai-server-live-analysis.md`](ai-server-live-analysis.md)). 노트북 C는 AI 노드에서 제외되었다(D-57, 사용자 확정 2026-12-17)
 >
-> **이 문서를 읽는 법:** STEP 1~3(OS·BIOS·드라이버·디스크)과 STEP 6(관제망 전환)은 노트북 노드 재구축 때만 쓴다. STEP 4~5의 Ollama 모델·DuckDB·Streamlit 구성과 아래 실측 보정 5번의 입력 설명(`alerts.json`·`archives.json`)은 이전 구조(D-53) 기준이라 맥미니 구조에 적용되지 않는다.
+> **이 문서를 읽는 법:** STEP 1~3(OS·BIOS·드라이버·디스크)과 STEP 6(관제망 전환)은 노트북 노드 재구축 때만 쓴다. STEP 4~5의 Ollama 모델·DuckDB·Streamlit 구성과 아래 실측 보정 5번의 입력 설명(`alerts.json`·`archives.json`)은 이전 구조(D-53) 기준이라 현행 구조에 적용되지 않는다.
 >
 > **실측 보정 요약** — [`local-llm-build-log.md`](local-llm-build-log.md)에서 확인된 차이를 아래 본문에 `(실측 보정)`으로 표시했다.
 > 1. BIOS UMA 선택지가 1·2·3·4GB뿐이면 최솟값 `1G`를 고른다.

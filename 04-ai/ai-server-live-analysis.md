@@ -1,11 +1,11 @@
-# 맥미니 실시간 분석 — 현행 구조
+# AI 서버 실시간 분석 — 현행 구조
 
-> **담당:** R-AI · **코드:** `skylogis-ai` 레포 `app/`(맥미니 `~/skylogis-ai-v2/`에 그대로 올라감)·`board/`·`eval/` · **근거:** `../00-ssot/project-plan.md` §5.2·§8, `skylogis-ai/README.md`·`AGENTS.md`·`docs/validated-build.md`, 구현 기록 `handoff_judge/from_impl/`(로컬 전용, git 제외)의 `128a`·`129a`·`129b`·`132`·`133_result.md`와 `to_impl/200_current_plan.md` · **상태:** 실시간 분석 가동 중(`2026-12-17T05:05:03Z`~, `133_result.md`). 판 고정 최종 확인과 일부 후속 작업은 대기 (기준일 2026-12-17)
+> **담당:** R-AI · **코드:** `skylogis-ai` 레포 `app/`(AI 서버 `~/skylogis-ai-v2/`에 그대로 올라감)·`board/`·`eval/` · **근거:** `../00-ssot/project-plan.md` §5.2·§8, `skylogis-ai/README.md`·`AGENTS.md`·`docs/validated-build.md`, 구현 기록 `handoff_judge/from_impl/`(로컬 전용, git 제외)의 `128a`·`129a`·`129b`·`132`·`133_result.md`와 `to_impl/200_current_plan.md` · **상태:** 실시간 분석 가동 중(`2026-12-17T05:05:03Z`~, `133_result.md`). 판 고정 최종 확인과 일부 후속 작업은 대기 (기준일 2026-12-17)
 > 설계 개요와 원칙은 [`ai-anomaly-timeline-module.md`](ai-anomaly-timeline-module.md), 옛 노트북 노드(`SKY-AI01`) 구축은 [`local-llm-setup-guide.md`](local-llm-setup-guide.md)·[`local-llm-build-log.md`](local-llm-build-log.md)에 있다. 이 문서는 **지금 돌고 있는 구조**만 다룬다.
 
 ## 1. 한 줄 요약
 
-Wazuh SIEM이 모은 원본 로그(`archives.json`)를 규칙 없이 로컬 AI(Qwen4, 맥미니 `oMLX`)가 직접 읽고, 사람에게는 **사건 카드**만 올린다. Wazuh 룰 판정(위험도·설명)에는 의존하지 않는다. 외부 클라우드 AI는 쓰지 않는다.
+Wazuh SIEM이 모은 원본 로그(`archives.json`)를 규칙 없이 로컬 AI(Qwen4, `SKY-AI01` 로컬 `oMLX`)가 직접 읽고, 사람에게는 **사건 카드**만 올린다. Wazuh 룰 판정(위험도·설명)에는 의존하지 않는다. 외부 클라우드 AI는 쓰지 않는다.
 
 ## 2. 네 가지 원칙
 
@@ -23,7 +23,7 @@ Wazuh SIEM이 모은 원본 로그(`archives.json`)를 규칙 없이 로컬 AI(Q
 ```mermaid
 flowchart LR
   W["Wazuh SIEM<br/>archives.json"] --> V["Vector"]
-  V -->|"맥미니 :8080/ingest"| RAW[("원본 DB<br/>읽기 전용")]
+  V -->|"SKY-AI01 :8080/ingest"| RAW[("원본 DB<br/>읽기 전용")]
   RAW --> WK["worker.py<br/>도착 1분 창"]
   WK --> S1["step1.py<br/>정규화"]
   S1 --> SP["균등 분할"]
@@ -38,7 +38,7 @@ flowchart LR
 
 | 구성 요소 | 파일·위치 | 하는 일 |
 | --- | --- | --- |
-| 수집 | Wazuh → Vector → 맥미니 `:8080/ingest` | 원본 로그를 맥미니의 원본 DB(`raw_logs`)에 영구 저장한다. 이 수집 서버는 기존 운영 코드이고 새 분석이 바꾸지 않는다 |
+| 수집 | Wazuh → Vector → `SKY-AI01` `:8080/ingest` | 원본 로그를 AI 서버의 원본 DB(`raw_logs`)에 영구 저장한다. 이 수집 서버는 기존 운영 코드이고 새 분석이 바꾸지 않는다 |
 | 워커 | `app/worker.py` | 원본 DB를 **읽기 전용**(`PRAGMA query_only=ON`)으로 읽어 도착 1분 단위 창을 만들고 아래 단계를 돌린다. 쓰기는 상태 DB로만 간다 |
 | 정규화 | `app/step1.py` | 무손실 정규화. 명세·검사는 `eval/step1/` |
 | 분할·패킹 | `app/lossless_encoder_v2.py` | 창을 조각으로 균등 분할하고 표 형태로 압축한다 |
@@ -61,7 +61,7 @@ flowchart LR
 | 프롬프트 | `prompt_v6_input_only_env6.txt` | 설정값 |
 | 모델 | `Qwen4-35B-A3B-oQ4e-mtp` | 설정값 |
 | 샘플링 | `temperature 0.0`, `enable_thinking: False`, `response_format: json_object`, `seed 0`(효과는 입증되지 않음), `stop: ["\"overall_summary\""]` | 설정값 |
-| 장비 | 맥미니(M6, 32GB). 소유자 결정으로 바꾸지 않는다 | 소유자 결정(2026-12-17) |
+| 장비 | AI 서버(메모리 32GB). 소유자 결정으로 바꾸지 않는다 | 소유자 결정(2026-12-17) |
 
 **고정 조건**
 
@@ -76,7 +76,7 @@ flowchart LR
 - 카드 요약은 창마다 1회, 단계별 번역은 대기 중인 창이 없을 때만 돈다(`200_current_plan.md` 묶음 E).
 - 화면 지연은 실시간으로 계산하고(139), 수신 공백은 `지금 − 밀린 시간`을 기준으로 판정한다(140). mysql 수신 공백 기준은 60분이다(142).
 - "AI가 읽은 기록" 칸과 `/api/windows`, `/api/windows/<id>/logs`가 있다(141).
-- 화면은 맥미니 주소의 `:8185`에만 바인딩한다. `localhost`로는 열리지 않는다.
+- 화면은 AI 서버 주소의 `:8185`에만 바인딩한다. `localhost`로는 열리지 않는다.
 
 ## 6. 운영
 
@@ -85,16 +85,16 @@ flowchart LR
 | 가동 시작 | `2026-12-17T05:05:03Z`. 시작 시점 원본 DB의 마지막 행 다음부터 처리 |
 | 상태 DB | `~/skylogis-ai-v2/live/state.db`(새로 만듦) |
 | 서비스 | launchd `com.skylogis.livev2.worker`, `com.skylogis.livev2.ui`. 죽으면 30초 뒤 다시 뜬다(KeepAlive) |
-| 등록 위치 | 사용자 LaunchAgents. 맥미니를 다시 켜면 해당 계정이 로그인할 때 뜬다. 자동 로그인 설정은 없고, 설정은 소유자 몫이다 |
+| 등록 위치 | 사용자 LaunchAgents. AI 서버를 다시 켜면 해당 계정이 로그인할 때 뜬다. 자동 로그인 설정은 없고, 설정은 소유자 몫이다 |
 | 이어 달리기 | 껐다 켜도 상태 DB의 커서에서 이어 처리한다(누락 0·중복 0 확인, `200_current_plan.md`) |
 | 보관 | `call_log`·`window_snapshot` 7일 |
 
 **코드를 올리는 순서** (워커가 읽는 파일: `app/`의 코드·프롬프트·`env_config.json`)
 
 1. 워커를 내린다: `launchctl bootout gui/501/com.skylogis.livev2.worker`
-2. 바꾼 파일을 맥미니의 같은 경로로 올린다(`scp`)
+2. 바꾼 파일을 AI 서버의 같은 경로로 올린다(`scp`)
 3. 워커를 올린다: `launchctl bootstrap gui/501 ~/Library/LaunchAgents/com.skylogis.livev2.worker.plist`
-4. 내린 시각과 올린 시각을 기록하고, `md5`로 노트북 `app/`과 맥미니 파일이 같은지 확인한다
+4. 내린 시각과 올린 시각을 기록하고, `md5`로 노트북 `app/`과 AI 서버 파일이 같은지 확인한다
 
 `app/ui/index.html`만 바꿀 때는 UI 서버(`com.skylogis.livev2.ui`)만 같은 방법으로 다시 시작한다. 모델을 부르는 시험은 워커를 내린 뒤에만 한다. `worker.py` 등은 CRLF를 유지한다.
 
@@ -125,7 +125,7 @@ flowchart LR
 | 평소 활동이 딸려 옴 | 카드가 인용한 정답 표 밖 이벤트 865건 중 평소 활동으로 보이는 것이 132건(침해된 PC 사용자의 웹 조회). 약점으로 기록하고 고치지 않았다 |
 | 1·2회차 차이 | r4 전체를 두 번 돌린 결과가 달랐고 원인을 가리지 못했다 |
 | 폭주 구간 | 2026-12-17 08:19 폭주(11,013행)를 `10:21:25Z`에 다 읽었고, 밀린 것을 따라잡는 중이었다. 알려진 한계로 두고 건너뛰지 않는다(142). 묶음 F 확장은 넣지 않는다 |
-| 재시작 | 사용자 LaunchAgents라서 맥미니를 다시 켠 뒤 해당 계정이 로그인해야 뜬다(§6) |
+| 재시작 | 사용자 LaunchAgents라서 AI 서버를 다시 켠 뒤 해당 계정이 로그인해야 뜬다(§6) |
 
 ## 9. 미확정·확인 대기
 
@@ -136,7 +136,7 @@ AI는 아래 값을 채우거나 정하지 않았다. 사람이 결정하거나 
 | 1 | SSOT 반영 | 사용자 확정(2026-12-17)으로 `decision-log.md` D-57, `hosts-and-network.md`(노드 표·F-17·구성도), `project-plan.md` §5.2·§8, `wbs-schedule.md` 2.10, `accounts-registry.md`에 반영했다. 호스트명 `SKY-AI01`·`10.20.40.20`은 기존과 같다. 연결 방식(노트북 C와 같은 유선), 시간 동기화(따로 정하지 않음), OS 계정(`gu`)은 사용자 확정(2026-12-17)으로 반영했다. 호스트 방화벽은 아직 설정하지 않았고 설정할 때는 SIEM(`10.20.40.10`)만 허용한다(사용자 확정 2026-12-17). 확인 불가 항목: F-10(SSH 수집)과 `alertfetch` 키는 현재 사용 여부를 확인할 수 없다(사용자 2026-12-17) |
 | 2 | 접속 주소 | 관제망 IP는 노트북 C 때의 `10.20.40.20` 그대로다. 구현 기록에 나오는 다른 접속 주소(Tailscale 대역)는 사용자 확인(2026-12-17)에 따라 환경 세팅용 임시 경로이며, 추후 삭제하고 Wi-Fi 연결을 끊을 예정이다. 폐기값(`AGENTS.md` §3)이라 이 문서와 SSOT에는 적지 않았다. 제거가 끝나면 이 항목을 닫는다 |
 | 3 | `project-plan.md` §5.2 | 사용자 확정(2026-12-17)으로 §5.2를 §3의 창 단위 구조 기준으로 고쳤다(D-57). 이전의 4단계 파이프라인안은 대체됨 |
-| 4 | 이전 모듈의 현행 여부 | AI-1~3(2-레인 상관, 타임테이블·ISMS-P, 난독화 해설)과 Streamlit 보고서 추출은 맥미니 자료에 없다. 사용자 확정(2026-12-17): 맥미니 구조에는 사건 카드만 있고 이 모듈들은 없으므로 이전 구조 기록으로 처리한다(D-57) |
+| 4 | 이전 모듈의 현행 여부 | AI-1~3(2-레인 상관, 타임테이블·ISMS-P, 난독화 해설)과 Streamlit 보고서 추출은 현행 AI 서버 자료에 없다. 사용자 확정(2026-12-17): 현행 구조에는 사건 카드만 있고 이 모듈들은 없으므로 이전 구조 기록으로 처리한다(D-57) |
 | 5 | 판 고정 | 최종 확인(r4 전체 + n12 + 실시간 구간)은 보류 중이고 판단 AI가 지시하면 한다 |
 | 6 | 이름·주소 정리 | 버전이 붙은 이름 바꾸기, 공인 IP 자리 표시 바꾸기, G 보류가 판단 대기다(`skylogis-ai/HANDOFF.md`) |
 | 7 | 노트북 C | 사용자 확정(2026-12-17, D-57)으로 AI 노드에서 제외했다. 노트북 C의 이후 용도는 이 문서가 다루지 않는다 |
@@ -145,12 +145,12 @@ AI는 아래 값을 채우거나 정하지 않았다. 사람이 결정하거나 
 
 | 폴더 | 내용 |
 | --- | --- |
-| `app/` | 맥미니 `~/skylogis-ai-v2/`에 그대로 올라가는 코드·프롬프트·UI·`launchd/`·단위 시험 |
+| `app/` | AI 서버 `~/skylogis-ai-v2/`에 그대로 올라가는 코드·프롬프트·UI·`launchd/`·단위 시험 |
 | `board/` | 현황판 원본(`~/skylogis-dashboard/`) |
 | `eval/` | 채점 `score_r4.py`, 정답표 `truth/`, 재생 원본 만들기, 대표 창 시험 `bench12/`, 정규화 명세·검사 `step1/`, 봉인 데이터 준비 `sealed/` |
 | `docs/` | 환경 정보와 줄별 출처, 봉인 데이터로 확인한 판(`validated-build.md`), 옮긴 기록(`MOVED.md`) |
 | `data/`, `handoff_judge/` | git 제외. 데이터와 구현 기록 |
 
 - 옛 문서·측정·도구는 `skylogis-ai-legacy` 레포의 `archive/`와 `ai-redesign-1209/`에 있다.
-- 단위 시험: `cd app && python test_live_v2.py`(모델을 부르지 않는다). 개수는 노트북 쪽이 16개이고 맥미니 쪽은 다음 워커 내림 때 맞춘다(`skylogis-ai/HANDOFF.md`).
+- 단위 시험: `cd app && python test_live_v2.py`(모델을 부르지 않는다). 개수는 노트북 쪽이 16개이고 AI 서버 쪽은 다음 워커 내림 때 맞춘다(`skylogis-ai/HANDOFF.md`).
 - 로그 원본·DB·실행 결과·원문 로그가 보이는 캡처는 `data/`에만 두고 git에 올리지 않는다. 키·비밀번호·인증서는 저장소에 넣지 않는다.

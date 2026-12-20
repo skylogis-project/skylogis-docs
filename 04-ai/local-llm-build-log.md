@@ -1,6 +1,6 @@
 # 로컬 LLM 노드(SKY-AI01) 구축 실측 기록
 
-> **담당:** R-AI · **코드:** `skylogis-ai-legacy` 레포 `ai/`(노트북 노드, 장비 작업 폴더 `~/skylogis-ai/`) · **근거:** [`local-llm-setup-guide.md`](local-llm-setup-guide.md) · **상태:** 이전 구조(노트북 C `SKY-AI01`, Ollama) 실측 기록. 원본 "07 로컬 LLM 구축 실측 기록"(기준일 2026-12-04 기록)이며 본문은 기록 그대로 두고, 가이드에는 실측 보정으로 반영했다. §6-3 상시 트리아지 실측(2026-12-07~08)까지가 이 노드의 마지막 기록이다. 2026-12-09 재설계 뒤 분석은 맥미니로 옮겨졌고 그 실측은 [`mac-mini-live-analysis.md`](mac-mini-live-analysis.md) §7에 있다 (현행 구조 확인 기준일 2026-12-17)
+> **담당:** R-AI · **코드:** `skylogis-ai-legacy` 레포 `ai/`(노트북 노드, 장비 작업 폴더 `~/skylogis-ai/`) · **근거:** [`local-llm-setup-guide.md`](local-llm-setup-guide.md) · **상태:** 이전 구조(노트북 C `SKY-AI01`, Ollama) 실측 기록. 원본 "07 로컬 LLM 구축 실측 기록"(기준일 2026-12-04 기록)이며 본문은 기록 그대로 두고, 가이드에는 실측 보정으로 반영했다. §6-3 상시 트리아지 실측(2026-12-07~08)까지가 이 노드의 마지막 기록이다. 2026-12-09 재설계 뒤 분석은 새 AI 서버(로컬 `oMLX`)로 옮겨졌고 그 실측은 [`ai-server-live-analysis.md`](ai-server-live-analysis.md) §7에 있다 (현행 구조 확인 기준일 2026-12-17)
 
 - 기준 문서: [`local-llm-setup-guide.md`](local-llm-setup-guide.md) (원본 06 가이드라인 V1.0)
 - 장비: FA401UU-RG032 (RTX 4050 Laptop 6GB), Ubuntu 24.04 멀티부팅
