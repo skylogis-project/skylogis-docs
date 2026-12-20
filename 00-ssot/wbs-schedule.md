@@ -1,7 +1,7 @@
 # WBS 및 수행 일정 (SSOT)
 
 > 기간: 2026-12-02(수) ~ 2026-12-28(월), 4주·수행 20일. 12/25(금)은 휴일로 본다. 수행 절차는 `project-plan.md` §4의 6단계를 따르며, 공격 시 룰 OFF → 분석 후 룰 ON 재검증 원칙을 지킨다.
-> 상태 기호: ✅ 완료 · 🔄 진행 · ⏳ 대기 · ⚠️ 지연/차단. 현황은 참조 문서로 확인된 범위만 적는다. 2026-12-14에는 R-SIEM·R-DFIR의 수집·분석 준비 현황(2.9·4.1·4.3)을 갱신했으며, 다른 항목과 목표 일정은 기존 기록을 유지한다. 기준일 2026-12-20: 최종 제출일 12/28(M6·6.x·4주차, D-59), 공격 수행 3.1~3.5(12/10 실행), 초동 수집 4.1, AI 항목(R-AI·2.10·2.11·4.5, D-57)을 갱신했다. 사고 분석 4.2~4.7은 완료 전이며 `skylogis-forensic`은 절차·명령어 문서로만 링크한다.
+> 상태 기호: ✅ 완료 · 🔄 진행 · ⏳ 대기 · ⚠️ 지연/차단. 현황은 참조 문서로 확인된 범위만 적는다. 2026-12-14에는 R-SIEM·R-DFIR의 수집·분석 준비 현황(2.9·4.1·4.3)을 갱신했으며, 다른 항목과 목표 일정은 기존 기록을 유지한다. 기준일 2026-12-20: 최종 제출일 12/28(M6·6.x·4주차, D-59), 공격 수행 3.1~3.5(12/10 실행), 초동 수집 4.1, AI 항목(R-AI·2.10·2.11·4.5, D-57)을 갱신했다. 사고 분석은 4.6 ✅(비공개 `skylogis-forensic` `analysis/04-killchain-howto.md` A절 확정 킬체인, 결정 봇 경유 사용자 확정 2026-12-20), 4.2 🔄, 4.3·4.4·4.5·4.7은 완료 전이다.
 
 ## 1. 팀 역할 (R&R)
 
@@ -122,11 +122,11 @@
 | 3.6 | 공격 행위 UTC 기록·OFF 화면 캡처·로그 발생 확인 | R-ATK | 심수용 | 최락영 (Wazuh 수신 확인) | 12/14–12/16 | 각 단계 | `killchain-overview.md` §5, `assets/attack-off/` | ⏳ |
 | **4** | **사고 대응 및 분석** | | | | 12/16–12/21 | | | |
 | 4.1 | 초동대응·증거 수집 (자산 운영자별), 증거 대장 | R-DFIR | 최락영 | 심수용, 구건호 | 12/16–12/17 | 3.5 | [`03-dfir/triage-and-wazuh-logs.md`](../03-dfir/triage-and-wazuh-logs.md) | ✅ (12/11–12/14 초동·추가 수집, 12/15 해시 대조. 수집 실행·산출물·보존 유의사항은 §2.3. 증거 대장은 레포의 `triage-and-wazuh-logs.md` §3 표가 빈 양식이라 마감 여부 확인 필요. 수집·분석 절차 문서는 §2.4(비공개 `skylogis-forensic`)) |
-| 4.2 | Wazuh 로그 상관분석·ATT&CK 매핑 | R-DFIR | 최락영 | 구건호 (공동) | 12/17–12/18 | 4.1 | 동일 | ⏳ |
+| 4.2 | Wazuh 로그 상관분석·ATT&CK 매핑 | R-DFIR | 최락영 | 구건호 (공동) | 12/17–12/18 | 4.1 | 동일 | 🔄 (킬체인 확정에 쓰인 상관 결과는 [forensic `04-killchain-howto.md` A절](https://github.com/skylogis-project/skylogis-forensic/blob/824706824849ee53e89225f130279709e6cb89ec/analysis/04-killchain-howto.md#a-확정-킬체인-분석-결과)(비공개, 커밋 `8247068`). 상관분석 결과 문서는 미작성. 2026-12-20 사용자 확정) |
 | 4.3 | 메모리(Vol3)·디스크(EZ Tools)·피싱 압축 분석 | R-DFIR | 최락영 | — | 12/17–12/18 | 4.1 | `memory-vol3-and-disk-eztools.md` | ⏳ (입력 자료 확보: Windows raw·Linux LiME 메모리, EVTX·NTFS·레지스트리·사용자 파일 및 별도 디스크 사본. 분석 결과는 로컬 증거 보관소에 있고 분석 완료 판정 전. 분석 절차·명령어는 `03-dfir/triage-and-wazuh-logs.md` §2.4(비공개 `skylogis-forensic`), 2026-12-20 확인) |
 | 4.4 | 웹 EC2 디스크·워터링홀 무결성 / 결산 파일 오염 | R-DFIR | 구건호 | 심수용 (결산 파일) | 12/17–12/18 | 4.1 | `integrity-wateringhole.md` | ⏳ |
 | 4.5 | AI 서버 사건 카드 근거 검증(ONP-09) | R-AI | 구건호 | 최락영 | 12/17–12/18 | 4.2 | `04-ai/ai-server-live-analysis.md` | ⏳ (현행 AI 출력은 사건 카드뿐이며 AI-1~3 초안은 현행 구조에 없음(D-57). 사건 카드를 원본 증거로 확인하는 검증(ONP-09) 기록은 아직 없음) |
-| 4.6 | 마스터 타임라인·IOC·근본 원인 확정 | R-DFIR | 최락영 | 구건호 | 12/18–12/21 | 4.2–4.5 | `master-timeline-ioc.md` | ⏳ (`master-timeline-ioc.md`는 미작성(자리표시자), 2026-12-20 확인) |
+| 4.6 | 마스터 타임라인·IOC·근본 원인 확정 | R-DFIR | 최락영 | 구건호 | 12/18–12/21 | 4.2–4.5 | `master-timeline-ioc.md` | ✅ (근거: [forensic `04-killchain-howto.md` A절](https://github.com/skylogis-project/skylogis-forensic/blob/824706824849ee53e89225f130279709e6cb89ec/analysis/04-killchain-howto.md#a-확정-킬체인-분석-결과)(비공개, 커밋 `8247068`, 2026-12-12), 결정 봇 경유 사용자 확정 2026-12-20. 타임라인·IOC를 [`master-timeline-ioc.md`](../03-dfir/master-timeline-ioc.md) §3·§4에 반영. 근거 증거 ID·해시·근본 원인 확정은 A절에 없어 미확인) |
 | 4.7 | 분석 보고서 초안 | R-ISMS | 심수용 | 전원 | 12/18–12/21 | 4.6 | 산출물 5 | ⏳ (보고서 목차·증거 매핑(절차 문서)은 비공개 [`skylogis-forensic` `docs/04-report-outline.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/docs/04-report-outline.md), 2026-12-20 확인) |
 | **5** | **재발방지 검증 (룰 ON)** | | | | 12/21–12/23 | | | |
 | 5.1 | 원복 (웹 Replace Root Volume / 노트북 A VM 스냅샷 복원) | R-REM | 심수용 | 구건호 | 12/21 | 4.1 | `verification-off-vs-on.md` | ⏳ |
