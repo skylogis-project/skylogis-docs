@@ -1,6 +1,6 @@
 # 관제망 — SKY-SIEM01 (Wazuh SIEM)
 
-> **담당:** R-SIEM · **코드:** `infra/onprem/soc-wazuh/sky-wazuh/` (`ossec.conf`, `agent-install/`) · **상태:** 구축 진행 중 (2026-12-05) · FW·Suricata 로그 수신 연동 완료 (2026-12-08)
+> **담당:** R-SIEM · **코드:** `infra/onprem/soc-wazuh/sky-wazuh/` (`ossec.conf`, `agent-install/`) · **상태:** 구축 진행 중 · FW·Suricata 로그 수신 연동 완료 (2026-12-08) · 2026-12-14 점검: DB `general.log` 중앙 `archives.json` 수신, 가시화 룰 `100090`·`100091` `wazuh-logtest` 매칭, `audit-keys` 프로젝트 키 7개 추가(WBS 2.9, [수행 기록](../03-dfir/triage-and-wazuh-logs.md#23-본-수집-및-분석-준비-진행상황-2026-12-14)) (기준일 2026-12-14)
 > AWS 웹·온프레미스 에이전트·pfSense/Suricata 로그를 한곳에 모으는 유일한 SIEM. 이 문서는 수집·보관·가시화 기준선이며, 팀 탐지 룰(룰 ON)은 `05-remediation/suricata-wazuh-rules.md`에 둔다.
 
 ## 1. 서버 구성
@@ -304,12 +304,14 @@ sudo -u alertfetch head -c 200 /var/ossec/logs/archives/archives.json  # 읽기 
 
 ## 7. 구축 검수
 
-| ID | 시험 | 합격 기준 |
-| --- | --- | --- |
-| SOC-01 | 노트북 B 유선(`10.20.40.202`)에서 `https://10.20.40.10` | 대시보드 로그인, 노트북 B Wi-Fi 기본 경로 유지 |
-| SOC-02 | `agent_control -l` | `000` 매니저 `Active/Local`, `001`~`006` 에이전트 `Active` |
-| SOC-03 | 출처별 식별 가능한 정상 이벤트 1건씩 (웹 배송 조회, PC 로그온 4624, DC 4769, DB 쿼리, API 요청, FW 차단, Suricata 테스트 경보) | 발생지 원본과 `archives.json`·대시보드 사본이 시각·식별자로 1:1 대조 (ONP-04) |
-| SOC-04 | 가시화 룰 | `rule.id:100090`, `audit.key:web_app_exec` 검색 결과 ≥ 1 |
-| SOC-05 | 재부팅 전후 경로·수신 | 정적 경로 유지, 에이전트 재연결 (ONP-05) |
-| SOC-06 | `SKY-AI01`에서 AI 수집 계정으로 `alerts.json`·`archives.json` 수집 | 수집 성공, 같은 계정으로 쓰기 시도 거부 |
-| SOC-07 | 디스크 여유 | archives 활성 후 하루 증가량 기록, 실습 기간 여유 확인 |
+> 결과 열: 레포에 실행 근거(명령 출력·캡처·수행 기록)가 없는 칸은 "미확인"이다(2026-12-20 확인).
+
+| ID | 시험 | 합격 기준 | 결과 |
+| --- | --- | --- | --- |
+| SOC-01 | 노트북 B 유선(`10.20.40.202`)에서 `https://10.20.40.10` | 대시보드 로그인, 노트북 B Wi-Fi 기본 경로 유지 | 미확인 |
+| SOC-02 | `agent_control -l` | `000` 매니저 `Active/Local`, `001`~`006` 에이전트 `Active` | 미확인 (2026-12-09 `agent_control -l`로 등록 ID만 확인, §2) |
+| SOC-03 | 출처별 식별 가능한 정상 이벤트 1건씩 (웹 배송 조회, PC 로그온 4624, DC 4769, DB 쿼리, API 요청, FW 차단, Suricata 테스트 경보) | 발생지 원본과 `archives.json`·대시보드 사본이 시각·식별자로 1:1 대조 (ONP-04) | 미확인 (DB `general.log`의 `archives.json` 수신만 확인, 2026-12-14) |
+| SOC-04 | 가시화 룰 | `rule.id:100090`, `audit.key:web_app_exec` 검색 결과 ≥ 1 | 미확인 (`100090`·`100091`은 `wazuh-logtest` 매칭만 확인, 2026-12-14) |
+| SOC-05 | 재부팅 전후 경로·수신 | 정적 경로 유지, 에이전트 재연결 (ONP-05) | 미확인 |
+| SOC-06 | `SKY-AI01`에서 AI 수집 계정으로 `alerts.json`·`archives.json` 수집 | 수집 성공, 같은 계정으로 쓰기 시도 거부 | 미확인 (D-57 이후 AI 입력은 Vector 전송, `alertfetch` 사용 여부 확인 불가 — `04-ai/ai-server-live-analysis.md` §9 #1) |
+| SOC-07 | 디스크 여유 | archives 활성 후 하루 증가량 기록, 실습 기간 여유 확인 | 미확인 |
