@@ -109,4 +109,4 @@ git show 5a8e068:04-ai/ai-anomaly-timeline-module.md
 | 검수 | AI-01~AI-08 (노트북 노드 기준, 2026-12-05~08 기록) | 현행 AI 서버에 적용 안 됨. 필요 여부는 미확정 |
 
 - 이전 구조의 구축 절차와 실측은 [`local-llm-setup-guide.md`](local-llm-setup-guide.md)·[`local-llm-build-log.md`](local-llm-build-log.md)에 기록으로 남아 있다.
-- 일정 문서 `../00-ssot/wbs-schedule.md` WBS 2.11은 D-57 현행 구조 기준 ✅(AI-1~3·Streamlit 폐기, 결정 봇 경유 사용자 확정 2026-12-20)이고, 4.5는 이전 구조 기준이다. AI 서버 전환은 `decision-log.md` D-57(사용자 확정 2026-12-17)이 D-14·D-31·D-53을 대체한다. 남은 확인 항목은 [`ai-server-live-analysis.md`](ai-server-live-analysis.md) §9.
+- 일정 문서 `../00-ssot/wbs-schedule.md` WBS 2.11은 D-57 현행 구조 기준 ✅(AI-1~3·Streamlit 폐기, 결정 봇 경유 사용자 확정 2026-12-20)이고, 4.5는 AI 서버 사건 카드 근거 검증(ONP-09)으로 ⏳(현행 AI 출력은 사건 카드뿐이고, 사건 카드를 원본 증거로 확인하는 검증 기록은 아직 없음)이다. AI 서버 전환은 `decision-log.md` D-57(사용자 확정 2026-12-17)이 D-14·D-31·D-53을 대체한다. 남은 확인 항목은 [`ai-server-live-analysis.md`](ai-server-live-analysis.md) §9.
