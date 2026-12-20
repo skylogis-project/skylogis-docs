@@ -1,6 +1,6 @@
 # 5단계 킬체인 개요
 
-> **담당:** R-ATK · **코드:** [`skylogis-killchain`](https://github.com/skylogis-project/skylogis-killchain) · **근거:** `../00-ssot/project-plan.md` §3 · **상태:** 설계 확정, 미정사항 전부 종결. 1~5단계 2026-12-10 실행(WBS 3.1~3.5 ✅, 기록·캡처 3.6 ⏳, §5.1) (기준일 2026-12-20)
+> **담당:** R-ATK · **코드:** [`skylogis-killchain`](https://github.com/skylogis-project/skylogis-killchain) · **근거:** `../00-ssot/project-plan.md` §3 · **상태:** 설계 확정, 미정사항 전부 종결. 1~5단계 2026-12-10 실행(WBS 3.1~3.5 ✅, 기록·캡처 3.6 ⏳, §5.1). §5.1에 포렌식 확정 킬체인 서사·단계별 시각 반영 (기준일 2026-12-20)
 > 실제 악성코드 대신 에뮬레이션(Atomic Red Team 등)과 무해한 모사 파일로 재현한다. 공격은 **룰 OFF** 상태에서 수행하고, 분석 후 **룰 ON**에서 같은 공격을 다시 수행해 검증한다(`05-remediation/verification-off-vs-on.md`).
 
 ## 1. 전체 흐름
@@ -97,12 +97,18 @@ flowchart LR
 
 ### 5.1 2026-12-10 실행 기록 (룰 OFF)
 
-1~5단계를 2026-12-10에 실행했다(WBS 3.1~3.5 ✅). 전체 실행 구간은 `2026-12-10T09:02Z`~`2026-12-10T09:50Z`(KST 18:02~18:50)이고, ALB 기록 시각은 `2026-12-10T09:04:31Z`(KST 18:04:31)다. 증거는 로컬 증거 보관소에 있다. 단계별 시작·종료 시각은 이 레포에 기록이 없어 "미확인"으로 두며, 행위별 UTC와 캡처는 위 표에 채운다(WBS 3.6 ⏳).
+1~5단계를 2026-12-10에 실행했다(WBS 3.1~3.5 ✅). 전체 실행 구간은 `2026-12-10T09:02Z`~`2026-12-10T09:50Z`(KST 18:02~18:50)이고, ALB 기록 시각은 `2026-12-10T09:04:31Z`(KST 18:04:31)다. 증거는 로컬 증거 보관소에 있다. 실행 측의 단계별 시작·종료 기록은 이 레포에 없다. 아래 표의 단계별 시각은 분석 결과인 비공개 레포 `skylogis-forensic`의 [`analysis/04-killchain-howto.md`](https://github.com/skylogis-project/skylogis-forensic/blob/824706824849ee53e89225f130279709e6cb89ec/analysis/04-killchain-howto.md#a-확정-킬체인-분석-결과) A절(커밋 [`8247068`](https://github.com/skylogis-project/skylogis-forensic/commit/824706824849ee53e89225f130279709e6cb89ec), 2026-12-12)의 타임라인([`master-timeline-ioc.md` §3.1](../03-dfir/master-timeline-ioc.md#31-확정-타임라인-포렌식-a절))에 있는 것만 적었고, A절에 없는 값은 "미확인"이다. 행위별 UTC와 캡처는 위 표에 채운다(WBS 3.6 ⏳).
 
-| 단계 | 문서 | 실행일 | 단계별 구간 UTC | 남는 흔적 (각 단계 문서의 설계 기준, 실제 관측 여부는 분석에서 확인) | WBS |
+> **킬체인 서사 (분석 결과, 출처: 비공개 레포 `skylogis-forensic`의 [`analysis/04-killchain-howto.md`](https://github.com/skylogis-project/skylogis-forensic/blob/824706824849ee53e89225f130279709e6cb89ec/analysis/04-killchain-howto.md#a-확정-킬체인-분석-결과) A절(커밋 [`8247068`](https://github.com/skylogis-project/skylogis-forensic/commit/824706824849ee53e89225f130279709e6cb89ec), 2026-12-12), 원문 그대로)**
+>
+> 웹 공격자(112.218.95.58)가 ALB를 통해 **Log4Shell(web-ec2 10.30.20.10)** 로 초기 발판을 얻고 Kali(10.30.10.20)로 콜백을 받는다. 병행해 **피싱(CVE-2023-38831)** 으로 업무PC(EMP-014)에 **Meterpreter+Mimikatz**를 심어 내부 거점을 확보한다. 그 거점에서 **Kerberoasting**으로 서비스 계정 **`svc_backup`(Domain Admin)** 의 RC4 티켓을 받아 오프라인 크랙하고, 이 계정으로 **파일서버(FS01)의 Finance 공유를 장악**한 뒤 **12-10 18:48 SKYLOCK 랜섬웨어**로 결산·급여·재무 문서를 일괄 암호화하고 3.5 BTC를 요구한다. `svc_backup`이 **3→4→5단계를 잇는 피벗**이다.
+
+> **확인 필요:** A절 시각 중 1단계 `00:29Z`~`02:30Z`, 2단계 `02:46Z`·`08:47:27Z`, 5단계 `18:48Z`(A절 UTC 표기)는 위 실행 구간 `09:02Z`~`09:50Z` 밖이다. A절의 4·5단계 대상(`SKY-FS01` `Finance` 공유 장악·암호화)은 이 문서 §1·§2 설계(결산 파일 오염, `SKY-PC01` `.SKYLOCK`)와 다르다. 차이 목록은 [`master-timeline-ioc.md` §3.1](../03-dfir/master-timeline-ioc.md#31-확정-타임라인-포렌식-a절).
+
+| 단계 | 문서 | 실행일 | 단계별 시각 UTC (포렌식 A절) | 남는 흔적 (각 단계 문서의 설계 기준, 실제 관측 여부는 분석에서 확인) | WBS |
 | --- | --- | --- | --- | --- | --- |
-| 1 | [`stage1-log4shell-db.md`](stage1-log4shell-db.md#4-남는-증거) | 2026-12-10 | 미확인 | 웹 EC2 Nginx JSON·`app.log`·auditd, ALB·VPC Flow·Route 53(S3), Suricata `DC` EVE, `SKY-DB01` `general.log` | 3.1 ✅ |
-| 2 | [`stage2-phishing-winrar.md`](stage2-phishing-winrar.md#5-남는-증거) | 2026-12-10 | 미확인 | `SKY-DC01` hMailServer 로그, `SKY-PC01` 메일 원문·MOTW·Sysmon 1/3/11/15/22·4104/4688·Prefetch·Amcache·`$MFT`·메모리, Suricata `WORK` EVE·`filterlog` | 3.2 ✅ |
-| 3 | [`stage3-ad-lateral.md`](stage3-ad-lateral.md#4-남는-증거) | 2026-12-10 | 미확인 | `SKY-DC01` Security 4662·4769·4624 Type 3·4776·4672, `SKY-PC01` Sysmon 1/10/11·Prefetch·Amcache·메모리, Suricata `WORK` | 3.3 ✅ |
-| 4 | [`stage4-wateringhole-supply.md`](stage4-wateringhole-supply.md#5-남는-증거) | 2026-12-10 | 미확인 | 웹 EC2 FIM·auditd·파일시스템·Nginx JSON, ALB(S3), 결산 파일 위치 4663·Sysmon 11·해시, DB `portal_downloads.sha256` | 3.4 ✅ |
-| 5 | [`stage5-exfil-skylock.md`](stage5-exfil-skylock.md#4-남는-증거) | 2026-12-10 | 미확인 | `SKY-DB01` `general.log`, 출발 호스트 셸 기록·auditd·Sysmon, Suricata EVE·`filterlog`, `SKY-PC01` Sysmon 11(`.SKYLOCK`)·`$MFT`, Security 1102·System 104, 웹 EC2 auditd, Wazuh `archives.json` | 3.5 ✅ |
+| 1 | [`stage1-log4shell-db.md`](stage1-log4shell-db.md#4-남는-증거) | 2026-12-10 | 웹 공격 `2026-12-10T00:29Z`~`2026-12-10T02:30Z` (ALB access). Log4Shell 시각은 "웹 공격 중"으로만 적혀 미확인 | 웹 EC2 Nginx JSON·`app.log`·auditd, ALB·VPC Flow·Route 53(S3), Suricata `DC` EVE, `SKY-DB01` `general.log` | 3.1 ✅ |
+| 2 | [`stage2-phishing-winrar.md`](stage2-phishing-winrar.md#5-남는-증거) | 2026-12-10 | `WinRAR.exe` 피싱 ZIP 오픈 `2026-12-10T08:47:27Z`, `10.30.10.20`발 PC01 로그온 `02:46Z`·`09:16Z`·`09:49Z`. 시작·종료 미확인 | `SKY-DC01` hMailServer 로그, `SKY-PC01` 메일 원문·MOTW·Sysmon 1/3/11/15/22·4104/4688·Prefetch·Amcache·`$MFT`·메모리, Suricata `WORK` EVE·`filterlog` | 3.2 ✅ |
+| 3 | [`stage3-ad-lateral.md`](stage3-ad-lateral.md#4-남는-증거) | 2026-12-10 | Kerberoasting 4769 `2026-12-10T09:27:35Z`. 시작·종료 미확인 | `SKY-DC01` Security 4662·4769·4624 Type 3·4776·4672, `SKY-PC01` Sysmon 1/10/11·Prefetch·Amcache·메모리, Suricata `WORK` | 3.3 ✅ |
+| 4 | [`stage4-wateringhole-supply.md`](stage4-wateringhole-supply.md#5-남는-증거) | 2026-12-10 | 미확인 (A절 4단계 `svc_backup` FS01 `Finance` 공유 장악은 "오프라인 크랙 후"로만 적힘) | 웹 EC2 FIM·auditd·파일시스템·Nginx JSON, ALB(S3), 결산 파일 위치 4663·Sysmon 11·해시, DB `portal_downloads.sha256` | 3.4 ✅ |
+| 5 | [`stage5-exfil-skylock.md`](stage5-exfil-skylock.md#4-남는-증거) | 2026-12-10 | SKYLOCK 암호화 `2026-12-10T18:48Z`. 시작·종료 미확인 | `SKY-DB01` `general.log`, 출발 호스트 셸 기록·auditd·Sysmon, Suricata EVE·`filterlog`, `SKY-PC01` Sysmon 11(`.SKYLOCK`)·`$MFT`, Security 1102·System 104, 웹 EC2 auditd, Wazuh `archives.json` | 3.5 ✅ |
