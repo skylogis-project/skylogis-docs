@@ -18,7 +18,7 @@ flowchart LR
     C1["infra/<br/>피해 환경 구축 · 룰 OFF"]
     C2["attack/<br/>5단계 킬체인"]
     C3["dfir/<br/>초동대응 · 포렌식"]
-    C4["skylogis-ai<br/>app/ · board/ · 사건 카드"]
+    C4["skylogis-ai<br/>app/ · board/ · 티켓"]
     C5["remediation/<br/>룰 ON · 패치 · 검증"]
     C6["deliverables/<br/>산출물 7종"]
   end

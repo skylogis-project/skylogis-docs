@@ -28,7 +28,7 @@
 | R-WIN | Windows 표적 환경 | `SKY-DC01` AD·DNS·GPO·계정/SPN, hMailServer, `SKY-PC01` WinRAR·Thunderbird·Sysmon | 심수용 | 최락영 | `01-infra/onprem-servers-dc-db-api.md` §1, `onprem-workstation-sky-pc01.md` |
 | R-DB | DB·API | `SKY-DB01` 스키마·시드·권한·`general_log`, `SKY-API01` | 최락영 | 심수용 | `01-infra/onprem-servers-dc-db-api.md` §2·§3 |
 | R-SIEM | 관제 | Wazuh 에이전트·syslog·EVE·archives·가시화 룰·대시보드 | 최락영 | 심수용 | `01-infra/onprem-wazuh-siem.md` |
-| R-AI | 로컬 LLM | `SKY-AI01` AI 서버(로컬 `oMLX`) 구축·운영, `archives.json` 원본 기반 창 단위 사건 카드 분석·화면(D-57) | 구건호 | 최락영 | `04-ai/` |
+| R-AI | 로컬 LLM | `SKY-AI01` AI 서버(로컬 `oMLX`) 구축·운영, `archives.json` 원본 기반 창 단위 티켓 분석·화면(D-57) | 구건호 | 최락영 | `04-ai/` |
 | R-ATK | 공격 | 5단계 공격 실행·기록·캡처, O-01~O-07 후보 확정 | 심수용 | 구건호, 최락영 | `02-attack/` |
 | R-DFIR | 사고 분석 | 초동대응 지휘, 증거 대장, 상관분석, 마스터 타임라인·근본 원인 | 최락영 | 구건호 | `03-dfir/` |
 | R-REM | 재발방지 | 원복·조치·룰 ON, OFF/ON 대조표 판정(전원 공동, 취합 정) | 심수용 | 전원 | `05-remediation/` |
@@ -110,7 +110,7 @@
 | 2.8 | 관제망 물리 연결 (A·B·C ↔ L2 스위치) | R-NET | 심수용 | 최락영 | 12/04–12/08 | — | `hosts-and-network.md` §6 | ✅ (A↔Wazuh ping, B→Wazuh·AI ping, C→Wazuh SSH(alertfetch) 모두 확인, 12/07) |
 | 2.9 | `SKY-SIEM01` 수집 구성 (에이전트·syslog·EVE·archives·가시화 룰) | R-SIEM | 최락영 | 심수용 | 12/04–12/10 | 2.8 | `onprem-wazuh-siem.md` | 🔄 (12/14 정리: DB general.log 중앙 수신, 웹 가시화 룰 100090·100091 logtest 매칭, audit-keys 7개 추가. 전 호스트 수집·운영 룰 검증 완료 판정은 별도. [수행 기록](../03-dfir/triage-and-wazuh-logs.md#23-본-수집-및-분석-준비-진행상황-2026-12-14)) |
 | 2.10 | `SKY-AI01` AI 서버 구축 (D-57: 로컬 `oMLX`, 이전 노트북 노드 대체) | R-AI | 구건호 | 최락영 | 12/03–12/09 | 2.8 | `04-ai/ai-server-live-analysis.md` (이전 노트북 노드: `local-llm-setup-guide.md`, `local-llm-build-log.md`) | 🔄 (D-57로 `SKY-AI01`은 메모리 32GB 서버의 로컬 `oMLX`(모델 Qwen4)로 대체, 호스트명·`10.20.40.20` 유지. 실시간 분석 가동 `2026-12-17T05:05:03Z`~. 호스트 방화벽 미설정, 구축용 임시 접속 경로 제거 대기 — `ai-server-live-analysis.md` §9 #1·#2. 노트북 C Ollama 노드 구축은 이전 구조 기록) |
-| 2.11 | AI 분석 파이프라인·화면 (D-57: 창 단위 사건 카드. 이전 계획은 Streamlit 대시보드, 패키지 2) | R-AI | 구건호 | 최락영 | 12/08–12/16 | 2.10 | `04-ai/ai-server-live-analysis.md`, `ai-anomaly-timeline-module.md` | ✅ (D-57 현행 구조 기준, 결정 봇 경유 사용자 확정 2026-12-20). 현행 AI 서버는 Wazuh `archives.json` 원본 → 도착 1분 창 → 사건 카드 → 한국어 번역·요약, 화면 `:8185`·현황판 `:8180` 가동 `2026-12-17T05:05:03Z`~(`ai-server-live-analysis.md` §3·§6). 이전 AI-1~3 단계 분석과 Streamlit 대시보드는 폐기, D-57로 대체. Streamlit 대시보드는 만들지 않음. 현행 화면은 `:8185` 사건 카드와 `:8180` 현황판 |
+| 2.11 | AI 분석 파이프라인·화면 (D-57: 창 단위 티켓. 이전 계획은 Streamlit 대시보드, 패키지 2) | R-AI | 구건호 | 최락영 | 12/08–12/16 | 2.10 | `04-ai/ai-server-live-analysis.md`, `ai-anomaly-timeline-module.md` | ✅ (D-57 현행 구조 기준, 결정 봇 경유 사용자 확정 2026-12-20). 현행 AI 서버는 Wazuh `archives.json` 원본 → 도착 1분 창 → 티켓 → 한국어 번역·요약, 화면 `:8185`·현황판 `:8180` 가동 `2026-12-17T05:05:03Z`~(`ai-server-live-analysis.md` §3·§6). 이전 AI-1~3 단계 분석과 Streamlit 대시보드는 폐기, D-57로 대체. Streamlit 대시보드는 만들지 않음. 현행 화면은 `:8185` 티켓과 `:8180` 현황판 |
 | 2.12 | 로그 연동 사전 테스트·기준선 보존 (클라우드 9항목, ONP-01~08) | R-ALL | 전원 | — | 12/10–12/11 | 2.1–2.10 | `verification-off-vs-on.md` §5 | ⏳ |
 | **3** | **공격 수행 (룰 OFF)** | | | | 12/14–12/16 | | | |
 | 3.0 | 미정 사항 O-01~O-11 확정 | R-ATK / R-PM | 심수용 | 구건호, 최락영 | ~12/10 | — | `decision-log.md` §2 | ✅ (O-01~O-10 종결 D-30~D-40, O-11 종결 D-44, 12/07) |
@@ -125,7 +125,7 @@
 | 4.2 | Wazuh 로그 상관분석·ATT&CK 매핑 | R-DFIR | 최락영 | 구건호 (공동) | 12/17–12/18 | 4.1 | 동일 | 🔄 (킬체인 확정에 쓰인 상관 결과는 [forensic `04-killchain-howto.md` A절](https://github.com/skylogis-project/skylogis-forensic/blob/824706824849ee53e89225f130279709e6cb89ec/analysis/04-killchain-howto.md#a-확정-킬체인-분석-결과)(비공개, 커밋 `8247068`). 상관분석 결과 문서는 미작성. 2026-12-20 사용자 확정) |
 | 4.3 | 메모리(Vol3)·디스크(EZ Tools)·피싱 압축 분석 | R-DFIR | 최락영 | — | 12/17–12/18 | 4.1 | `memory-vol3-and-disk-eztools.md` | ⏳ (입력 자료 확보: Windows raw·Linux LiME 메모리, EVTX·NTFS·레지스트리·사용자 파일 및 별도 디스크 사본. 분석 결과는 로컬 증거 보관소에 있고 분석 완료 판정 전. 분석 절차·명령어는 `03-dfir/triage-and-wazuh-logs.md` §2.4(비공개 `skylogis-forensic`), 2026-12-20 확인) |
 | 4.4 | 웹 EC2 디스크·워터링홀 무결성 / 결산 파일 오염 | R-DFIR | 구건호 | 심수용 (결산 파일) | 12/17–12/18 | 4.1 | `integrity-wateringhole.md` | ⏳ |
-| 4.5 | AI 서버 사건 카드 근거 검증(ONP-09) | R-AI | 구건호 | 최락영 | 12/17–12/18 | 4.2 | `04-ai/ai-server-live-analysis.md` | ⏳ (현행 AI 출력은 사건 카드뿐이며 AI-1~3 초안은 현행 구조에 없음(D-57). 사건 카드를 원본 증거로 확인하는 검증(ONP-09) 기록은 아직 없음) |
+| 4.5 | AI 서버 티켓 근거 검증(ONP-09) | R-AI | 구건호 | 최락영 | 12/17–12/18 | 4.2 | `04-ai/ai-server-live-analysis.md` | ⏳ (현행 AI 출력은 티켓뿐이며 AI-1~3 초안은 현행 구조에 없음(D-57). 티켓을 원본 증거로 확인하는 검증(ONP-09) 기록은 아직 없음) |
 | 4.6 | 마스터 타임라인·IOC·근본 원인 확정 | R-DFIR | 최락영 | 구건호 | 12/18–12/21 | 4.2–4.5 | `master-timeline-ioc.md` | 🔄 (타임라인 골격과 IOC는 forensic A절로 확정, 근본 원인과 세부 시각과 해시는 미확인, A절과 설계가 어긋나는 5곳 확인 필요. 근거: [forensic `04-killchain-howto.md` A절](https://github.com/skylogis-project/skylogis-forensic/blob/824706824849ee53e89225f130279709e6cb89ec/analysis/04-killchain-howto.md#a-확정-킬체인-분석-결과)(비공개, 커밋 `8247068`, 2026-12-12), 결정 봇 경유 사용자 확정 2026-12-20. 타임라인·IOC를 [`master-timeline-ioc.md`](../03-dfir/master-timeline-ioc.md) §3·§4에 반영. 근거 증거 ID·해시·근본 원인 확정은 A절에 없어 미확인) |
 | 4.7 | 분석 보고서 초안 | R-ISMS | 심수용 | 전원 | 12/18–12/21 | 4.6 | 산출물 5 | ⏳ (보고서 목차·증거 매핑(절차 문서)은 비공개 [`skylogis-forensic` `docs/04-report-outline.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/docs/04-report-outline.md), 2026-12-20 확인) |
 | **5** | **재발방지 검증 (룰 ON)** | | | | 12/21–12/23 | | | |

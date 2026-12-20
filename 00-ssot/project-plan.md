@@ -177,7 +177,7 @@ flowchart LR
 
 ### 5.2 AI 활용 모듈
 
-문서 작성 보조가 아니라 **관제·분석 파이프라인에 직접 결합**한다(D-57). 사람이 실행하지 않고 상시 자동으로 Wazuh `archives.json` 원본 로그(게이트웨이 커널 로그 포함)를 Vector로 AI 서버(`SKY-AI01` · 로컬 `oMLX`)에 전송·보관한다. Wazuh 룰 판정(위험도·설명)에 의존하지 않고, 원본을 거르지 않은 채 도착 1분 창 단위로 정규화·분할·패킹해 로컬 모델(Qwen4)이 직접 읽으며, 사람에게는 사건 카드와 한국어 번역·요약을 올린다. 경보 삭제·Wazuh 변경은 하지 않는다(D-53 원칙 유지). AI 출력은 사람이 원본 증거로 확인한 항목만 보고서에 반영한다. 상세는 [`ai-anomaly-timeline-module.md`](../04-ai/ai-anomaly-timeline-module.md)(설계 개요)와 [`ai-server-live-analysis.md`](../04-ai/ai-server-live-analysis.md)(현행 구조).
+문서 작성 보조가 아니라 **관제·분석 파이프라인에 직접 결합**한다(D-57). 사람이 실행하지 않고 상시 자동으로 Wazuh `archives.json` 원본 로그(게이트웨이 커널 로그 포함)를 Vector로 AI 서버(`SKY-AI01` · 로컬 `oMLX`)에 전송·보관한다. Wazuh 룰 판정(위험도·설명)에 의존하지 않고, 원본을 거르지 않은 채 도착 1분 창 단위로 정규화·분할·패킹해 로컬 모델(Qwen4)이 직접 읽으며, 사람에게는 티켓과 한국어 번역·요약을 올린다. 경보 삭제·Wazuh 변경은 하지 않는다(D-53 원칙 유지). AI 출력은 사람이 원본 증거로 확인한 항목만 보고서에 반영한다. 상세는 [`ai-anomaly-timeline-module.md`](../04-ai/ai-anomaly-timeline-module.md)(설계 개요)와 [`ai-server-live-analysis.md`](../04-ai/ai-server-live-analysis.md)(현행 구조).
 
 ## 6. 법규·컴플라이언스와 산출물
 

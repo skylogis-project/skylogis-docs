@@ -83,7 +83,7 @@ flowchart TB
 | 서버망 | `SKY-API01` | `DC` | `10.20.30.30` | Ubuntu Server 24.04 LTS (1 vCPU/2GB/10GB) | `5000/TCP` FastAPI — 고객조회(`shipment_recipients`, `customer_api`) + 파트너 로그인 인증(`partner_accounts`, `partner_api`) 전담 (D-52) |
 | 서버망 | `SKY-FS01` | `DC` | `10.20.30.40` | Ubuntu Server 24.04 LTS (1 vCPU/1GB/20GB) | `445/TCP` Samba — 파일 공유(`Finance` 결산, 포털 다운로드 양식). AD 도메인 조인, Wazuh Agent |
 | 관제망 | `SKY-SIEM01` (OS 호스트명 `skysiem`) | `SIEM` | NIC2 `10.20.40.10` (NIC1 VMware NAT) | Ubuntu 24.04, Wazuh 4.14.11 일체형 | `1514/TCP` 에이전트, `1515/TCP` 등록, `514/UDP` syslog(filterlog), `514/TCP` rsyslog(Suricata EVE, D-55), `443/TCP` 대시보드, `9200/TCP` 인덱서(관제망 내부 전용) |
-| 관제망 | `SKY-AI01` | `SIEM` | `10.20.40.20` | 메모리 32GB, 로컬 `oMLX`(D-57). 노트북 C는 AI 노드에서 제외 | 로컬 LLM 분석 서버. Vector 수신 `8080/TCP`(`/ingest`), 사건 카드 화면 `8185/TCP`, 현황판 `8180/TCP`. 관제망 연결은 노트북 C와 같은 유선 연결(사용자 확정 2026-12-17). 호스트 방화벽은 아직 설정하지 않았고, 설정할 때 출발지는 `10.20.40.10`(`SKY-SIEM01`)만 허용한다(사용자 확정 2026-12-17) |
+| 관제망 | `SKY-AI01` | `SIEM` | `10.20.40.20` | 메모리 32GB, 로컬 `oMLX`(D-57). 노트북 C는 AI 노드에서 제외 | 로컬 LLM 분석 서버. Vector 수신 `8080/TCP`(`/ingest`), 티켓 화면 `8185/TCP`, 현황판 `8180/TCP`. 관제망 연결은 노트북 C와 같은 유선 연결(사용자 확정 2026-12-17). 호스트 방화벽은 아직 설정하지 않았고, 설정할 때 출발지는 `10.20.40.10`(`SKY-SIEM01`)만 허용한다(사용자 확정 2026-12-17) |
 | 외부 | `kali-attacker` | 교육장 Wi-Fi | `<실습 시 기입>` | Kali Linux | 공격 수행. 공인 IP는 실습마다 `allowed_cidrs`에 등록 |
 
 ## 3. 허용 통신 매트릭스 (룰 OFF 기준선)
