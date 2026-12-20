@@ -1,6 +1,6 @@
 # AWS 대외 DMZ · 배송 포털 웹 EC2 설계
 
-> **담당:** R-AWS · **코드:** `infra/cloud/` (`terraform/` 테라폼·게이트웨이 · `bootstrap/` OIDC·state 버킷 · `portal/` 배송 포털. 통합 전에는 레포 `skylogis-cloud-terraform`·`skylogis-cloud-portal`, D-37) · **상태:** 구축 완료, C-1~C-9 전체 PASS (2026-12-07)
+> **담당:** R-AWS · **코드:** `infra/cloud/` (`terraform/` 테라폼·게이트웨이 · `bootstrap/` OIDC·state 버킷 · `portal/` 배송 포털. 레포 `skylogis-cloud`·`skylogis-web`, D-58) · **상태:** 구축 완료, C-1~C-9 전체 PASS (2026-12-07)
 > **원본 상세 설계:** 클라우드 세부계획서 V1.2 / 테라폼 인프라 설계서 V1.2 / 배송포털 웹서버 설계서 V1.2 (담당자 보관). 이 문서는 그 요약이며 **V1.2 원본과 다른 값은 이 문서와 `00-ssot/`가 우선**한다(§9).
 
 ## 1. 역할과 시나리오 연결

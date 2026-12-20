@@ -2,7 +2,7 @@
 
 > **담당:** R-DB · **코드:** `infra/onprem/servers/sky-api01/` · **근거:** `decision-log.md` D-52 / `01-infra/onprem-servers-dc-db-api.md` §3.2.2 · **상태:** 구현 대기 — SKY-API01 `/api/partner/auth` 미구현 (기준일 2026-12-07)
 
-파트너 로그인 자격증명(`partner_accounts`)을 고객 PII와 동일하게 API 서버 뒤로 격리하는 D-52의 **API 서버 쪽 코드 작업**만 모은 문서다. 웹 포털(`/login` 위임)은 별도 작업(레포 `skylogis-cloud-portal`, 담당 R-AWS).
+파트너 로그인 자격증명(`partner_accounts`)을 고객 PII와 동일하게 API 서버 뒤로 격리하는 D-52의 **API 서버 쪽 코드 작업**만 모은 문서다. 웹 포털(`/login` 위임)은 별도 작업(레포 `skylogis-web`, 담당 R-AWS).
 
 **구조(방식 b):** 인증 로직은 **별도 모듈 `partner_auth.py`**에 두고, 신규 **`main.py`**가 기존 `customer_api.py`의 `app`을 가져와 파트너 라우터를 얹는다. **`customer_api.py`는 수정하지 않는다.** uvicorn 엔트리를 `main:app`으로 바꾼다.
 

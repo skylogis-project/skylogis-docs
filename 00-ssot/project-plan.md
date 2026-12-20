@@ -243,6 +243,6 @@ timeline
 | 2026-12-08 | 파일 서버(`SKY-FS01`) 분리 신설 — 결산 공유 및 포털 다운로드 양식 이전 | D-54 |
 | 2026-12-09 | 5단계 랜섬웨어 모사 안전 원칙(S-08) 완화 — 더미 파일 한정 XOR 가역 암호화 허용 | D-56 |
 | 2026-12-10 | 5단계 안티포렌식(로그 삭제·타임스톰핑) 생략 확정 — 포렌식 증거 최대 보존 | [`stage5-exfil-skylock.md`](../02-attack/stage5-exfil-skylock.md) |
-| 2026-12-12 | 게이트웨이 EC2 커널 NAT·포워딩 로그(`GW-FWD-*`)의 Wazuh SIEM 전송 추가 | `skylogis-cloud-terraform` (`ac87cbe`) |
-| 2026-12-14 | AI 노드를 Mac mini(`oMLX`)로 교체하고 `archives.json` 원본 로그 기반으로 전환 (2026-12-17 D-57로 확정, 4단계 파이프라인안은 창 단위 구조로 대체) | `skylogis-ai-mac`, D-57 |
+| 2026-12-12 | 게이트웨이 EC2 커널 NAT·포워딩 로그(`GW-FWD-*`)의 Wazuh SIEM 전송 추가 | `skylogis-cloud` (`ac87cbe`) |
+| 2026-12-14 | AI 노드를 Mac mini(`oMLX`)로 교체하고 `archives.json` 원본 로그 기반으로 전환 (2026-12-17 D-57로 확정, 4단계 파이프라인안은 창 단위 구조로 대체) | `skylogis-ai`, D-57 |
 | 2026-12-17 | AI 서버를 맥미니로 대체 확정, `SKY-AI01` 호스트명·`10.20.40.20` 유지, 노트북 C는 AI 노드에서 제외 | D-57 |
