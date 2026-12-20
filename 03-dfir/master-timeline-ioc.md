@@ -1,7 +1,7 @@
 # 마스터 타임라인 · IOC
 
 > **담당:** R-DFIR (취합) · **입력:** `triage-and-wazuh-logs.md`, `memory-vol3-and-disk-eztools.md`, `integrity-wateringhole.md`, `04-ai/` 초안 · **출력:** 분석 보고서(산출물 5) 침입 경로·타임라인 장
-> 분석 결과 문서는 비공개 레포 [`skylogis-forensic`](https://github.com/skylogis-project/skylogis-forensic)에 있다(위치와 두 문서의 차이는 [`triage-and-wazuh-logs.md` §2.4](triage-and-wazuh-logs.md#24-포렌식-분석-문서-skylogis-forensic-2026-12-20-확인), 2026-12-20 확인). 아래 표에는 아직 옮기지 않았다.
+> **상태: 미작성(자리표시자).** 아래 표는 분석 질문 틀이며 분석 결과는 아직 옮기지 않았다(2026-12-20 확인). 분석 결과는 로컬 증거 보관소에 있고 분석은 완료 전이다. 분석 절차·명령어는 비공개 레포 `skylogis-forensic`([`triage-and-wazuh-logs.md` §2.4](triage-and-wazuh-logs.md#24-분석-절차명령어-문서-skylogis-forensic-2026-12-20-확인)).
 > 공격 수행(룰 OFF) 후 채운다. 모든 행에 **근거 증거 ID**가 있어야 하며, AI가 제안한 행은 사람이 원본으로 확인한 뒤에만 "확정"으로 바꾼다(ONP-09).
 
 ## 1. 시각 기준 기록 (공격 직전)
