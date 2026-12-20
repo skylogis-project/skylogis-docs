@@ -134,6 +134,20 @@ echo $?
 
 </details>
 
+### 2.4 포렌식 분석 문서 (`skylogis-forensic`, 2026-12-20 확인)
+
+수집물 분석 절차와 결과는 조직의 **비공개** 레포 [`skylogis-forensic`](https://github.com/skylogis-project/skylogis-forensic)에 있다. 아래 링크는 이 레포 접근 권한이 있는 팀원만 열 수 있다. 이 문서는 위치만 적고, 분석 결과 값은 옮기지 않았다.
+
+| 날짜 (커밋) | 문서 | 내용 |
+| --- | --- | --- |
+| 2026-12-11 | [`docs/01-methodology.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/docs/01-methodology.md), [`docs/02-environment-and-tools.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/docs/02-environment-and-tools.md), [`docs/03-evidence-inventory.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/docs/03-evidence-inventory.md), [`docs/04-report-outline.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/docs/04-report-outline.md) | 분석 원칙, 분석 환경·도구, 증거 패키지 3종·호스트 6대·AWS 로그와 보관·무결성 구조, 보고서 목차와 단계별 증거 매핑 |
+| 2026-12-11 | [`analysis/00-runbook.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/analysis/00-runbook.md), [`analysis/01-windows.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/analysis/01-windows.md), [`analysis/02-linux.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/analysis/02-linux.md), [`analysis/03-aws.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/analysis/03-aws.md) | 무결성·사본 세팅 런북, Windows(EVTX·레지스트리·실행 흔적·메모리·정적 분석), Linux(트리아지 로그·LiME 메모리), AWS(CloudTrail·ALB·VPC Flow·Route 53·웹 EC2) 분석 명령 |
+| 2026-12-12 | [`analysis/04-killchain-howto.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/analysis/04-killchain-howto.md) | 5단계 킬체인 분석 결과(타임라인·IOC)와 단계별 분석 방법. [PR #1](https://github.com/skylogis-project/skylogis-forensic/pull/1)로 2026-12-14 `main`에 병합 |
+| 2026-12-14 | [`docs/05-manual-analysis-guide.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/docs/05-manual-analysis-guide.md) (HTML판 포함) | 수동 포렌식 분석 가이드(환경 준비 → 증거 확인 → 로그·아티팩트 분석 → 악성코드 정적 분석 → 타임라인 통합). [PR #1](https://github.com/skylogis-project/skylogis-forensic/pull/1)로 병합 |
+
+- `04-killchain-howto.md`의 타임라인은 UTC로, `05-manual-analysis-guide.md`의 공격 흐름 요약은 KST로 적혀 있고, 일부 세부(암호화 호스트·방식 등)가 두 문서 사이에 다르다. 어느 쪽이 맞는지는 R-DFIR가 원본 증거로 확인한다. 그 전까지 [마스터 타임라인·IOC](master-timeline-ioc.md) 표에는 옮기지 않는다.
+- `docs/03-evidence-inventory.md`의 증거 목록 표(증거 ID·SHA-256·수집 시각)는 빈 양식이다. `05-manual-analysis-guide.md` §11.3에 미확인 사항 표가 있다.
+
 ## 3. 증거 관리 (Chain of Custody)
 
 - 증거 ID: `EV-<YYYYMMDD>-<자산>-<순번>` (예: `EV-20261216-PC01-001`)

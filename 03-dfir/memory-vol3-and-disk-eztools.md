@@ -88,3 +88,5 @@ flowchart LR
 ## 6. 결과 정리
 
 분석 결과는 출처 증거 ID와 함께 `master-timeline-ioc.md`의 타임라인·IOC 표에 옮긴다. 메모리·디스크 분석으로만 확인되고 로그에 없는 사실은 "단말 단독 근거"로 표시한다.
+
+실제 수행한 분석 명령과 결과는 비공개 레포 `skylogis-forensic`의 [`analysis/01-windows.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/analysis/01-windows.md)·[`analysis/02-linux.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/analysis/02-linux.md)·[`analysis/04-killchain-howto.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/analysis/04-killchain-howto.md)·[`docs/05-manual-analysis-guide.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/docs/05-manual-analysis-guide.md)에 있다(2026-12-20 확인, 목록은 [`triage-and-wazuh-logs.md` §2.4](triage-and-wazuh-logs.md#24-포렌식-분석-문서-skylogis-forensic-2026-12-20-확인)).
