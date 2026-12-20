@@ -136,13 +136,13 @@ echo $?
 
 ### 2.4 분석 절차·명령어 문서 (`skylogis-forensic`, 2026-12-20 확인)
 
-분석 절차·명령어(방법론, 보고서 목차)는 조직의 **비공개** 레포 [`skylogis-forensic`](https://github.com/skylogis-project/skylogis-forensic)에 있다. 링크는 이 레포 접근 권한이 있는 팀원만 열 수 있다. 분석 결과는 이 레포가 아니라 로컬 증거 보관소에 있으며, 사고 분석(WBS 4.2~4.7)은 아직 완료되지 않았다.
+분석 절차·명령어(방법론, 보고서 목차)는 조직의 **비공개** 레포 [`skylogis-forensic`](https://github.com/skylogis-project/skylogis-forensic)에 있다. 링크는 이 레포 접근 권한이 있는 팀원만 열 수 있다. 단, `analysis/04-killchain-howto.md` A절 "확정 킬체인"(타임라인·IOC)은 분석 결과이며 [`master-timeline-ioc.md`](master-timeline-ioc.md)에 옮겼다(WBS 4.6 ✅, 결정 봇 경유 사용자 확정 2026-12-20). 그 밖의 분석 결과는 로컬 증거 보관소에 있으며, WBS 4.2는 진행 중이고 4.3·4.4·4.5·4.7은 아직 완료되지 않았다.
 
 | 날짜 (커밋) | 문서 | 내용 |
 | --- | --- | --- |
 | 2026-12-11 | [`docs/01-methodology.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/docs/01-methodology.md), [`docs/02-environment-and-tools.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/docs/02-environment-and-tools.md), [`docs/03-evidence-inventory.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/docs/03-evidence-inventory.md), [`docs/04-report-outline.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/docs/04-report-outline.md) | 분석 원칙, 분석 환경·도구, 증거 패키지·보관 구조, 보고서 목차와 단계별 증거 매핑 |
 | 2026-12-11 | [`analysis/00-runbook.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/analysis/00-runbook.md), [`analysis/01-windows.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/analysis/01-windows.md), [`analysis/02-linux.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/analysis/02-linux.md), [`analysis/03-aws.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/analysis/03-aws.md) | 무결성·사본 세팅 런북, Windows·Linux·AWS 분석 명령 |
-| 2026-12-12 | [`analysis/04-killchain-howto.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/analysis/04-killchain-howto.md) | 킬체인 단계별 분석 방법(명령어·GUI 도구). [PR #1](https://github.com/skylogis-project/skylogis-forensic/pull/1)로 2026-12-14 `main`에 병합 |
+| 2026-12-12 | [`analysis/04-killchain-howto.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/analysis/04-killchain-howto.md) | A절: 확정 킬체인(타임라인·IOC, 분석 결과, 커밋 `8247068` 2026-12-12 → [`master-timeline-ioc.md`](master-timeline-ioc.md)). B절: 킬체인 단계별 분석 방법(명령어·GUI 도구). [PR #1](https://github.com/skylogis-project/skylogis-forensic/pull/1)로 2026-12-14 `main`에 병합 |
 | 2026-12-14 | [`docs/05-manual-analysis-guide.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/docs/05-manual-analysis-guide.md) (HTML판 포함) | 수동 포렌식 분석 가이드(환경 준비 → 증거 확인 → 로그·아티팩트 분석 → 악성코드 정적 분석 → 타임라인 통합). [PR #1](https://github.com/skylogis-project/skylogis-forensic/pull/1)로 병합 |
 
 ## 3. 증거 관리 (Chain of Custody)
