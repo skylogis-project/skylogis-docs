@@ -151,6 +151,6 @@ AI는 아래 값을 채우거나 정하지 않았다. 사람이 결정하거나 
 | `docs/` | 환경 정보와 줄별 출처, 봉인 데이터로 확인한 판(`validated-build.md`), 옮긴 기록(`MOVED.md`) |
 | `data/`, `handoff_judge/` | git 제외. 데이터와 구현 기록 |
 
-- 옛 문서·측정·도구는 `skylogis-ai-legacy` 레포의 `ai-mac-archive/`와 `ai-redesign-1209/`에 있다.
+- 옛 문서·측정·도구는 `skylogis-ai-legacy` 레포의 `archive/`와 `ai-redesign-1209/`에 있다.
 - 단위 시험: `cd app && python test_live_v2.py`(모델을 부르지 않는다). 개수는 노트북 쪽이 16개이고 맥미니 쪽은 다음 워커 내림 때 맞춘다(`skylogis-ai/HANDOFF.md`).
 - 로그 원본·DB·실행 결과·원문 로그가 보이는 캡처는 `data/`에만 두고 git에 올리지 않는다. 키·비밀번호·인증서는 저장소에 넣지 않는다.
