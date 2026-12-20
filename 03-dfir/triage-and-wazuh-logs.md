@@ -136,7 +136,7 @@ echo $?
 
 ### 2.4 분석 절차·명령어 문서 (`skylogis-forensic`, 2026-12-20 확인)
 
-분석 절차·명령어(방법론, 보고서 목차)는 조직의 **비공개** 레포 [`skylogis-forensic`](https://github.com/skylogis-project/skylogis-forensic)에 있다. 링크는 이 레포 접근 권한이 있는 팀원만 열 수 있다. 단, `analysis/04-killchain-howto.md` A절 "확정 킬체인"(타임라인·IOC)은 분석 결과이며 [`master-timeline-ioc.md`](master-timeline-ioc.md)에 옮겼다(WBS 4.6 ✅, 결정 봇 경유 사용자 확정 2026-12-20). 그 밖의 분석 결과는 로컬 증거 보관소에 있으며, WBS 4.2는 진행 중이고 4.3·4.4·4.5·4.7은 아직 완료되지 않았다.
+분석 절차·명령어(방법론, 보고서 목차)는 조직의 **비공개** 레포 [`skylogis-forensic`](https://github.com/skylogis-project/skylogis-forensic)에 있다. 링크는 이 레포 접근 권한이 있는 팀원만 열 수 있다. 단, `analysis/04-killchain-howto.md` A절 "확정 킬체인"(타임라인·IOC)은 분석 결과이며 [`master-timeline-ioc.md`](master-timeline-ioc.md)에 옮겼다(WBS 4.6 🔄, 결정 봇 경유 사용자 확정 2026-12-20). 그 밖의 분석 결과는 로컬 증거 보관소에 있으며, WBS 4.2는 진행 중이고 4.3·4.4·4.5·4.7은 아직 완료되지 않았다.
 
 | 날짜 (커밋) | 문서 | 내용 |
 | --- | --- | --- |
