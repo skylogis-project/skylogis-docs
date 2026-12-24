@@ -16,6 +16,7 @@
 | 6차 | 멘토 | [`feedback-06-mentor.md`](feedback-06-mentor.md) | 2026-12-18 (녹음 파일 날짜 기준) |
 | 6차 | 강사 | [`feedback-06-instructor.md`](feedback-06-instructor.md) — 6차 멘토 피드백의 발표 순서 질문에 이어지는 답 | 2026-12-19 (녹음 파일 날짜 기준) |
 | 7차 | 강사 | [`feedback-07-instructor.md`](feedback-07-instructor.md) | 2026-12-21 (녹음 파일 날짜 기준) |
+| 8차 | 멘토 | [`feedback-08-mentor.md`](feedback-08-mentor.md) — 녹음 + 팀원 메모 대조 | 2026-12-24 (녹음 파일 날짜 기준) |
 
 ## 1차 — 멘토
 
