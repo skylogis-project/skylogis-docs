@@ -12,8 +12,8 @@
 | 3 | 자산 식별 대장 | `xlsx` | `00-ssot/hosts-and-network.md`, 자산 대장 초안 | 구건호 / 심수용 | 12/11 (초안) / 12/28 | 🔄 (초안 작성 완료 12/07, 최종본은 룰 ON 후 확정) | `deliverables/03-asset-inventory/skylogis-asset-inventory.xlsx` |
 | 4 | 인프라 구성도 | `png`/`drawio` (발표자료 반영) | `assets/infra/architecture.png` | 심수용 / 구건호 | 12/04 / 12/28 개정 | ⏳ 개정 필요(PNG 12/05 기준, v2.0 합의본) | `deliverables/04-architecture-diagrams/` |
 | 5 | 침해사고 분석 결과 보고서 | `docx` | `03-dfir/` 전체, `04-ai/`, `pipa-ismsp-gap-diagnosis.md` | 심수용 / 전원 | 12/21 (초안) / 12/28 | ⏳ | `deliverables/05-analysis-report/` |
-| 6 | 침해사고 예방 및 대응 지침 | `docx` | `company-profile.md` §3, `pipa-ismsp-gap-diagnosis.md` §2.2·§4, 정책 자료 [`skylogis-security-policy`](https://github.com/skylogis-project/skylogis-security-policy) | 심수용 / 전원 | 12/23 (초안) / 최종 확인 필요 | ⏳ | `deliverables/06-isms-policy/` |
-| 7 | 침해사고 유형별 대응 매뉴얼 | `docx` | `02-attack/`, `03-dfir/`, `05-remediation/`, 분석 가이드(매뉴얼 아님) [`skylogis-forensic` `docs/05-manual-analysis-guide.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/docs/05-manual-analysis-guide.md)(비공개 레포) | 심수용 / 전원 | 12/28 | ⏳ | `deliverables/07-incident-manuals/` |
+| 6 | 침해사고 예방 및 대응 지침 | `docx` | `company-profile.md` §3, `pipa-ismsp-gap-diagnosis.md` §2.2·§4, 정책 자료 [`skylogis-security-policy`](https://github.com/skylogis-project/skylogis-security-policy) | 심수용 / 전원 | 12/23 (초안) / 최종 확인 필요 | [v1.1 보강](../05-remediation/remediation-implementation-log.md#14-지침매뉴얼-v11-보강) · 최종 검수 미확인 | `deliverables/06-isms-policy/` |
+| 7 | 침해사고 유형별 대응 매뉴얼 | `docx` | `02-attack/`, `03-dfir/`, `05-remediation/`, 분석 가이드(매뉴얼 아님) [`skylogis-forensic` `docs/05-manual-analysis-guide.md`](https://github.com/skylogis-project/skylogis-forensic/blob/main/docs/05-manual-analysis-guide.md)(비공개 레포) | 심수용 / 전원 | 12/28 | [v1.1 보강](../05-remediation/remediation-implementation-log.md#14-지침매뉴얼-v11-보강) · 최종 검수 미확인 | `deliverables/07-incident-manuals/` |
 
 ## 2. 산출물별 필수 구성과 검수 기준
 
